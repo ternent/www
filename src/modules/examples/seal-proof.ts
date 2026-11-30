@@ -1,16 +1,11 @@
-import { createSealIdentity } from "@ternent/seal/crypto";
-import { createSealHash, createSealProof } from "@ternent/seal/proof";
+import { createIdentity } from "@ternent/identity";
+import { createSealHash, createSealProof } from "@ternent/seal";
 
 export const originalContent = "A file you can verify without asking its author.\n";
-
 export async function createProofExample() {
-  const identity = await createSealIdentity();
+  const signer = await createIdentity();
   return createSealProof({
-    signer: { identity },
-    subject: {
-      kind: "file",
-      path: "example.txt",
-      hash: await createSealHash(new TextEncoder().encode(originalContent)),
-    },
+    signer,
+    subject: { hash: await createSealHash(new TextEncoder().encode(originalContent)) },
   });
 }

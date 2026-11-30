@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef, watch } from "vue";
-import { verifySealProofAgainstBytes, type SealProofV2 } from "@ternent/seal/proof";
+import { verifySealProof, type SealProof } from "@ternent/seal";
 import ToolPage from "@/components/ToolPage.vue";
 import { createProofExample, originalContent } from "@/modules/examples/seal-proof";
 
 const content = ref(originalContent);
-const proof = shallowRef<SealProofV2 | null>(null);
-const result = shallowRef<Awaited<ReturnType<typeof verifySealProofAgainstBytes>> | null>(null);
+const proof = shallowRef<SealProof | null>(null);
+const result = shallowRef<Awaited<ReturnType<typeof verifySealProof>> | null>(null);
 const busy = ref(false);
 const error = ref("");
 let request = 0;
@@ -22,7 +22,7 @@ async function verify() {
   error.value = "";
   result.value = null;
   try {
-    const checked = await verifySealProofAgainstBytes(proof.value, bytes);
+    const checked = await verifySealProof(proof.value, bytes);
     if (current === request) result.value = checked;
   } catch (cause) {
     if (current === request)

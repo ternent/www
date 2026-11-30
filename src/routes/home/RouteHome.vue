@@ -33,7 +33,7 @@ const packages = [
     theme: "armour",
     pkg: "@ternent/armour",
     title: "Private before it leaves your device.",
-    text: "Encrypt the content for its intended recipients. Storage can hold the ciphertext, while the people with the matching keys can read it. The example encrypts each payload before storing its entry.",
+    text: "Encrypt the content for its intended recipients. Storage can hold the ciphertext, while the people with the matching keys can read it. The example includes plaintext notes and optionally encrypted batches.",
     detail:
       "Armour provides age-compatible encryption for identities, recipients and passphrases. Signatures and public metadata remain visible. Encryption protects the payload rather than hiding the existence of the document.",
     action: "Inspect the encrypted payload",
@@ -48,7 +48,7 @@ const packages = [
     title: "Proof that travels with the file.",
     text: "A signature lets someone check whether content matches what a particular key signed. Seal packages that proof so it can travel with a file, a release or an exported history.",
     detail:
-      "The same proof model is available through JavaScript, a command-line tool and a GitHub Action. Verification needs the content and public proof. It does not need the private signing key.",
+      "Seal creates a detached proof over a content hash. Verification needs the original content and public proof. It does not need the private signing key.",
     action: "Verify a signed document",
     target: "/examples/seal",
     source: "seal",
@@ -61,7 +61,7 @@ const packages = [
     title: "Keep the changes. Rebuild the view.",
     text: "Each change becomes an entry. A commit groups entries into signed, linked history. Replaying verified entries derives the current application state. Export the history to rebuild that state elsewhere.",
     detail:
-      "Ledger handles append, commit, verification and replay. Concord adds application commands and replay plugins on top. Deterministic replay depends on using the same rules, and encrypted content requires the matching decryption capability.",
+      "Ledger handles signed history, staging, verification and comparison. Concord reconstructs application state from readable events. Agreement requires equivalent readable history and deterministic models.",
     action: "Follow the commit history",
     target: "/inspect/history?example=notes&focus=latest-commit",
     source: "ledger",
@@ -98,8 +98,8 @@ const packages = [
         </p>
         <p>
           This stack takes a different approach. Applications work with a portable history of signed
-          changes. Sensitive content is encrypted on your device. You keep a copy that another
-          application can verify and rebuild.
+          changes. Applications can encrypt sensitive content on your device. You keep a copy that
+          another application can verify and rebuild.
         </p>
         <p>
           Services can still help store and move that data. They need much less access to what's
@@ -190,18 +190,18 @@ const packages = [
       </div>
       <div class="prose">
         <p>
-          Concord connects domain commands, commit boundaries and replay plugins. Your application
-          dispatches domain commands and queries state derived from verified history.
+          Concord is a portable, verifiable application database. Stage events and commit them to
+          signed history; one model reconstructs the state each reader can access.
         </p>
         <p>
           Identity supplies the keys. Armour encrypts content. Seal supplies portable proofs. Ledger
-          records and replays the history. Concord coordinates the application.
+          records and verifies the history. Concord reconstructs application state.
         </p>
         <p>
-          The example runs the published alpha packages, using Concord commands and replay on
-          Ledger's signed history.
+          Plaintext is the default. Optional record encryption uses reusable permission keys and
+          append-only grants. Applications own document access, authoring rules, storage and sync.
         </p>
-        <RouterLink class="text-link" to="/examples">Try the encrypted notes example ↗</RouterLink>
+        <RouterLink class="text-link" to="/examples">Try the notes example ↗</RouterLink>
       </div>
     </section>
     <section id="open-source" class="story-section concept-section">
@@ -211,8 +211,9 @@ const packages = [
       </div>
       <div class="prose">
         <p>
-          The libraries and examples are open source. This site uses the published alpha packages.
-          Their READMEs describe the current APIs; main branches can contain work in progress.
+          The libraries and examples are open source. This site uses exact versions of the published
+          packages. Their READMEs describe the current APIs; main branches can contain work in
+          progress.
         </p>
         <div class="source-links">
           <a href="https://github.com/ternent/core"

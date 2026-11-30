@@ -1,7 +1,5 @@
-import { inspectLedger } from "@ternent/ledger/protocol";
-import type { LedgerSnapshot } from "@ternent/ledger";
-import { openDocument } from "@ternent/concord";
-import type { Inspection } from "./types";
+import { openLedger } from "@ternent/ledger";
+import { record, type InspectedCommit, type Inspection } from "./types";
 
 export const MAX_FILE_BYTES = 16 * 1024 * 1024;
 export type OpenedDocument = {
@@ -14,6 +12,31 @@ export type OpenedDocument = {
   contextLabel?: string;
 };
 
+// Locators identify untrusted source positions, never Ledger-derived IDs.
+function evidence(commits: unknown[]): InspectedCommit[] {
+  return commits.map((raw, index) => {
+    const body = record(raw) && record(raw.body) ? raw.body : null;
+    const proof = record(raw) && record(raw.proof) ? raw.proof : null;
+    const author =
+      proof && record(proof.signer) && typeof proof.signer.id === "string"
+        ? proof.signer.id
+        : "Unavailable";
+    return {
+      id: `record:${index + 1}`,
+      author,
+      createdAt: proof && typeof proof.createdAt === "string" ? proof.createdAt : "Unavailable",
+      record: raw,
+      entries: (body && Array.isArray(body.entries) ? body.entries : []).map((entry, offset) => ({
+        id: `record:${index + 1}:${offset + 1}`,
+        kind: record(entry) && typeof entry.kind === "string" ? entry.kind : "Unknown record",
+        payload: record(entry) ? entry.payload : undefined,
+        author,
+        record: entry,
+      })),
+    };
+  });
+}
+
 export async function inspectDocument(
   input: Uint8Array,
   name = "document.json",
@@ -22,9 +45,8 @@ export async function inspectDocument(
     throw new Error("Choose a JSON file no larger than 16 MiB.");
   const bytes = new Uint8Array(input);
   let source: string;
-  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   try {
-    source = decoder.decode(bytes);
+    source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch (cause) {
     throw new Error("This file is not UTF-8 text.", { cause });
   }
@@ -43,29 +65,70 @@ export async function inspectDocument(
     return document;
   }
   const value = document.parsed.value;
-  if (!value || typeof value !== "object" || !("format" in value) || value.format !== "ledger")
-    return document;
-
-  const inspected = await inspectLedger(bytes, { limits: { maxBytes: MAX_FILE_BYTES } });
+  if (!record(value) || value.format !== "ledger") return document;
   document.kind = "ledger";
-  // untrustedHistory is exposed only after Ledger's complete structural schema check.
-  // These records remain inspection evidence when hashes or signatures fail.
-  const snapshot =
-    inspected.snapshot ?? (inspected.untrustedHistory.length ? (value as LedgerSnapshot) : null);
-  document.inspection = {
-    verification: inspected.report,
-    history: inspected.untrustedHistory,
-    snapshot,
+  const supported = value.version === 2;
+  const inspection: Inspection = {
+    verification: {
+      integrity: supported ? "invalid" : "unsupported",
+      documentId: null,
+      head: null,
+      checkedCommits: null,
+      checkedEntries: null,
+      findings: [],
+    },
+    history: [],
+    snapshot: { entries: [] },
   };
-  if (inspected.snapshot?.commits[0]?.subject.metadata?.concord) {
+  document.inspection = inspection;
+  const rawCommits = Array.isArray(value.commits) ? value.commits : [];
+  if (!supported) {
+    inspection.verification.findings.push(
+      "This Ledger version is not supported. Browse its original JSON and source.",
+    );
+    return document;
+  }
+  inspection.history = evidence(rawCommits);
+  try {
+    const history = await openLedger(bytes, { maxBytes: MAX_FILE_BYTES });
+    inspection.history = history.commits.map((commit, index) => ({
+      id: commit.id,
+      author: commit.proof.signer.id,
+      createdAt: commit.proof.createdAt,
+      entries: commit.entries.map((entry, offset) => ({
+        id: entry.id,
+        kind: entry.kind,
+        payload: entry.payload,
+        author: commit.proof.signer.id,
+        record: (rawCommits[index] as { body: { entries: unknown[] } }).body.entries[offset],
+      })),
+      record: rawCommits[index],
+    }));
+    inspection.verification = {
+      integrity: "valid",
+      documentId: history.documentId,
+      head: history.head,
+      checkedCommits: history.commits.length,
+      checkedEntries: history.commits.reduce((count, commit) => count + commit.entries.length, 0),
+      findings: [],
+    };
+  } catch (cause) {
+    inspection.verification.findings.push(
+      cause instanceof Error ? cause.message : "Ledger verification failed.",
+    );
+  }
+  inspection.snapshot.entries = inspection.history.flatMap((commit) => commit.entries);
+  const declaration = inspection.history[0]?.entries[0];
+  if (
+    declaration?.kind === "concord" &&
+    record(declaration.payload) &&
+    declaration.payload.op === "document"
+  ) {
     document.kind = "concord";
-    try {
-      const handle = await openDocument({ bytes, limits: { maxBytes: MAX_FILE_BYTES } });
-      document.inspection.concord = handle.inspect();
-    } catch (cause) {
-      document.inspection.interpretationError =
-        cause instanceof Error ? cause.message : "Concord declarations could not be inspected.";
-    }
+    inspection.declaration = {
+      model: typeof declaration.payload.model === "string" ? declaration.payload.model : null,
+      record: declaration.payload,
+    };
   }
   return document;
 }

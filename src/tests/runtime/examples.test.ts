@@ -1,91 +1,69 @@
 import { expect, test } from "vite-plus/test";
-import { verifyLedger } from "@ternent/ledger";
+import { openLedger } from "@ternent/ledger";
 import { createDocument } from "@ternent/concord";
-import { createStandardSystemProfile } from "@ternent/concord/system";
-import { generateIdentity } from "@ternent/armour";
-import { notesModel } from "../../modules/examples/model";
-import { NotesSession, value } from "../../modules/examples/session";
+import { createIdentity } from "@ternent/identity";
+import { createNotesModel } from "../../modules/examples/model";
+import { NotesSession } from "../../modules/examples/session";
 
-test("different readers get actual readable projections over the same signed bytes", async () => {
+test("readers reconstruct different states from identical signed bytes, with plaintext visible without granted keys", async () => {
   const app = await NotesSession.create();
   const bytes = app.export();
-  expect(JSON.parse(new TextDecoder().decode(bytes)).format).toBe("ledger");
-  expect((await verifyLedger(bytes)).integrity).toBe("valid");
-  expect(app.handle.state()).toMatchObject({
-    status: "ready",
-    coverage: "complete",
-    projection: { notes: expect.any(Array) },
-  });
-  expect(app.handle.state().status === "ready" && app.handle.state()).toHaveProperty(
-    "projection.notes.length",
-    3,
-  );
-  for (const [reader, readable, locked] of [
+  expect((await openLedger(bytes)).head).toBe(app.handle.head);
+  expect(app.state.notes).toHaveLength(3);
+  for (const [reader, readable, unreadable] of [
     ["bob", 2, 1],
-    ["eve", 0, 3],
-    ["none", 0, 3],
+    ["eve", 1, 2],
+    ["none", 1, 2],
   ] as const) {
     await app.switchReader(reader);
     expect(app.export()).toEqual(bytes);
-    expect(app.handle.state()).toMatchObject({
-      status: "ready",
-      coverage: "readable",
-      lockedEntries: locked,
-      projection: { notes: expect.any(Array) },
-    });
-    const state = app.handle.state();
-    if (state.status === "ready") expect(state.projection.notes).toHaveLength(readable);
-    expect((await app.handle.verify()).integrity).toBe("valid");
+    expect(app.state.notes).toHaveLength(readable);
+    expect(app.handle.unreadable).toBe(unreadable);
+    expect(app.state.notes[0]?.title).toBe("A document you can take with you");
   }
 });
 
-test("a shared writer cannot author into Alice's independent group", async () => {
+test("sharing a decryption key unlocks historical batches without granting model writing authority", async () => {
   const app = await NotesSession.create();
+  await app.grantBob("private");
   await app.switchReader("bob");
-  await app.put({
-    id: "bob",
-    audience: "document",
-    title: "From Bob",
-    body: "A real signed commit.",
-  });
+  expect(app.canDecrypt("private")).toBe(true);
+  expect(app.state.notes.some((note) => note.id === "private")).toBe(true);
   const before = app.export();
-  await expect(
-    app.put({ id: "private", audience: app.privateAudience, title: "Overwrite", body: "No." }),
-  ).rejects.toThrow("CAPABILITY_DENIED");
+  // Cross the model interface directly to test authority independently of disabled UI controls.
+  expect(() =>
+    app.handle.stage(
+      {
+        type: "note.put",
+        data: { id: "private", audience: "private", title: "Overwrite", body: "No." },
+      },
+      { permission: app.permissionIds.private },
+    ),
+  ).toThrow("does not allow this author");
+  expect(app.canWrite("private")).toBe(false);
   expect(app.export()).toEqual(before);
-  expect(app.canWrite(app.privateAudience)).toBe(false);
 });
 
-test("switching readers publishes the selected identity and replayed state atomically", async () => {
+test("reader changes adopt identity and replayed state together", async () => {
   const app = await NotesSession.create();
-  const previousHandle = app.handle;
+  const previous = app.handle;
   const switching = app.switchReader("bob");
   expect(app.reader).toBe("alice");
-  expect(app.handle).toBe(previousHandle);
+  expect(app.handle).toBe(previous);
   await switching;
   expect(app.reader).toBe("bob");
-  const state = app.handle.state();
-  expect(state.status).toBe("ready");
-  if (state.status === "ready") expect(state.projection.notes).toHaveLength(2);
+  expect(app.state.notes).toHaveLength(2);
 });
 
-test("a note ID in another group cannot overwrite private application state", async () => {
+test("self-contained upserts in another collection cannot overwrite private notes", async () => {
   const app = await NotesSession.create();
   await app.switchReader("bob");
-  await app.put({
-    id: "private",
-    audience: "document",
-    title: "Same ID, different group",
-    body: "Separate entry.",
-  });
+  await app.put({ id: "private", audience: "shared", title: "Separate note", body: "Shared." });
   await app.switchReader("alice");
-  const state = app.handle.state();
-  expect(state.status).toBe("ready");
-  if (state.status === "ready")
-    expect(state.projection.notes.filter((note) => note.id === "private")).toHaveLength(2);
+  expect(app.state.notes.filter((note) => note.id === "private")).toHaveLength(2);
 });
 
-test("drafts change only preview; switching readers cannot silently discard them", async () => {
+test("staging previews stay in memory and block switching readers, permissions and draft scopes", async () => {
   const app = await NotesSession.create();
   await app.setMode("draft");
   const before = app.export();
@@ -96,108 +74,61 @@ test("drafts change only preview; switching readers cannot silently discard them
     body: "Only in memory.",
   });
   expect(app.export()).toEqual(before);
-  expect(app.handle.draft()?.preview.notes).toHaveLength(4);
+  expect(app.state.notes).toHaveLength(3);
+  expect(app.draft?.state.notes).toHaveLength(4);
   await expect(app.switchReader("bob")).rejects.toThrow("Commit or discard");
-  expect(app.reader).toBe("alice");
+  await expect(app.grantBob("private")).rejects.toThrow("Commit or discard");
+  await expect(
+    app.put({ id: "other", audience: "private", title: "Other scope", body: "" }),
+  ).rejects.toThrow("one permission");
+  await expect(app.put({ id: "bad", audience: "document", title: "", body: "" })).rejects.toThrow(
+    "Use a title",
+  );
+  expect(app.draft?.events).toHaveLength(1);
   await app.commit();
-  expect(app.handle.draft()).toBeNull();
+  expect(app.draft).toBeNull();
   expect(app.export()).not.toEqual(before);
-  await app.put({ id: "discard", audience: "document", title: "Throw away", body: "Not saved." });
+  await app.put({ id: "discard", audience: "document", title: "Throw away", body: "" });
   const committed = app.export();
   await app.discard();
   expect(app.export()).toEqual(committed);
 });
 
-test("removal preserves shared history, rotates future protection and readmission restores access", async () => {
+test("exports preserve canonical signed bytes and ciphertext without revealing protected titles", async () => {
   const app = await NotesSession.create();
-  await app.setBobAccess("document", false);
-  await app.put({
-    id: "after",
-    audience: "document",
-    title: "After removal",
-    body: "Future protected event.",
-  });
-  await app.switchReader("bob");
-  expect(app.canWrite("document")).toBe(false);
-  const state = app.handle.state();
-  expect(state.status).toBe("ready");
-  if (state.status === "ready") {
-    expect(state.projection.notes).toHaveLength(2);
-    expect(state.projection.notes.some((note) => note.id === "after")).toBe(false);
-    expect(state.lockedEntries).toBe(2);
-  }
-  await app.switchReader("alice");
-  await app.setBobAccess("document", true);
-  await app.switchReader("bob");
-  const admitted = app.handle.state();
-  if (admitted.status === "ready")
-    expect(admitted.projection.notes.some((note) => note.id === "after")).toBe(true);
-});
-
-test("signature tampering removes trusted state; restoring returns identical verified bytes", async () => {
-  const app = await NotesSession.create();
-  const before = app.export();
-  await app.tamper();
-  expect(app.handle.state()).toEqual({ status: "inspection", reason: "invalid" });
-  expect((await app.handle.verify()).integrity).toBe("invalid");
-  expect(app.canWrite("document")).toBe(false);
-  await app.restore();
-  expect(app.export()).toEqual(before);
-  expect((await app.handle.verify()).integrity).toBe("valid");
-});
-
-test("file round trips preserve signatures and ciphertext; exports contain no private note plaintext", async () => {
-  const app = await NotesSession.create();
-  const before = app.export();
+  const bytes = app.export();
   expect(app.json).not.toContain("The quiet notebook");
-  expect(app.json).not.toContain("A little space for Alice");
+  expect(app.json).toContain("A document you can take with you");
   await app.switchReader("bob");
-  await app.load(before);
-  expect(app.export()).toEqual(before);
-  expect((await app.handle.verify()).integrity).toBe("valid");
+  await app.load(bytes);
+  expect(app.export()).toEqual(bytes);
+  expect((await openLedger(app.export())).head).toBe(app.handle.head);
+  await app.switchReader("none");
+  await app.load(bytes);
+  expect(app.state.notes).toHaveLength(1);
+  expect(app.handle.unreadable).toBe(2);
 });
 
-test("malformed and oversized imports never replace trusted state silently", async () => {
+test("tampering, noncanonical input, unsupported models and oversized imports preserve the accepted session", async () => {
   const app = await NotesSession.create();
   const before = app.export();
+  const state = app.state;
+  const tampered = app.json.replace("A document you can take with you", "Changed title");
+  await expect(app.load(new TextEncoder().encode(tampered))).rejects.toThrow();
+  const signature = JSON.parse(app.json).commits.at(-1).proof.signature;
+  await expect(
+    app.load(new TextEncoder().encode(app.json.replace(signature, "A".repeat(86)))),
+  ).rejects.toThrow("invalid proof");
+  await expect(app.load(new TextEncoder().encode(app.json + "\n"))).rejects.toThrow("canonical");
   await expect(app.load(new Uint8Array(2 * 1024 * 1024 + 1))).rejects.toThrow("2 MiB");
+  await expect(app.load(new TextEncoder().encode("not JSON"))).rejects.toThrow();
+  const foreign = await createDocument({
+    identity: await createIdentity(),
+    model: { ...createNotesModel([], ""), id: "another.application" },
+  });
+  await expect(app.load(foreign.export())).rejects.toThrow();
+  const retired = new TextEncoder().encode('{"format":"concord-ledger","version":"1"}');
+  await expect(app.load(retired)).rejects.toThrow();
   expect(app.export()).toEqual(before);
-  await app.applyJson("not JSON");
-  expect(app.handle.state().status).toBe("inspection");
-  expect(app.json).toBe("not JSON");
-  await app.restore();
-  expect(app.export()).toEqual(before);
-});
-
-test("a valid foreign model stays inspectable without being treated as tampered or trusted notes", async () => {
-  const app = await NotesSession.create();
-  const foreign = value(
-    await createDocument({
-      identity: value(await generateIdentity()),
-      model: { ...notesModel, ref: { id: "another.application", version: 1 } },
-      system: createStandardSystemProfile(),
-    }),
-  );
-  await app.load(foreign.export());
-  expect((await app.handle.verify()).integrity).toBe("valid");
-  expect(app.handle.state()).toEqual({ status: "inspection", reason: "incompatible" });
-  expect(app.canWrite("document")).toBe(false);
-});
-
-test("the retired Concord container stays inspectable without being converted into trusted notes", async () => {
-  const app = await NotesSession.create();
-  const bytes = new TextEncoder().encode(
-    JSON.stringify({
-      format: "concord-ledger",
-      version: "1",
-      head: null,
-      commits: {},
-      entries: {},
-    }),
-  );
-  await app.load(bytes);
-  expect(app.handle.state().status).toBe("inspection");
-  expect((await app.handle.verify()).integrity).not.toBe("valid");
-  expect(app.canWrite("document")).toBe(false);
-  expect(app.export()).toEqual(bytes);
+  expect(app.state).toBe(state);
 });

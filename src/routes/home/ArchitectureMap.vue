@@ -11,8 +11,8 @@ defineProps<{ mode: ThemeMode }>();
     aria-describedby="architecture-map-description"
   >
     <p id="architecture-map-description" class="sr-only">
-      Concord coordinates commands and replay over Ledger. Seal supplies proofs, Armour encrypts
-      content and Identity supplies the keys. Follow each link to its explanation.
+      Concord reconstructs application state from readable Ledger history. Seal supplies proofs,
+      Armour encrypts content and Identity supplies the keys. Follow each link to its explanation.
     </p>
     <RouterLink
       class="architecture-node architecture-node-wide"
@@ -20,8 +20,8 @@ defineProps<{ mode: ThemeMode }>();
       to="/concord"
       :data-theme="`concord-${mode}`"
     >
-      <span class="node-role">Application runtime</span>
-      <strong>Concord</strong><span class="node-description">Commands and replay</span>
+      <span class="node-role">Application database</span>
+      <strong>Concord</strong><span class="node-description">State from readable history</span>
       <span class="node-detail" aria-hidden="true">↗</span>
     </RouterLink>
     <div class="architecture-line" aria-hidden="true"></div>

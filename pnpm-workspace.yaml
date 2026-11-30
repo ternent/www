@@ -3,8 +3,8 @@ overrides:
   vitest@*: 5.1.0
 
 minimumReleaseAgeExclude:
-  - "@ternent/armour@0.3.0-alpha.1"
-  - "@ternent/identity@0.6.0-alpha.1"
-  - "@ternent/concord@0.3.0-alpha.1"
-  - "@ternent/ledger@0.2.0-alpha.1"
-  - "@ternent/seal@0.5.0-alpha.1"
+  - "@ternent/armour@0.4.0"
+  - "@ternent/identity@0.7.0"
+  - "@ternent/concord@0.4.0"
+  - "@ternent/ledger@0.3.0"
+  - "@ternent/seal@0.6.0"

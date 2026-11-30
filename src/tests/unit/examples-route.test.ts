@@ -114,3 +114,35 @@ test("the compact commit strip stages in memory while Inspector receives only co
   await vi.waitFor(() => expect(wrapper.get(".head-label").attributes("title")).not.toBe(head));
   expect(wrapper.get(".commit-summary").text()).toContain("Changes will be staged");
 }, 15_000);
+
+test("granting Bob historical read access keeps notebook editing disabled and plaintext visible to other readers", async () => {
+  const { wrapper } = await open("/examples");
+  const collection = (name: string) =>
+    wrapper.findAll(".group-button").find((button) => button.text().includes(name))!;
+  const reader = (name: string) =>
+    wrapper.findAll(".identity-button").find((button) => button.text().includes(name))!;
+  await collection("Alice").trigger("click");
+  const grant = wrapper
+    .findAll(".group-access button")
+    .find((button) => button.text().includes("Grant Bob"))!;
+  await grant.trigger("click");
+  await vi.waitFor(() =>
+    expect(wrapper.get(".group-access button").text()).toContain("recorded grant"),
+  );
+  expect(wrapper.get(".group-access button").attributes("disabled")).toBeDefined();
+  await reader("Bob").trigger("click");
+  await vi.waitFor(() =>
+    expect(wrapper.get(".identity-button.bob, .identity-button.active").text()).toContain("Bob"),
+  );
+  expect(wrapper.get(".entry-list").text()).toContain("The quiet notebook");
+  expect(wrapper.get(".note-editor fieldset").attributes("disabled")).toBeDefined();
+  await collection("Shared").trigger("click");
+  expect(wrapper.get(".note-editor fieldset").attributes("disabled")).toBeUndefined();
+  await reader("Eve").trigger("click");
+  await vi.waitFor(() => expect(wrapper.get(".identity-button.active").text()).toContain("Eve"));
+  expect(wrapper.get(".empty-state").text()).toContain("Encrypted for another reader");
+  expect(wrapper.get(".locked-summary").text()).toContain("1 encrypted batch");
+  await collection("Plaintext").trigger("click");
+  expect(wrapper.get(".entry-list").text()).toContain("A document you can take with you");
+  expect(wrapper.get(".note-editor fieldset").attributes("disabled")).toBeDefined();
+}, 15_000);

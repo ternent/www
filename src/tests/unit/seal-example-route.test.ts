@@ -27,7 +27,7 @@ test("the Seal example verifies actual bytes, detects edits without re-signing a
     timeout: 5_000,
   });
   const proof = wrapper.get(".seal-proof pre").text();
-  expect(JSON.parse(proof).type).toBe("seal-proof");
+  expect(JSON.parse(proof).format).toBe("seal");
   await wrapper.get("#seal-content").setValue("Someone changed the bytes.");
   expect(wrapper.get(".seal-result").text()).toContain("Verify the current content");
   const verify = () => wrapper.findAll("button").find((item) => item.text() === "Verify content")!;
