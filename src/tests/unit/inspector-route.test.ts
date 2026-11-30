@@ -7,23 +7,24 @@ const cryptoReady = vi.hoisted(async () => {
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { createLedger } from "@ternent/ledger";
-import { generateIdentity } from "@ternent/armour";
+import { createLedger, createWriter } from "@ternent/ledger";
+import { createIdentity } from "@ternent/identity";
 import App from "@/App.vue";
 import { routes } from "@/routes";
 import { MAX_FILE_BYTES } from "@/modules/inspector/document";
 
 const cleanups: Array<() => void> = [];
 let signedSource: string;
+let signedHead: string;
 beforeAll(async () => {
   await cryptoReady;
-  const generated = await generateIdentity();
-  if (!generated.ok) throw new Error(generated.error.code);
-  const ledger = await createLedger({ signer: generated.value });
-  await ledger.create();
-  await ledger.append({ kind: "receipt", payload: { message: "Inspect my real signed file" } });
-  await ledger.commit();
-  signedSource = `\n${JSON.stringify(await ledger.export(), null, 2)}\n`;
+  const signer = await createIdentity();
+  const ledger = await createLedger({ signer });
+  const writer = createWriter(ledger, signer);
+  writer.append({ kind: "receipt", payload: { message: "Inspect my real signed file" } });
+  const history = await writer.commit();
+  signedSource = new TextDecoder().decode(history.export());
+  signedHead = history.head;
 });
 afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
 afterAll(() => vi.unstubAllGlobals());
@@ -130,7 +131,7 @@ test("a dropped signed file is verified read-only and retained across inspector 
   await wrapper.get('.view-bar a[href="/inspect"]').trigger("click");
   await flushPromises();
   expect(wrapper.get('[aria-label="Document information"]').text()).toContain("Commits checked");
-  expect(wrapper.get(".file-facts").text()).toContain(JSON.parse(signedSource).head);
+  expect(wrapper.get(".file-facts").text()).toContain(signedHead);
   await wrapper.get('.view-bar a[href="/inspect/history"]').trigger("click");
   await flushPromises();
   expect(wrapper.find('[aria-label="Document information"]').exists()).toBe(false);
@@ -159,7 +160,7 @@ test("a dropped signed file is verified read-only and retained across inspector 
   await wrapper.get('.header-tools a[href="/inspect"]').trigger("click");
   await flushPromises();
   expect(wrapper.get<HTMLDetailsElement>(".header-tools").element.open).toBe(false);
-  expect(wrapper.get(".file-facts").text()).toContain(JSON.parse(signedSource).head);
+  expect(wrapper.get(".file-facts").text()).toContain(signedHead);
   await wrapper.get('.view-bar a[href="/inspect/json"]').trigger("click");
   await flushPromises();
   expect(wrapper.find(".site-header").exists()).toBe(true);
@@ -243,7 +244,7 @@ test("a fresh encrypted-payload link loads a public example and retains its docu
     expect(wrapper.find(".stored-code").exists()).toBe(true);
   });
   expect(wrapper.get(".file-summary").text()).toContain("notes-example.json");
-  expect(wrapper.get(".readable-code").text()).toContain("No readable event");
+  expect(wrapper.get(".readable-code").text()).toContain("Encrypted payload");
   expect(wrapper.get(".stored-code").text()).not.toContain("A document you can take with you");
   expect(wrapper.get(".viewer-caption").text()).toContain("public inspection");
   const stored = wrapper.get(".stored-code").text();
@@ -258,12 +259,12 @@ test("a fresh encrypted-payload link loads a public example and retains its docu
   await router.push("/inspect/history?example=notes&focus=latest-commit");
   await flushPromises();
   expect(wrapper.get(".commit-detail").text()).toContain("Included entries");
-  const includedId = JSON.parse(wrapper.get(".commit-detail pre").text()).subject.entryIds[0];
+  const includedRecord = JSON.parse(wrapper.get(".commit-detail pre").text()).body.entries[0];
   await wrapper.get(".entry-link").trigger("click");
   await flushPromises();
   expect(router.currentRoute.value.query.example).toBe("notes");
   expect(router.currentRoute.value.query.focus).toBeUndefined();
-  expect(JSON.parse(wrapper.get(".stored-code").text()).id).toBe(includedId);
+  expect(JSON.parse(wrapper.get(".stored-code").text())).toEqual(includedRecord);
 }, 15_000);
 
 test("homepage presets preserve both an imported file and unfinished notes", async () => {
@@ -298,7 +299,7 @@ test("homepage presets preserve both an imported file and unfinished notes", asy
   await flushPromises();
   expect(wrapper.get(".file-summary h2").text()).toBe("my-file.json");
   expect(document.activeElement).toBe(wrapper.get("main h1").element);
-  expect(wrapper.get(".file-facts").text()).toContain(JSON.parse(signedSource).head);
+  expect(wrapper.get(".file-facts").text()).toContain(signedHead);
   await router.push("/inspect?example=unknown");
   await flushPromises();
   expect(wrapper.get('[role="alert"]').text()).toContain("unavailable");
@@ -309,3 +310,26 @@ test("homepage presets preserve both an imported file and unfinished notes", asy
   await flushPromises();
   expect(wrapper.get<HTMLInputElement>("#note-title").element.value).toBe("My unfinished work");
 }, 15_000);
+
+test("failed verification keeps browsable record evidence with source locations instead of trusted IDs", async () => {
+  const { wrapper, router, drop } = await setup();
+  const signature = JSON.parse(signedSource).commits.at(-1).proof.signature;
+  await drop(file(signedSource.replace(signature, "A".repeat(86)), "tampered.json"));
+  await vi.waitFor(() =>
+    expect(wrapper.get(".inspection-summary").text()).toContain("History verification failed"),
+  );
+  expect(wrapper.get(".file-facts").text()).not.toContain(signedHead);
+  await router.push("/inspect/history");
+  await flushPromises();
+  expect(wrapper.findAll(".history-row")).toHaveLength(2);
+  expect(wrapper.get(".pill").text()).toBe("Untrusted inspection");
+  await wrapper.get(".entry-link").trigger("click");
+  await flushPromises();
+  expect(wrapper.get(".compact-facts").text()).toContain("Source location");
+  expect(wrapper.get(".stored-code").text()).toContain("Inspect my real signed file");
+  await router.push("/inspect/verification");
+  await flushPromises();
+  expect(wrapper.get(".verification-banner").text()).toContain("untrusted inspection evidence");
+  expect(wrapper.get(".verification-list").text()).toContain("Application replayNot run");
+  expect(wrapper.get(".findings").text()).toContain("invalid proof");
+});

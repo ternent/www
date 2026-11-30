@@ -1,12 +1,27 @@
 import {
-  createIdentityFromMnemonic,
   createMnemonicIdentity,
-  parseIdentity,
-  validateIdentity,
-  type MnemonicWordCount,
-  type SerializedIdentity,
+  recoverIdentity,
+  restoreIdentity,
+  type Identity,
 } from "@ternent/identity";
-import { decryptTextWithPassphrase, encryptTextWithPassphrase } from "@ternent/armour";
+import { runPassphrase } from "./passphrase";
+
+// The application stores the owning library's exported backup inside its encrypted envelope.
+export type IdentityBackup = {
+  format: "ternent-identity";
+  version: "2";
+  algorithm: "Ed25519";
+  createdAt: string;
+  keyId: string;
+  publicKey: string;
+  material: { kind: "seed"; seed: string };
+};
+function backup(identity: Identity): IdentityBackup {
+  return JSON.parse(identity.export()) as IdentityBackup;
+}
+async function validateBackup(input: IdentityBackup): Promise<IdentityBackup> {
+  return backup(await restoreIdentity(JSON.stringify(input)));
+}
 import type { LocalStorageLike } from "./storage";
 import { createOtpAuthUri, generateTotpSecret, verifyTotpCode, type TotpPolicy } from "./totp";
 
@@ -25,7 +40,7 @@ export type IdentityBootstrapMode = "auto" | "unlock-only" | "onboard-only";
 export type ActiveIdentity = {
   identityId: string;
   label: string;
-  identity: SerializedIdentity;
+  identity: IdentityBackup;
 };
 
 export type EncryptedIdentityBlobV2 = {
@@ -48,7 +63,7 @@ export type EncryptedIdentityBlobV2 = {
 
 type EncryptedIdentityPayload = {
   version: typeof LOCAL_IDENTITY_PAYLOAD_VERSION;
-  identity: SerializedIdentity;
+  identity: IdentityBackup;
   mnemonic: string;
   mfa: {
     totpEnabled: boolean;
@@ -67,7 +82,7 @@ export type StoredIdentitySummary = {
 
 export type IdentityOnboardingDraft = {
   createdAt: string;
-  identity: SerializedIdentity;
+  identity: IdentityBackup;
   mnemonic: string;
   label: string;
   mfa: {
@@ -78,7 +93,7 @@ export type IdentityOnboardingDraft = {
 };
 
 export type CreateIdentityServiceOptions = {
-  identity?: SerializedIdentity;
+  identity?: IdentityBackup;
   encryptedIdentity?: EncryptedIdentityBlobV2 | string;
   identityBootstrapMode?: IdentityBootstrapMode;
   storage?: LocalStorageLike;
@@ -92,7 +107,7 @@ export type CreateIdentityServiceOptions = {
 export type IdentityService = {
   ensureUnlocked(mode?: IdentityBootstrapMode): Promise<ActiveIdentity>;
   createOnboardingDraft(input?: {
-    words?: MnemonicWordCount;
+    words?: 12 | 24;
     totpIssuer?: string;
     totpAccountName?: string;
   }): Promise<IdentityOnboardingDraft>;
@@ -159,12 +174,12 @@ function resolveSessionStorage(storage?: LocalStorageLike): LocalStorageLike {
   return createMemoryStorage();
 }
 
-function formatIdentityLabel(identity: SerializedIdentity): string {
+function formatIdentityLabel(identity: IdentityBackup): string {
   const suffix = identity.keyId.slice(-8);
   return `User ${suffix}`;
 }
 
-function toActiveIdentity(identity: SerializedIdentity): ActiveIdentity {
+function toActiveIdentity(identity: IdentityBackup): ActiveIdentity {
   return {
     identityId: identity.keyId,
     label: formatIdentityLabel(identity),
@@ -267,19 +282,17 @@ async function encryptPayload(input: {
   if (typeof serialized !== "string" || serialized.length === 0) {
     throw new Error(`Encrypted identity payload serialization failed (type=${typeof serialized}).`);
   }
-  return await encryptTextWithPassphrase({
-    passphrase: input.password,
-    text: serialized,
-  });
+  return runPassphrase({ operation: "encrypt", passphrase: input.password, input: serialized });
 }
 
 async function decryptPayload(input: {
   blob: EncryptedIdentityBlobV2;
   password: string;
 }): Promise<EncryptedIdentityPayload> {
-  const plaintext = await decryptTextWithPassphrase({
+  const plaintext = await runPassphrase({
+    operation: "decrypt",
     passphrase: input.password,
-    data: input.blob.ciphertext,
+    input: input.blob.ciphertext,
   });
   const payload = JSON.parse(plaintext) as unknown;
   if (!isEncryptedIdentityPayload(payload)) {
@@ -289,7 +302,7 @@ async function decryptPayload(input: {
 }
 
 function createEnvelope(input: {
-  identity: SerializedIdentity;
+  identity: IdentityBackup;
   ciphertext: string;
   createdAt?: string;
   totpEnabled: boolean;
@@ -337,14 +350,14 @@ function readStoredBlob(storage: LocalStorageLike, key: string): EncryptedIdenti
   }
 }
 
-function readSessionIdentity(storage: LocalStorageLike, key: string): SerializedIdentity | null {
+function readSessionIdentity(storage: LocalStorageLike, key: string): IdentityBackup | null {
   const raw = storage.getItem(key);
   if (!raw) {
     return null;
   }
 
   try {
-    return parseIdentity(raw);
+    return JSON.parse(raw) as IdentityBackup;
   } catch {
     storage.removeItem(key);
     return null;
@@ -354,7 +367,7 @@ function readSessionIdentity(storage: LocalStorageLike, key: string): Serialized
 function persistSessionIdentity(
   storage: LocalStorageLike | null,
   key: string,
-  identity: SerializedIdentity,
+  identity: IdentityBackup,
 ): void {
   if (!storage) {
     return;
@@ -384,7 +397,7 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
   if (options.encryptedIdentity) {
     explicitEncryptedBlob = parseEncryptedBlob(options.encryptedIdentity);
   }
-  let activeIdentity = initialIdentity ? toActiveIdentity(initialIdentity) : null;
+  let activeIdentity: ActiveIdentity | null = null;
 
   removeLegacyPlaintextIdentity(storage);
 
@@ -402,7 +415,7 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
         return activeIdentity;
       }
       if (initialIdentity) {
-        const validated = await validateIdentity(parseIdentity(initialIdentity));
+        const validated = await validateBackup(initialIdentity);
         activeIdentity = toActiveIdentity(validated);
         return activeIdentity;
       }
@@ -414,10 +427,9 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
 
     async createOnboardingDraft(input = {}): Promise<IdentityOnboardingDraft> {
       const createdAt = new Date().toISOString();
-      const { identity, mnemonic } = await createMnemonicIdentity({
-        words: input.words ?? 12,
-        createdAt,
-      });
+      const created = await createMnemonicIdentity({ words: input.words ?? 12 });
+      const identity = backup(created.identity);
+      const mnemonic = created.mnemonic;
 
       const policy: TotpPolicy = {
         issuer: String(input.totpIssuer || options.rpName || DEFAULT_TOTP_ISSUER),
@@ -455,10 +467,7 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
         throw new Error("Password confirmation does not match.");
       }
 
-      const restored = await createIdentityFromMnemonic({
-        mnemonic: input.draft.mnemonic,
-        createdAt: input.draft.identity.createdAt,
-      });
+      const restored = backup(await recoverIdentity(input.draft.mnemonic));
       if (
         restored.keyId !== input.draft.identity.keyId ||
         restored.publicKey !== input.draft.identity.publicKey
@@ -466,7 +475,7 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
         throw new Error("Onboarding draft mnemonic does not match its identity.");
       }
 
-      const validatedIdentity = await validateIdentity(parseIdentity(input.draft.identity));
+      const validatedIdentity = await validateBackup(input.draft.identity);
       const totpEnabled = Boolean(input.mfaEnabled);
       const totpSecretBase32 = totpEnabled ? input.draft.mfa.totpSecretBase32 : null;
 
@@ -518,11 +527,8 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
       }
 
       const mnemonic = normalizeMnemonic(input.mnemonic);
-      const restored = await createIdentityFromMnemonic({
-        mnemonic,
-        createdAt: input.createdAt,
-      });
-      const validatedIdentity = await validateIdentity(parseIdentity(restored));
+      const restored = backup(await recoverIdentity(mnemonic));
+      const validatedIdentity = await validateBackup(restored);
 
       const totpEnabled = Boolean(input.mfaEnabled);
       const policy: TotpPolicy = {
@@ -593,7 +599,7 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
         password,
       });
 
-      const identity = await validateIdentity(parseIdentity(payload.identity));
+      const identity = await validateBackup(payload.identity);
       if (identity.keyId !== blob.keyId || identity.publicKey !== blob.publicKey) {
         throw new Error("Encrypted identity metadata does not match decrypted identity.");
       }
@@ -642,7 +648,7 @@ export async function resolvePersistedIdentity(options?: {
   sessionStorage?: LocalStorageLike;
   storageKey?: string;
   sessionStorageKey?: string;
-  identity?: SerializedIdentity;
+  identity?: IdentityBackup;
   identityBootstrapMode?: IdentityBootstrapMode;
   devSessionUnlockBypass?: boolean;
 }): Promise<ActiveIdentity> {

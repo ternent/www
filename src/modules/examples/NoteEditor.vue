@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type { AudienceId } from "@ternent/concord";
+import type { Audience } from "./model";
 import type { Note } from "./model";
 
 const props = defineProps<{
   note: Note | null;
-  audience: AudienceId;
+  audience: Audience;
   writable: boolean;
   busy: boolean;
   draft: boolean;
@@ -39,7 +39,9 @@ function submit() {
   <form class="note-editor" @submit.prevent="submit">
     <div class="section-heading">
       <h3>{{ note ? "Edit entry" : "New entry" }}</h3>
-      <span class="muted small">{{ writable ? "Encrypted" : "Read-only" }}</span>
+      <span class="muted small">{{
+        !writable ? "Read-only" : audience === "document" ? "Plaintext" : "Encrypted"
+      }}</span>
     </div>
     <fieldset :disabled="!writable || busy">
       <label for="note-title">Title</label>

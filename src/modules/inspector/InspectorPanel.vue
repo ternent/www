@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { short, format, type Inspection } from "./types";
+import { short, format, record, type Inspection } from "./types";
 
 const props = defineProps<{
   inspection: Inspection;
@@ -20,40 +20,39 @@ const report = computed(() => props.inspection.verification);
 const runtime = computed(() => props.inspection.concord);
 const snapshot = computed(() => props.inspection.snapshot);
 const entry = computed(() => snapshot.value?.entries.find((item) => item.id === props.entryId));
-const replayed = computed(() =>
-  runtime.value?.entries?.find((item) => item.entryId === props.entryId),
-);
 const commit = computed(
   () =>
     props.inspection.history.find((item) => item.id === props.commitId) ??
     props.inspection.history.at(-1),
 );
-const findings = computed(() => [
-  ...new Map(
-    [...report.value.findings, ...(runtime.value?.findings ?? [])].map((item) => [
-      JSON.stringify(item),
-      item,
-    ]),
-  ).values(),
-]);
+const findings = computed(() => report.value.findings);
 const historyLimit = ref(100);
 const entryLimit = ref(100);
 const visibleHistory = computed(() => props.inspection.history.slice(-historyLimit.value));
-const encrypted = computed(() => {
-  const data = entry.value?.subject.payload.data;
-  return (
-    !!runtime.value &&
-    entry.value?.subject.kind === "application" &&
-    data !== null &&
-    typeof data === "object" &&
-    "ciphertext" in data &&
-    typeof data.ciphertext === "string"
+const encrypted = computed(
+  () =>
+    entry.value?.kind === "concord" &&
+    record(entry.value.payload) &&
+    (entry.value.payload.op === "encrypted" || entry.value.payload.op === "grant"),
+);
+const readable = computed(() =>
+  encrypted.value
+    ? "Encrypted payload. Its contents are not inferred from application state."
+    : entry.value?.payload,
+);
+const publicFields = computed(() => {
+  const payload = entry.value?.payload;
+  if (entry.value?.kind !== "concord" || !record(payload)) return [];
+  return [
+    ["op", "Recorded operation"],
+    ["model", "Declared model"],
+    ["name", "Permission name"],
+    ["recipient", "Declared recipient"],
+    ["permission", "Protecting permission"],
+    ["to", "Grant target"],
+  ].flatMap(([key, label]) =>
+    typeof payload[key!] === "string" ? [{ label, value: payload[key!] as string }] : [],
   );
-});
-const readable = computed(() => {
-  if (replayed.value?.status === "readable") return replayed.value.event;
-  if (encrypted.value) return "Encrypted payload. No readable event is available to this reader.";
-  return entry.value?.subject.payload.data;
 });
 const prettyDate = (input: string) => {
   const date = new Date(input);
@@ -67,39 +66,40 @@ const prettyDate = (input: string) => {
   <section v-if="view === 'entry'" class="entry-inspector" aria-label="Entry inspector">
     <div class="section-heading">
       <h2 tabindex="-1">Entry inspector</h2>
-      <span class="eyebrow">Stored & readable</span>
+      <span class="eyebrow">Stored records</span>
     </div>
     <template v-if="entry">
       <dl class="compact-facts">
         <div>
-          <dt>Entry</dt>
+          <dt>{{ report.integrity === "valid" ? "Entry ID" : "Source location" }}</dt>
           <dd class="mono" :title="entry.id">{{ short(entry.id, 22) }}</dd>
         </div>
         <div>
           <dt>Kind</dt>
-          <dd>{{ entry.subject.kind }}</dd>
+          <dd>{{ entry.kind }}</dd>
         </div>
       </dl>
+      <dl v-if="publicFields.length" class="compact-facts">
+        <div v-for="field in publicFields" :key="field.label">
+          <dt>{{ field.label }}</dt>
+          <dd class="mono">{{ field.value }}</dd>
+        </div>
+      </dl>
+      <p v-if="publicFields.length" class="small muted">
+        Public fields as recorded. Concord acceptance is not evaluated in this record view.
+      </p>
       <div class="code-heading readable-heading">
-        <h3>{{ encrypted ? "Readable event" : "Recorded payload" }}</h3>
-        <span
-          class="status-label"
-          :class="{ muted: encrypted && replayed?.status !== 'readable' }"
-          >{{
-            replayed?.status === "readable"
-              ? "Decrypted locally"
-              : encrypted
-                ? "Encrypted"
-                : "Stored JSON"
-          }}</span
-        >
+        <h3>{{ encrypted ? "Protected payload" : "Recorded payload" }}</h3>
+        <span class="status-label" :class="{ muted: encrypted }">{{
+          encrypted ? "Encrypted" : "Stored JSON"
+        }}</span>
       </div>
       <pre class="code-block readable-code" tabindex="0">{{ format(readable) }}</pre>
       <div class="code-heading stored-heading">
         <h3>Stored entry</h3>
-        <span class="eyebrow">Exact signed record</span>
+        <span class="eyebrow">Decoded stored record</span>
       </div>
-      <pre class="code-block stored-code" tabindex="0">{{ format(entry) }}</pre>
+      <pre class="code-block stored-code" tabindex="0">{{ format(entry.record) }}</pre>
     </template>
     <div v-else class="inspector-empty">
       <span class="empty-symbol" aria-hidden="true">{ }</span>
@@ -112,7 +112,7 @@ const prettyDate = (input: string) => {
       <p>
         {{
           encrypted
-            ? "Encrypted content remains protected; stored metadata is public."
+            ? "Encrypted content remains protected; metadata is visible to anyone holding the file."
             : "Recorded payloads are shown as stored. Integrity does not establish application semantics."
         }}
       </p>
@@ -122,7 +122,7 @@ const prettyDate = (input: string) => {
   <section v-else-if="view === 'history'" class="document-panel">
     <div class="panel-heading">
       <div>
-        <h2>Signed history</h2>
+        <h2>History records</h2>
       </div>
       <span class="pill" :class="{ warning: report.integrity !== 'valid' }">{{
         report.integrity === "valid" ? "Verified history" : "Untrusted inspection"
@@ -140,13 +140,13 @@ const prettyDate = (input: string) => {
               String(inspection.history.length - visibleHistory.length + index + 1).padStart(2, "0")
             }}</span
             ><span
-              ><strong>{{ short(item.subject.signer.id) }}</strong
+              ><strong>{{ short(item.author) }}</strong
               ><span class="mono small">{{ short(item.id, 18) }}</span></span
             ><span class="history-time"
-              >{{ prettyDate(item.subject.committedAt)
+              >{{ prettyDate(item.createdAt)
               }}<small
-                >{{ item.subject.entryIds.length }}
-                {{ item.subject.entryIds.length === 1 ? "entry" : "entries" }}</small
+                >{{ item.entries.length }}
+                {{ item.entries.length === 1 ? "entry" : "entries" }}</small
               ></span
             >
           </button>
@@ -158,21 +158,21 @@ const prettyDate = (input: string) => {
       <div v-if="commit" class="commit-detail">
         <div class="section-heading">
           <h3>Commit record</h3>
-          <span class="eyebrow">{{ commit.subject.entryIds.length }} entries</span>
+          <span class="eyebrow">{{ commit.entries.length }} entries</span>
         </div>
-        <pre class="code-block" tabindex="0">{{ format(commit) }}</pre>
+        <pre class="code-block" tabindex="0">{{ format(commit.record) }}</pre>
         <h3 class="spaced-heading">Included entries</h3>
         <button
-          v-for="id in commit.subject.entryIds.slice(0, entryLimit)"
-          :key="id"
+          v-for="item in commit.entries.slice(0, entryLimit)"
+          :key="item.id"
           class="entry-link mono"
           :disabled="busy"
-          @click="emit('select-entry', id)"
+          @click="emit('select-entry', item.id)"
         >
-          {{ short(id, 28) }} <span aria-hidden="true">↗</span>
+          {{ short(item.id, 28) }} <span aria-hidden="true">↗</span>
         </button>
         <button
-          v-if="commit.subject.entryIds.length > entryLimit"
+          v-if="commit.entries.length > entryLimit"
           class="text-button"
           @click="entryLimit += 100"
         >
@@ -223,48 +223,52 @@ const prettyDate = (input: string) => {
           {{
             report.integrity === "valid"
               ? "Read access and replay are checked separately below."
-              : "These records are inspection evidence. See the findings below."
+              : "These records are untrusted inspection evidence. Source locations are not verified IDs. See the findings below."
           }}
         </p>
       </div>
     </div>
-    <p v-if="inspection.interpretationError" class="panel-description muted">
-      Concord inspection unavailable: {{ inspection.interpretationError }}
-    </p>
     <dl class="verification-list">
       <div>
         <dt>History integrity</dt>
         <dd>{{ report.integrity }}</dd>
       </div>
-      <div v-if="runtime">
-        <dt>Concord structure</dt>
-        <dd>{{ runtime.verification.integrity }}</dd>
-      </div>
-      <div>
-        <dt>System replay</dt>
-        <dd>{{ runtime?.system ?? "not-run" }}</dd>
-      </div>
       <div>
         <dt>Application replay</dt>
-        <dd>{{ runtime?.application ?? "not-run" }}</dd>
+        <dd>{{ runtime ? "Supplied reader result" : "Not run" }}</dd>
       </div>
       <div>
-        <dt>Encrypted events without a key</dt>
-        <dd>{{ runtime?.lockedEntries ?? "Not evaluated" }}</dd>
+        <dt>Unreadable encrypted batches</dt>
+        <dd>{{ runtime?.unreadable ?? "Not evaluated" }}</dd>
+      </div>
+      <div>
+        <dt>Rejected commits for this reader</dt>
+        <dd>{{ runtime?.rejected.length ?? "Not evaluated" }}</dd>
       </div>
       <div>
         <dt>Freshness</dt>
-        <dd>{{ runtime?.freshness ?? "unanchored" }}</dd>
+        <dd>Not established</dd>
       </div>
       <div>
         <dt>Other recipients’ decryptability</dt>
-        <dd>{{ runtime?.otherRecipientsDecryptability ?? "unverified" }}</dd>
+        <dd>Not established</dd>
       </div>
       <div>
-        <dt>Checked commits / entries</dt>
-        <dd>{{ report.checkedCommits }} / {{ report.checkedEntries }}</dd>
+        <dt>Verified commits / entries</dt>
+        <dd>{{ report.checkedCommits ?? "Unknown" }} / {{ report.checkedEntries ?? "Unknown" }}</dd>
       </div>
     </dl>
+    <details v-if="runtime" class="verification-help">
+      <summary>Reader application state · committed snapshot</summary>
+      <p>Supplied by the example session for this document and head. Drafts are excluded.</p>
+      <pre class="code-block" tabindex="0">{{ format(runtime.state) }}</pre>
+      <h3>Accepted permissions and grants for this reader</h3>
+      <pre class="code-block" tabindex="0">{{
+        format({ permissions: runtime.permissions, grants: runtime.grants })
+      }}</pre>
+      <h3>Reader-relative rejections</h3>
+      <pre class="code-block" tabindex="0">{{ format(runtime.rejected) }}</pre>
+    </details>
     <details class="verification-help">
       <summary>What does verification prove?</summary>
       <p>
@@ -280,6 +284,9 @@ const prettyDate = (input: string) => {
         format(finding)
       }}</pre>
     </div>
-    <p v-else class="no-findings"><span aria-hidden="true">✓</span> No verification findings.</p>
+    <p v-else class="no-findings">
+      <span aria-hidden="true">✓</span> No Ledger verification findings. Application validity is
+      separate.
+    </p>
   </section>
 </template>

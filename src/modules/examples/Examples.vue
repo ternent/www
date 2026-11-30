@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { record } from "../inspector/types";
 import "./examples.css";
 import { computed, onMounted, ref, shallowRef, triggerRef } from "vue";
 import { useRouter } from "vue-router";
-import type { AudienceId } from "@ternent/concord";
+import type { Audience } from "./model";
 import { actors, NotesSession, short, type ActorId } from "./session";
 import type { Note } from "./model";
 import { packageVersions } from "@/app/config/packages";
@@ -15,42 +16,41 @@ const busy = ref(true);
 const editorDirty = ref(false);
 const notice = ref("Generating demo identities and a signed document…");
 const isError = ref(false);
-const audience = ref<AudienceId>("document");
+const audience = ref<Audience>("document");
 const selectedNoteId = ref<string | null>("welcome");
 const report = computed(() => {
-  return app.value?.handle.inspect();
+  return app.value?.inspection();
 });
 const state = computed(() => {
-  return app.value?.handle.state();
+  return app.value?.state;
 });
 const draft = computed(() => {
-  return app.value?.handle.draft();
+  return app.value?.draft;
 });
-const projection = computed(
-  () => draft.value?.preview ?? (state.value?.status === "ready" ? state.value.projection : null),
-);
+const projection = computed(() => draft.value?.state ?? state.value);
 const notes = computed(
   () => projection.value?.notes.filter((note) => note.audience === audience.value) ?? [],
 );
 const selectedNote = computed(
   () => notes.value.find((note) => note.id === selectedNoteId.value) ?? null,
 );
-const groups = computed(() => report.value?.audiences ?? []);
+const groups = computed(() => app.value?.groups ?? []);
 const writable = computed(() => {
   return app.value?.canWrite(audience.value) ?? false;
 });
-const lockedInGroup = computed(() => projection.value?.locked[audience.value] ?? 0);
+const lockedInGroup = computed(() => app.value?.protectedBatches(audience.value) ?? 0);
 const currentActor = computed(() => actors.find((actor) => actor.id === app.value?.reader));
-const canGrant = computed(() => {
-  const capabilities = app.value?.capabilities(audience.value) ?? [];
-  return capabilities.includes("grant") || capabilities.includes("administer");
-});
+const canGrant = computed(
+  () =>
+    audience.value !== "document" &&
+    app.value?.reader !== "none" &&
+    app.value?.canDecrypt(audience.value),
+);
 const bobIsMember = computed(
   () =>
-    groups.value
-      .find((group) => group.audience === audience.value)
-      ?.members.some((member) => member.identity.id === app.value?.publicIdentity("bob")?.id) ??
-    false,
+    app.value
+      ?.grants(audience.value)
+      .some((grant) => grant.to === app.value?.publicIdentity("bob")?.id) ?? false,
 );
 async function run(operation: () => Promise<unknown>, message: string) {
   if (busy.value) return;
@@ -84,7 +84,7 @@ async function start() {
   }
 }
 onMounted(start);
-function selectGroup(id: AudienceId) {
+function selectGroup(id: Audience) {
   audience.value = id;
   selectedNoteId.value = projection.value?.notes.find((note) => note.audience === id)?.id ?? null;
 }
@@ -102,25 +102,32 @@ function save(note: Note) {
     },
     app.value!.mode === "draft"
       ? "Change staged in memory. Exported history is unchanged."
-      : "Entry encrypted and committed. The signed history has a new head.",
+      : "Entry committed. The signed history has a new head.",
   );
 }
 function inspectExample(target = "/inspect") {
   if (!app.value || busy.value) return;
-  const report = app.value.handle.inspect();
-  const selectedEntry = report.entries
-    ?.filter((entry) =>
-      entry.status === "readable"
-        ? (entry.event.data as { id?: string; audience?: string })?.id === selectedNote.value?.id &&
-          (entry.event.data as { audience?: string })?.audience === audience.value
-        : entry.audience === audience.value,
-    )
+  const report = app.value.inspection();
+  const selectedEntry = app.value.history.commits
+    .flatMap((commit) => commit.entries)
+    .filter((entry) => {
+      const payload = entry.payload;
+      if (!record(payload)) return false;
+      if (audience.value !== "document")
+        return (
+          payload.op === "encrypted" &&
+          payload.permission === app.value!.permissionIds[audience.value]
+        );
+      return payload.op === "events";
+    })
     .at(-1);
   sendToInspector({
     bytes: app.value.export(),
     name: "concord-document.json",
-    entryId: selectedEntry?.entryId,
-    context: { label: `Example snapshot · ${currentActor.value?.name}`, report },
+    entryId: selectedEntry?.id,
+    context: report
+      ? { label: `Example snapshot · ${currentActor.value?.name}`, report }
+      : undefined,
   });
   void router.push(target);
 }
@@ -142,7 +149,7 @@ function exportDocument() {
 function reset() {
   if (
     confirm(
-      "Start a fresh demo? This clears the current document, staged edits and all three demo identities from this tab.",
+      "Start a fresh demo? This clears the current document, staged edits and all demo identities from this tab.",
     )
   )
     void start();
@@ -159,7 +166,7 @@ function reset() {
     </div>
 
     <template v-else>
-      <aside class="sidebar" aria-label="Readers and privacy groups">
+      <aside class="sidebar" aria-label="Readers and collections">
         <div class="sidebar-section reader-section">
           <h2 class="sidebar-label">Read as</h2>
           <div class="identity-list">
@@ -182,37 +189,46 @@ function reset() {
         </div>
 
         <div class="sidebar-section groups-section">
-          <h2 class="sidebar-label">Privacy groups</h2>
+          <h2 class="sidebar-label">Collections</h2>
           <button
             v-for="group in groups"
             :key="group.audience"
             class="group-button"
             :class="{ active: audience === group.audience }"
             :aria-pressed="audience === group.audience"
-            :disabled="editorDirty && audience !== group.audience"
+            :disabled="busy || !!draft || (editorDirty && audience !== group.audience)"
             @click="selectGroup(group.audience)"
           >
             <svg viewBox="0 0 20 20" aria-hidden="true">
-              <rect
-                x="4"
-                y="8"
-                width="12"
-                height="9"
-                rx="2"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.4"
-              />
               <path
-                d="M7 8V5a3 3 0 0 1 6 0v3"
+                v-if="group.audience === 'document'"
+                d="M5 3h7l3 3v11H5V3Zm3 6h4m-4 3h4"
                 fill="none"
                 stroke="currentColor"
                 stroke-width="1.4"
               />
+              <template v-else>
+                <rect
+                  x="4"
+                  y="8"
+                  width="12"
+                  height="9"
+                  rx="2"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                />
+                <path
+                  d="M7 8V5a3 3 0 0 1 6 0v3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                />
+              </template>
             </svg>
             <span>{{ app.groupName(group.audience) }}</span>
           </button>
-          <p v-if="!groups.length" class="small muted">No group metadata available.</p>
+          <p v-if="!groups.length" class="small muted">No collections available.</p>
         </div>
 
         <div class="sidebar-bottom">
@@ -221,10 +237,14 @@ function reset() {
           </button>
           <details class="demo-help">
             <summary>About this example <span aria-hidden="true">?</span></summary>
-            <p>One signed file, three demo identities. Switch readers to try different keys.</p>
             <p>
-              Keys and drafts stay in this tab. Reloading clears them. Exports contain committed
-              history and no private keys.
+              One signed file. Switch readers to try different keys. Public view uses a disposable
+              reader without grants.
+            </p>
+            <p>
+              All changes use stage then commit. Auto-commit calls both on each save. Keys and
+              drafts stay in this tab. Reloading clears them. Exports contain committed history and
+              encrypted grants, without private identity backups.
             </p>
             <p>
               Inspect document opens a committed snapshot as the selected reader. Unfinished edits
@@ -243,7 +263,7 @@ function reset() {
           <div class="document-title">
             <span class="document-glyph" aria-hidden="true">{ }</span>
             <div>
-              <h2>Encrypted notes</h2>
+              <h2>Portable notes</h2>
               <span class="small muted">Concord · signed, portable history</span>
             </div>
           </div>
@@ -274,7 +294,7 @@ function reset() {
             <div class="panel-heading">
               <div>
                 <span class="eyebrow">{{
-                  audience === "document" ? "Shared group" : "Independent group"
+                  audience === "document" ? "Plaintext" : "Encrypted collection"
                 }}</span>
                 <h2>{{ app.groupName(audience) }}</h2>
               </div>
@@ -289,43 +309,44 @@ function reset() {
             </div>
             <details class="group-access">
               <summary>
-                Access
-                <span
-                  >{{
-                    groups.find((group) => group.audience === audience)?.members.length ?? 0
-                  }}
-                  members</span
-                >
+                {{ audience === "document" ? "Plaintext access" : "Permission grants" }}
               </summary>
-              <div class="member-stack">
-                <span
-                  v-for="member in groups.find((group) => group.audience === audience)?.members"
-                  :key="member.identity.id"
-                  class="member-pill"
-                  :title="`${member.identity.id} · ${member.capabilities.join(', ')}`"
-                  >{{ app.actorName(member.identity.id)
-                  }}<span class="member-capability">{{
-                    member.capabilities.includes("write") ? "write" : "read"
-                  }}</span></span
-                >
-              </div>
-              <button
-                class="text-button"
-                :disabled="busy || !canGrant || !!draft || editorDirty"
-                @click="
-                  run(
-                    () => app!.setBobAccess(audience, !bobIsMember),
-                    bobIsMember
-                      ? 'Bob removed. Earlier history stays readable; future entries use a new group key.'
-                      : 'Bob admitted with read/write access, including this group’s history.',
-                  )
-                "
-              >
-                {{ bobIsMember ? "Remove Bob" : "Give Bob access" }}
-              </button>
-              <p>
-                Removal protects future entries. It cannot retract history or keys already shared.
+              <p v-if="audience === 'document'">
+                Anyone holding the document can read this collection. The demo model allows Alice
+                and Bob to edit it.
               </p>
+              <template v-else>
+                <div class="member-stack">
+                  <span
+                    v-for="grant in app.grants(audience)"
+                    :key="grant.entry"
+                    class="member-pill"
+                    :title="grant.to"
+                  >
+                    {{ app.actorName(grant.to) }}<span class="member-capability">granted key</span>
+                  </span>
+                </div>
+                <button
+                  class="text-button"
+                  :disabled="busy || !canGrant || bobIsMember || !!draft || editorDirty"
+                  @click="
+                    run(
+                      () => app!.grantBob(audience),
+                      'Bob granted the key, including access to earlier encrypted batches.',
+                    )
+                  "
+                >
+                  {{ bobIsMember ? "Bob has a recorded grant" : "Grant Bob the key" }}
+                </button>
+                <p>
+                  A grant cannot retract a shared key. Future confidentiality changes need a new
+                  permission. A recorded grant alone does not prove its recipient recovered the key.
+                </p>
+                <p>
+                  The demo model allows Alice and Bob to edit shared notes, and only Alice to edit
+                  her notebook. Decryption keys do not grant writing authority.
+                </p>
+              </template>
             </details>
             <div v-if="notes.length" class="entry-list">
               <button
@@ -347,7 +368,7 @@ function reset() {
               <span class="empty-symbol" aria-hidden="true">{{ lockedInGroup ? "⊡" : "＋" }}</span>
               <h3>
                 {{
-                  state?.status !== "ready"
+                  !state
                     ? "Inspection only"
                     : lockedInGroup
                       ? "Encrypted for another reader"
@@ -356,7 +377,7 @@ function reset() {
               </h3>
               <p>
                 {{
-                  state?.status !== "ready"
+                  !state
                     ? "Open Inspector to check this document."
                     : lockedInGroup
                       ? "This reader has no key for these events."
@@ -369,8 +390,8 @@ function reset() {
               <p>
                 <strong
                   >{{ lockedInGroup }} encrypted
-                  {{ lockedInGroup === 1 ? "event" : "events" }}</strong
-                ><span>May include changes to the same entry.</span>
+                  {{ lockedInGroup === 1 ? "batch" : "batches" }}</strong
+                ><span>Event counts and contents are unknown without the key.</span>
               </p>
               <button class="text-button" @click="inspectExample('/inspect/json')">
                 Inspect ↗
@@ -421,7 +442,7 @@ function reset() {
           >
           <span class="commit-summary">{{
             draft
-              ? `${draft.entryCount} staged ${draft.entryCount === 1 ? "event" : "events"}`
+              ? `${draft.events.length} staged ${draft.events.length === 1 ? "event" : "events"}`
               : app.mode === "draft"
                 ? "Changes will be staged"
                 : "Each save signs a commit"
@@ -442,7 +463,7 @@ function reset() {
             <button
               class="button primary"
               :disabled="busy || editorDirty"
-              @click="run(() => app!.commit(), 'Staged events encrypted and committed together.')"
+              @click="run(() => app!.commit(), 'Staged events committed together.')"
             >
               Commit changes
             </button>
@@ -461,19 +482,13 @@ function reset() {
             >{{ busy ? "Working locally…" : notice }}
           </div>
           <div class="status-strip">
-            <span
-              class="status-label"
-              :class="{ warning: report?.verification.integrity !== 'valid' }"
-              >{{
-                report?.verification.integrity === "valid" ? "Verified" : "Inspection only"
-              }}</span
+            <span class="status-label" :class="{ warning: !report }">{{
+              !!report ? "Verified" : "Inspection only"
+            }}</span
             ><span>{{ projection?.notes.length ?? "—" }} readable notes</span
-            ><span>{{ report?.lockedEntries ?? "—" }} locked events</span
-            ><span class="head-label mono" :title="report?.verification.head ?? ''"
-              >head
-              {{
-                report?.verification.head ? short(report.verification.head, 10) : "unavailable"
-              }}</span
+            ><span>{{ report?.unreadable ?? "—" }} unreadable batches</span
+            ><span class="head-label mono" :title="report?.head ?? ''"
+              >head {{ report?.head ? short(report.head, 10) : "unavailable" }}</span
             >
           </div>
         </div>

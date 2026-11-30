@@ -34,11 +34,11 @@ or theme generator is required.
 
 | Package             | Reviewed version |
 | ------------------- | ---------------- |
-| `@ternent/identity` | `0.6.0-alpha.1`  |
-| `@ternent/armour`   | `0.3.0-alpha.1`  |
-| `@ternent/ledger`   | `0.2.0-alpha.1`  |
-| `@ternent/concord`  | `0.3.0-alpha.1`  |
-| `@ternent/seal`     | `0.5.0-alpha.1`  |
+| `@ternent/identity` | `0.7.0`          |
+| `@ternent/armour`   | `0.4.0`          |
+| `@ternent/ledger`   | `0.3.0`          |
+| `@ternent/concord`  | `0.4.0`          |
+| `@ternent/seal`     | `0.6.0`          |
 
 These are exact pins with a committed lockfile. `renovate.json` follows the `next`
 dist-tag for the five libraries, groups their updates and requires review. Enable the
@@ -48,18 +48,18 @@ release is accepted. No npm access token is needed to install these public packa
 
 ## Pages
 
-| Path                                                                             | Content                                               |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `/`, `/idea`, `/architecture`                                                    | Overview, the idea and architecture                   |
-| `/identity`, `/armour`, `/seal`, `/ledger`, `/concord`                           | Building-block sections                               |
-| `/open-source`, `/about`                                                         | Source and working together                           |
-| `/examples`                                                                      | Signed document, reader identities and privacy groups |
-| `/examples/json`, `/examples/history`, `/examples/verification`                  | Legacy redirects to standalone Inspector              |
-| `/examples/seal`                                                                 | Sign-once Seal proof verification example             |
-| `/inspect`                                                                       | Standalone JSON document inspector                    |
-| `/inspect/entries`, `/inspect/history`, `/inspect/json`, `/inspect/verification` | Read-only document views                              |
-| `/demo/identity`                                                                 | Local identity demo                                   |
-| `/demo/identity/create`, `/demo/identity/recover`, `/demo/identity/login`        | Identity modes                                        |
+| Path                                                                             | Content                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `/`, `/idea`, `/architecture`                                                    | Overview, the idea and architecture                     |
+| `/identity`, `/armour`, `/seal`, `/ledger`, `/concord`                           | Building-block sections                                 |
+| `/open-source`, `/about`                                                         | Source and working together                             |
+| `/examples`                                                                      | Signed document, readers, plaintext and encrypted notes |
+| `/examples/json`, `/examples/history`, `/examples/verification`                  | Legacy redirects to standalone Inspector                |
+| `/examples/seal`                                                                 | Sign-once Seal proof verification example               |
+| `/inspect`                                                                       | Standalone JSON document inspector                      |
+| `/inspect/entries`, `/inspect/history`, `/inspect/json`, `/inspect/verification` | Read-only document views                                |
+| `/demo/identity`                                                                 | Local identity demo                                     |
+| `/demo/identity/create`, `/demo/identity/recover`, `/demo/identity/login`        | Identity modes                                          |
 
 Story routes share one page and navigate to its sections. Scrolling replaces the URL
 without accumulating history entries. Legacy hashes resolve to clean paths. Unknown
@@ -69,41 +69,41 @@ Earlier `/playground` URLs redirect to `/examples`. Former playground/examples i
 
 ## Examples ownership and review
 
-`/examples` shares the site header, footer, content width and tool-page heading with Inspector. Its contained notes app comes with readers, privacy groups, an entry list and an editor. A compact bottom strip owns auto-commit, staged changes, Commit and Discard. JSON, history and verification live in the standalone Inspector. Inspect document transfers a committed snapshot and the selected reader's inspection in memory; unfinished editor text and drafts stay in Examples.
+`/examples` shares the site header, footer, content width and tool-page heading with Inspector. Its contained notes app comes with readers, collections, an entry list and an editor. A compact bottom strip owns auto-commit, staged changes, Commit and Discard. JSON, history and verification live in the standalone Inspector. Inspect document transfers a committed snapshot and the selected reader's inspection in memory; unfinished editor text and drafts stay in Examples.
 
-`src/modules/examples/model.ts` owns note command validation, domain events and a
-pure projection. Note identifiers are scoped to their privacy group.
-`session.ts` supplies host capabilities, document bytes, authoring cadence and file
-operations. Concord owns command/authority/encryption replay and composes the
-Ledger-owned container and signed history. The UI renders actual projection,
-inspection and verification results. No crypto or history engine is duplicated here.
-See [core's common-container decision](https://github.com/ternent/core/blob/main/docs/adr/0018-use-one-ledger-container-for-concord.md).
+`src/modules/examples/model.ts` owns event validation and a deterministic reducer. Note
+identifiers are scoped to their collection. The model accepts Alice and Bob as writers
+of plaintext/shared notes and Alice as the writer of her notebook. These are demo
+application rules, independent of encryption keys. Every reader uses the same model
+configuration for the session; independently opened files never load this model.
+
+`session.ts` owns demo identities, collection-to-permission selection and the optional
+auto-commit convenience. Every change uses Concord's `stage` then `commit`; a draft
+holds plaintext or one permission. Concord owns permission discovery, grant recovery
+and application replay. Ledger owns signed history and verifies original canonical bytes.
 
 Suggested review:
 
-1. Read Shared notes as Alice and Bob; both can edit the default group.
-2. Read Alice's independent group as Bob. Membership of the default group grants no
-   access here. Eve and No identity see no readable notes, while public membership,
-   history, timing, event counts and ciphertext remain inspectable.
-3. Disable automatic commit, stage changes and inspect the unchanged committed JSON.
-   Commit creates a signed history boundary; discard leaves that history unchanged.
-4. Use Inspect document to follow the selected entry into its stored record and history. Return to Examples without resetting the reader or unfinished work.
-5. Export and open the downloaded file in Inspector. It must verify without the example reader context. Edit a copy externally and reopen it to inspect actual verification failures.
-6. Remove Bob, append another event and read as Bob. Previously shared history stays
-   readable; future events use a new group key. Readmission grants that group's history.
+1. Read Plaintext notes as every reader. Anyone holding the file can read those notes;
+   the demo model allows Alice and Bob to edit them.
+2. Read Shared notes as Alice and Bob, then as Eve and Public view. The latter readers
+   have no granted keys. Public view uses a disposable identity without grants.
+3. Open Alice's notebook as Alice and grant Bob the key. Bob can then read historical
+   notes, but the model still prevents him from editing that collection. Grants cannot
+   be revoked; future confidentiality changes require another permission.
+4. Disable auto-commit and stage a change. Reader/collection changes and grants are
+   disabled until Commit or Discard. Inspect and export still use committed history.
+5. Inspect a committed snapshot, navigate between tools and return to unfinished editor
+   text or staged work. Reader state is supplied only for a matching verified document,
+   head and declared model. Protected batch contents are not inferred from that state.
+6. Export a file and open it independently in Inspector. It verifies without reader keys
+   or a model. Alter a copy and reopen it to browse untrusted evidence and the error.
 
-The three demo identities and staged work stay in memory. This is a single-tab host
-simulating several readers, not isolation between real user sessions. Reload clears
-the keys and current work. Exports contain committed history and no identity secrets;
-opening an exported file separately supplies no reader keys or application model. Use Inspect document for the existing reader's snapshot inspection. It transfers no private keys.
-
-Readable replay reports its limited coverage. Locked events never get invented titles
-or contents, and their count is not a count of distinct notes. Integrity, replay,
-freshness and other recipients' decryptability are reported separately.
-
-The notes example uses Ledger's common container. Earlier `concord-ledger` demo
-exports are not converted or replayed as trusted documents; their raw input remains
-inspectable. This is the same accepted alpha container break as the core libraries.
+Demo identities and drafts stay in memory. This is a single-tab host simulating readers,
+not isolation between real users. Reload clears keys and work. Exports contain committed
+history with encrypted grants, without private identity backups or reader context.
+Unreadable counts describe encrypted batches, never event counts or distinct notes.
+Earlier group-based exports are not migrated or replayed as trusted notes.
 
 ## Homepage destinations
 
@@ -112,11 +112,11 @@ Homepage calls to action open a working scenario rather than an empty tool:
 - Identity → `/demo/identity` for the existing create/recover/unlock flow.
 - Armour → `/inspect/entries?example=notes&focus=encrypted-payload`.
 - Ledger → `/inspect/history?example=notes&focus=latest-commit`.
-- Concord → `/examples` for editable encrypted notes.
+- Concord → `/examples` for editable plaintext and encrypted notes.
 - Seal → `/examples/seal` for a real `@ternent/seal` file proof.
 
 The Notes inspection preset generates a separate signed document in this tab and opens
-it as a public reader. Semantic focus resolves to the generated record IDs. Tabs and
+it without reader context. Semantic focus resolves to the generated record IDs. Tabs and
 browser navigation keep the preset; selecting another record clears its preset focus.
 Refresh/new tabs create a fresh instance of the same scenario, not the same signed bytes.
 URLs contain only known preset/view/focus names, not file contents, signing keys or
@@ -149,32 +149,69 @@ and paged children. The parsed view uses JavaScript number semantics and last-va
 duplicate-key handling; Source always retains the exact input. Malformed JSON remains
 available as source, without a parsed or trusted view.
 
-Current `ledger` containers, including Concord documents, use the published Ledger
-protocol verifier on **original bytes**. Hashes, signatures, schema and linkage results
-are separate from runtime findings. Valid signatures establish integrity against the
-included public keys; they do not establish personal trust, freshness or application
-validity. Unsupported suites and versions are distinguished from failed verification.
-Structurally checked but invalid history stays inspectable as untrusted evidence.
+Ledger version 2 documents use the published `openLedger(originalBytes)` interface.
+Canonical bytes, hashes, signatures and linkage must all pass before verified history
+or application context is displayed. The Inspector does not normalize or repair input.
+Valid signatures establish integrity against included keys, not personal trust,
+freshness or application validity.
 
-Concord's signed declarations and unavailable requirements are reported through its
-published read-only runtime. No application model, system implementation, private key
-or executable plugin from a file is loaded. Missing requirements mean system and model
-replay are **not run**, even when Ledger integrity passes. Encrypted application content
-stays encrypted; public metadata and original stored records remain available. Legacy
-or other JSON formats get generic inspection with no signature-verification claim.
+The website owns record presentation. When verification fails, safely readable v2
+records remain available as explicitly untrusted evidence. Source-position locators
+identify them; verified commit/entry IDs, head and partial verification counts are not
+invented. Unknown versions and earlier formats remain available through JSON and source.
 
-`src/modules/inspector` owns file inspection and shared record/history/source/
-verification presentation. Examples can supply their existing reader inspection for the exact matching verified document/head. A stale, invalid or unrelated report is not applied. The Inspector labels supplied snapshot context and never puts it into the exported file. Independently opened files use public inspection. The tool exposes no mutation controls. Both tools share the record presentation styles, ToolPage layout and standard site header and footer. The header Tools menu links to Examples and Document inspector on every page, with contextual and footer links retained. Meaningful tests cover real signed inputs, foreign models,
-tampering, duplicate keys, source/byte preservation, escaped content, failed and racing
-file opens, route navigation and preservation of unfinished example work.
+Concord declarations, permission records, grant targets and plaintext batches are shown
+as recorded. The Inspector does not independently implement Concord's acceptance rules,
+load models or recover keys. Application replay is labelled not run unless the example
+supplies its matching committed reader result in memory. That result shows state,
+accepted permissions/grants, unreadable batches and reader-relative rejections. It does
+not expose keys, unfinished drafts or reconstructed guesses about encrypted events.
+
+`src/modules/inspector` owns shared record, history, source and verification presentation.
+The host route owns the separate notes preset. Files and reader context stay in memory;
+original downloads contain only the original bytes. Both tools share ToolPage, standard
+navigation and the existing light/dark palettes. Tests cover signed and tampered files,
+foreign models, duplicate keys, byte preservation, malformed records, escaped content,
+file-open races, route navigation and preservation of unfinished work.
 
 ## Local identity demo
 
 The separate identity demo keeps an encrypted identity in browser local storage.
 Identity supplies mnemonic recovery and key derivation; Armour supplies age-compatible
-passphrase encryption. Explicit unlock is used in both development and production.
+passphrase encryption. Explicit unlock is used in both development and production. Passphrase encryption and
+decryption run in a dedicated browser worker; Node tests use the same byte/armor
+implementation directly. The version 2 identity backup and mnemonic derivation are
+preserved.
 Existing envelopes with the earlier `rage` metadata label remain readable; new
 writes use `age`. No identity material is sent to a server.
+
+## Manual browser review
+
+Run `pnpm dev` or preview the production build. Check these flows in light and dark
+mode at desktop and narrow widths. Browser, visual and accessibility review remains
+manual; the automated checks do not establish these results.
+
+1. Open the homepage and use each package action and the Tools menu. Confirm section
+   navigation, prepared Inspector focus, standard header/footer and keyboard focus.
+2. Open Examples while its document is generating, then try every reader and collection.
+   Check readable notes, protected empty states, read-only editor controls and the plaintext
+   document icon. Grant Bob Alice's notebook key: historical notes become readable while
+   editing stays disabled. Stage a change with auto-commit off; reader/collection changes
+   and grants stay disabled. Inspect and export committed history, return to the draft,
+   then try Commit and Discard. Keep unfinished editor text while navigating between tools.
+3. Open an exported document in Inspector and visit every view, filter entries, follow
+   commit links and recheck. Open a tampered copy: untrusted records remain browsable,
+   verified IDs/head are unavailable and application replay is not run. Try malformed
+   JSON, an older/unknown Ledger version, ordinary JSON, an oversized file and a multiple
+   file drop. Confirm the relevant error/unsupported state, original source/download,
+   retained previous file on failed opens and empty state after Close.
+4. Create an identity, check password confirmation errors and recovery-word confirmation,
+   then lock/reload, try a wrong password and unlock. Repeat with authenticator enabled,
+   checking a wrong code. Recover with saved words and compare the public key. Confirm
+   busy/disabled states and that the page remains responsive during passphrase work.
+5. Open Seal and wait for initial verification. Edit the text: the prior result clears.
+   Verify the changed content: its hash fails while the original proof signature passes.
+   Restore and verify again, then navigate away and back to confirm session preservation.
 
 ## Editing the website
 

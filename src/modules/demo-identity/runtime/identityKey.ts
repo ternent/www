@@ -1,8 +1,4 @@
-import { deriveKeyId } from "@ternent/identity";
-
-const IDENTITY_KEY_PATTERN = /^did:key:z[1-9A-HJ-NP-Za-km-z]{20,}$/;
 const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const BASE58_LOOKUP = new Map(Array.from(BASE58_ALPHABET).map((char, index) => [char, index]));
 const ED25519_MULTICODEC_PREFIX = new Uint8Array([0xed, 0x01]);
 const ED25519_PUBLIC_KEY_BYTES = 32;
 
@@ -57,40 +53,6 @@ function resolveEd25519PublicKeyBytes(input: string | Uint8Array | ArrayBuffer):
   return bytes;
 }
 
-function decodeBase58(input: string): Uint8Array {
-  const value = String(input || "").trim();
-  if (!value) {
-    throw new Error("Identity key multibase payload is required.");
-  }
-
-  let numeric = 0n;
-
-  for (const character of value) {
-    const digit = BASE58_LOOKUP.get(character);
-    if (digit === undefined) {
-      throw new Error(`Identity key contains invalid base58 character '${character}'.`);
-    }
-    numeric = numeric * 58n + BigInt(digit);
-  }
-
-  const bytes: number[] = [];
-  while (numeric > 0n) {
-    bytes.push(Number(numeric % 256n));
-    numeric /= 256n;
-  }
-  bytes.reverse();
-
-  let leadingZeros = 0;
-  for (const character of value) {
-    if (character !== "1") {
-      break;
-    }
-    leadingZeros += 1;
-  }
-
-  return new Uint8Array([...Array.from({ length: leadingZeros }, () => 0), ...bytes]);
-}
-
 function encodeBase58(bytes: Uint8Array): string {
   if (bytes.length === 0) {
     return "";
@@ -119,24 +81,6 @@ function encodeBase58(bytes: Uint8Array): string {
   return `${"1".repeat(leadingZeros)}${encoded}`;
 }
 
-function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  for (let index = 0; index < left.length; index += 1) {
-    if (left[index] !== right[index]) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-export function isIdentityKeyFormat(value: string): boolean {
-  return IDENTITY_KEY_PATTERN.test(String(value || "").trim());
-}
-
 export function shortIdentityKey(value: string): string {
   const normalized = String(value || "").trim();
   if (!normalized) {
@@ -148,58 +92,6 @@ export function shortIdentityKey(value: string): string {
   }
 
   return `${normalized.slice(0, 16)}...${normalized.slice(-8)}`;
-}
-
-export async function validateIdentityKey(input: string): Promise<string> {
-  const normalized = String(input || "").trim();
-
-  if (!isIdentityKeyFormat(normalized)) {
-    throw new Error("Identity key must be a did:key:z Ed25519 value.");
-  }
-
-  const decoded = decodeBase58(normalized.slice("did:key:z".length));
-  if (decoded.length !== ED25519_MULTICODEC_PREFIX.length + ED25519_PUBLIC_KEY_BYTES) {
-    throw new Error("Identity key must decode to an Ed25519 multicodec key.");
-  }
-
-  const prefix = decoded.slice(0, ED25519_MULTICODEC_PREFIX.length);
-  if (!equalBytes(prefix, ED25519_MULTICODEC_PREFIX)) {
-    throw new Error("Identity key multicodec prefix is not Ed25519.");
-  }
-
-  const publicKeyBytes = decoded.slice(ED25519_MULTICODEC_PREFIX.length);
-
-  // Final parse through the shared identity library.
-  await deriveKeyId(publicKeyBytes);
-
-  return normalized;
-}
-
-export async function toLegacyAuthorDidFromIdentityKey(identityKey: string): Promise<string> {
-  const normalized = await validateIdentityKey(identityKey);
-  const decoded = decodeBase58(normalized.slice("did:key:z".length));
-  const publicKeyBytes = decoded.slice(ED25519_MULTICODEC_PREFIX.length);
-  const keyId = await deriveKeyId(publicKeyBytes);
-  return `did:key:${keyId}`;
-}
-
-export function identityKeyToPublicKeyBytes(identityKey: string): Uint8Array {
-  const normalized = String(identityKey || "").trim();
-  if (!isIdentityKeyFormat(normalized)) {
-    throw new Error("Identity key must be a did:key:z Ed25519 value.");
-  }
-
-  const decoded = decodeBase58(normalized.slice("did:key:z".length));
-  if (decoded.length !== ED25519_MULTICODEC_PREFIX.length + ED25519_PUBLIC_KEY_BYTES) {
-    throw new Error("Identity key must decode to an Ed25519 multicodec key.");
-  }
-
-  const prefix = decoded.slice(0, ED25519_MULTICODEC_PREFIX.length);
-  if (!equalBytes(prefix, ED25519_MULTICODEC_PREFIX)) {
-    throw new Error("Identity key multicodec prefix is not Ed25519.");
-  }
-
-  return decoded.slice(ED25519_MULTICODEC_PREFIX.length);
 }
 
 export function toDidKeyFromPublicKey(publicKey: string | Uint8Array | ArrayBuffer): string {

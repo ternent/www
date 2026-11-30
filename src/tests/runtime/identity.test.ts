@@ -5,6 +5,8 @@ import {
 } from "../../modules/demo-identity/runtime/identity";
 import { verifyTotpCode } from "../../modules/demo-identity/runtime/totp";
 
+import legacyFixture from "../fixtures/legacy-local-identity.json";
+
 function memoryStorage() {
   const values = new Map<string, string>();
   return {
@@ -67,3 +69,15 @@ test("authenticator HMAC matches the RFC 6238 SHA-1 reference truncated to six d
   expect(await verifyTotpCode({ ...input, code: "287082" })).toBe(true);
   expect(await verifyTotpCode({ ...input, code: "000000" })).toBe(false);
 });
+
+test("backups written by the previous published Identity and Armour helpers unlock without rewriting stored data", async () => {
+  const storage = memoryStorage();
+  const saved = JSON.stringify(legacyFixture.blob);
+  storage.setItem(DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY, saved);
+  const service = createIdentityService({ storage });
+  const unlocked = await service.unlockWithPassword({ password: legacyFixture.password });
+  expect(unlocked.identityId).toBe(legacyFixture.blob.keyId);
+  expect(unlocked.identity.publicKey).toBe(legacyFixture.blob.publicKey);
+  expect(unlocked.identity.createdAt).toBe("2026-01-01T00:00:00.000Z");
+  expect(storage.getItem(DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY)).toBe(saved);
+}, 30_000);

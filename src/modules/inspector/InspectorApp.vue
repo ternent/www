@@ -76,7 +76,7 @@ const status = computed(() =>
       : report.value.integrity === "valid"
         ? "Signed history verified"
         : report.value.integrity === "unsupported"
-          ? "Unsupported format or suite"
+          ? "Unsupported Ledger version"
           : "History verification failed",
 );
 const tabs = computed(() => [
@@ -93,9 +93,7 @@ const tabs = computed(() => [
 const entries = computed(() => {
   const term = search.value.trim().toLowerCase();
   return (inspection.value?.snapshot?.entries ?? []).filter(
-    (entry) =>
-      !term ||
-      `${entry.id} ${entry.subject.kind} ${entry.subject.author}`.toLowerCase().includes(term),
+    (entry) => !term || `${entry.id} ${entry.kind} ${entry.author}`.toLowerCase().includes(term),
   );
 });
 const size = computed(() => {
@@ -468,18 +466,20 @@ async function recheck() {
               </div>
               <div>
                 <dt>Commits checked</dt>
-                <dd>{{ report.checkedCommits }}</dd>
+                <dd>{{ report.checkedCommits ?? "Not reported" }}</dd>
               </div>
               <div>
                 <dt>Entries checked</dt>
-                <dd>{{ report.checkedEntries }}</dd>
+                <dd>{{ report.checkedEntries ?? "Not reported" }}</dd>
               </div>
             </dl>
-            <div v-if="inspection?.concord?.requirements.length" class="file-models">
-              <h3>Unavailable requirements</h3>
-              <div v-for="item in inspection.concord.requirements" :key="item.kind">
-                <span>{{ item.kind }}</span><code>{{ item.ref.id }} · {{ item.ref.version }}</code>
-              </div>
+            <div v-if="inspection?.declaration" class="file-models">
+              <h3>Declared application model</h3>
+              <code>{{ inspection.declaration.model ?? "Unknown" }}</code>
+              <p>
+                As recorded in the file. Application replay
+                {{ inspection.concord ? "is supplied by the example session" : "has not run" }}.
+              </p>
             </div>
           </section>
           <JsonBrowser v-if="opened.parsed.ok" :value="opened.parsed.value" />
@@ -496,9 +496,9 @@ async function recheck() {
               should trust or whether this is the newest copy.
             </p>
             <p>
-              Opening a file never loads an application model, system implementation or private key
-              from its contents. Concord declarations and public records stay inspectable. Encrypted
-              contents stay protected.
+              Opening a file never loads an application model or private key from its contents.
+              Declared Concord records stay inspectable. They are not evaluated by Concord here.
+              Encrypted contents stay protected.
             </p>
             <p v-if="opened.contextLabel">
               This snapshot includes the selected example reader's inspection. Opening a file
@@ -538,9 +538,9 @@ async function recheck() {
                 @click="selectListedEntry(entry.id)"
               >
                 <span class="entry-copy"
-                  ><strong>{{ entry.subject.kind }}</strong
+                  ><strong>{{ entry.kind }}</strong
                   ><span class="mono">{{ short(entry.id, 20) }}</span
-                  ><span>{{ short(entry.subject.author, 18) }}</span></span
+                  ><span>{{ short(entry.author, 18) }}</span></span
                 >
               </button>
             </div>
