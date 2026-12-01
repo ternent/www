@@ -88,7 +88,7 @@ test("stale writes and divergent pulls preserve local commits and the winning re
   await expect(other.pull(storage, identity)).rejects.toThrow("different history");
   expect(other.conflict).toBe(true);
   expect(other.export()).toEqual(local);
-  await expect(other.push(storage)).rejects.toThrow("latest");
+  await expect(other.push(storage)).rejects.toThrow("Pull");
   expect((await TodoDocument.open(url, identity, storage)).export()).toEqual(document.export());
 });
 
@@ -112,7 +112,7 @@ test("a lost push response is reconciled by pull without duplicating local commi
   await expect(document.push(storage)).rejects.toThrow("response lost");
   expect(document.export()).toEqual(bytes);
   expect(document.needsPull).toBe(true);
-  await expect(document.push(storage)).rejects.toThrow("latest");
+  await expect(document.push(storage)).rejects.toThrow("Pull");
   await document.pull(storage, identity);
   expect(document.needsPull).toBe(false);
   expect(document.dirty).toBe(false);

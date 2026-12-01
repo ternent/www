@@ -42,8 +42,6 @@ const issuer = ref("");
 const url = ref("");
 const selectedPod = ref("");
 const filename = ref("todos.json");
-const listAction = ref<"new" | "open">("new");
-const picker = ref<HTMLDetailsElement | null>(null);
 const newTodo = ref<HTMLInputElement | null>(null);
 const document = shallowRef<TodoDocument | null>(null);
 const busy = ref<string | null>("Restoring connection");
@@ -69,7 +67,7 @@ const syncLabel = computed(() =>
     : hasDraft.value
       ? "Finish your edit"
       : document.value.needsPull
-        ? "Get latest before saving"
+        ? "Pull to check the Pod"
         : document.value.dirty
           ? "Not saved to Pod"
           : "Saved to your Pod",
@@ -108,7 +106,7 @@ async function run(label: string, operation: () => Promise<void>) {
     failed.value = true;
     notice.value =
       typeof error === "object" && error !== null && "status" in error && error.status === 412
-        ? "This list changed in your Pod. Get latest to compare it with your local edits."
+        ? "This list changed in your Pod. Pull to check its history. Your local edits are still here."
         : error instanceof Error
           ? error.message
           : "The operation failed.";
@@ -152,14 +150,12 @@ async function openList(options: { create?: boolean; filename?: boolean } = {}) 
     task.value = "";
     editing.value = null;
     url.value = next.url;
-    listAction.value = "open";
     remember();
     notice.value = create
-      ? "Your list is ready. Add a to-do, then save it to your Pod."
+      ? "Your list is ready. Add a to-do, then Push to save it to your Pod."
       : "List opened and verified.";
   });
   if (opened) {
-    if (picker.value) picker.value.open = false;
     await nextTick();
     newTodo.value?.focus();
   }
@@ -192,15 +188,15 @@ async function remove(id: string) {
   });
 }
 async function push() {
-  await run("Saving to Pod", async () => {
+  await run("Pushing list", async () => {
     await document.value!.push(storage.value);
     notice.value = document.value!.needsPull
-      ? "Saved. Get latest before saving again."
+      ? "Saved. Pull to check the Pod’s current revision."
       : "Committed changes saved to your Pod.";
   });
 }
 async function pull() {
-  await run("Getting latest", async () => {
+  await run("Pulling list", async () => {
     await withIdentity((identity) => document.value!.pull(storage.value, identity));
     notice.value = document.value!.dirty
       ? "Pod checked. Your local changes are ready to push."
@@ -232,10 +228,7 @@ onMounted(async () => {
   try {
     const saved = JSON.parse(sessionStorage.getItem("ternent/solid/location") ?? "null");
     if (typeof saved?.issuer === "string") issuer.value = saved.issuer;
-    if (typeof saved?.url === "string") {
-      url.value = saved.url;
-      if (saved.url) listAction.value = "open";
-    }
+    if (typeof saved?.url === "string") url.value = saved.url;
     if (typeof saved?.pod === "string") selectedPod.value = saved.pod;
     if (typeof saved?.filename === "string") filename.value = saved.filename;
   } catch {
@@ -262,13 +255,13 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
     description="A simple list. Saved in your Solid Pod."
   >
     <div class="document-workbench todos-workbench" :aria-busy="working">
-      <header class="intro todos-connection">
-        <div>
+      <header class="intro todos-connection" :class="{ connected }">
+        <span v-if="connected" class="connection-status">Solid connected</span>
+        <div v-else>
           <span class="eyebrow">Solid</span>
-          <h2>{{ connected ? "Connected to Solid" : "Connect your storage" }}</h2>
+          <h2>Connect your storage</h2>
         </div>
         <div v-if="connected" class="connection-account">
-          <span class="connection-status">Connected</span>
           <HelpTip label="About your Solid account">Signed in as {{ session?.info.webId }}.</HelpTip
           ><button
             class="button subtle"
@@ -335,36 +328,10 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
         <DemoIdentityDialog :route-mode="identityMode" @busy="identityBusy = $event" />
       </section>
 
-      <details
-        v-if="connected && activeIdentity"
-        ref="picker"
-        class="todos-location"
-        aria-label="Choose a list"
-        :open="!document"
-      >
-        <summary>{{ document ? "Switch list" : "Your lists" }}</summary>
-        <div class="list-actions" role="group" aria-label="List action">
-          <button
-            type="button"
-            class="button quiet"
-            :disabled="working"
-            :aria-pressed="listAction === 'new'"
-            @click="listAction = 'new'"
-          >
-            New</button
-          ><button
-            type="button"
-            class="button quiet"
-            :disabled="working"
-            :aria-pressed="listAction === 'open'"
-            @click="listAction = 'open'"
-          >
-            Open
-          </button>
-        </div>
+      <section v-if="connected && activeIdentity" class="todos-location" aria-label="Choose a list">
         <form
           class="todos-form"
-          @submit.prevent="openList({ create: listAction === 'new', filename: true })"
+          @submit.prevent="openList({ filename: true })"
           :aria-busy="discovering"
         >
           <label v-if="pods.length > 1" for="solid-pod"
@@ -376,9 +343,8 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
           <label for="solid-filename"
             >List name
             <HelpTip label="About saving a new list"
-              >Saved as a JSON file in your Pod. Creating a list starts locally; Save to Pod writes
-              the file.
-              <span v-if="selectedPod" class="pod-location">{{ selectedPod }}</span></HelpTip
+              >Saved as a JSON file in your Pod. Creating a list starts locally; Push writes the
+              file.</HelpTip
             ><input
               id="solid-filename"
               v-model="filename"
@@ -387,18 +353,18 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
               required
           /></label>
           <button
+            type="button"
             class="button primary"
             :disabled="working || discovering || !selectedPod || !filename.trim()"
+            @click="openList({ create: true, filename: true })"
           >
-            {{
-              listAction === "new"
-                ? busy === "Creating list"
-                  ? "Creating…"
-                  : "Create list"
-                : busy === "Opening list"
-                  ? "Opening…"
-                  : "Open list"
-            }}
+            {{ busy === "Creating list" ? "Creating…" : "New list" }}
+          </button>
+          <button
+            class="button"
+            :disabled="working || discovering || !selectedPod || !filename.trim()"
+          >
+            {{ busy === "Opening list" ? "Opening…" : "Open list" }}
           </button>
         </form>
         <p v-if="discovering" class="small muted todos-storage" role="status">Finding your Pod…</p>
@@ -418,11 +384,9 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
             Retry discovery
           </button>
         </div>
-        <details
-          v-if="listAction === 'open' || discoveryError || (!discovering && !pods.length)"
-          class="todos-open"
-        >
-          <summary>Have a list link?</summary>
+        <p v-else-if="selectedPod" class="small muted todos-storage">Pod: {{ selectedPod }}</p>
+        <details class="todos-open">
+          <summary>Open by URL</summary>
           <form class="todos-form" aria-label="Open document by URL" @submit.prevent="openList()">
             <label for="solid-document"
               >Document URL
@@ -442,17 +406,18 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
             </button>
           </form>
         </details>
-      </details>
+      </section>
 
       <section v-if="document" class="todos-list" aria-label="To-do list">
         <div class="section-heading">
           <div>
             <h2>{{ title }}</h2>
+            <p class="small muted todo-location" :title="document.url">{{ document.url }}</p>
             <p class="small muted">{{ complete }} of {{ todos.length }} complete</p>
           </div>
           <HelpTip label="About saving your list"
-            >Edits stay in this tab until you save to your Pod. Get latest checks for changes from
-            elsewhere.<span class="todo-location">{{ document.url }}</span></HelpTip
+            >Edits stay in this tab until you Push to your Pod. Pull checks for changes from
+            elsewhere.</HelpTip
           >
         </div>
         <p v-if="!activeIdentity" class="todos-lock">Unlock your identity to edit this list.</p>
@@ -565,7 +530,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
             :disabled="working || !connected || !activeIdentity || hasDraft"
             @click="pull"
           >
-            {{ busy === "Getting latest" ? "Checking…" : "Get latest" }}</button
+            {{ busy === "Pulling list" ? "Pulling…" : "Pull" }}</button
           ><button
             class="button primary"
             :disabled="
@@ -573,7 +538,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
             "
             @click="push"
           >
-            {{ busy === "Saving to Pod" ? "Saving…" : "Save to Pod" }}
+            {{ busy === "Pushing list" ? "Pushing…" : "Push" }}
           </button>
         </div>
       </footer>

@@ -94,13 +94,12 @@ when needed. Open by URL also supports existing/shared files when no storage is
 discovered. Discovery failures can retry without clearing the filename.
 The adapter needs a readable strong ETag and server-enforced conditional writes.
 
-New and Open are separate choices with one primary action. The list picker collapses
-after opening a document; Switch list brings it back. Account and location URLs live
-in contextual help, while the list heading uses its readable filename. Have a list
-link? opens a shared document by URL.
+The list name, New list and Open list controls stay visible together. The connection
+header is compact once signed in, and the active list shows its filename and location.
+Open by URL supports shared links without changing the filename-based flow.
 
 Create list starts a signed document in memory. Add, edit, complete and remove commit
-locally; Save to Pod explicitly pushes committed bytes. Get latest pulls and verifies original bytes and
+locally; Push explicitly saves committed bytes. Pull verifies original bytes and
 the to-do replay before adopting remote history. Local work survives stale writes,
 invalid files and divergent pulls. Loading the Pod copy after a conflict requires
 confirmation before replacing local work. Download exports committed local history;
@@ -120,13 +119,13 @@ Manual browser review:
    retry. Unlock with the existing password/authenticator flow, and check create and
    recovery modes on a separate test identity.
 2. Check automatic Pod discovery and create with a filename, add/edit/complete/remove
-   to-dos, then Save to Pod. Refresh, reconnect, unlock and Open list. Confirm the saved list
+   to-dos, then Push. Refresh, reconnect, unlock and Open list. Confirm the saved list
    returns. Check that blank
    additions, blank edits and unchanged edits stay disabled.
    With multiple Pods, choose one explicitly. Check empty/failed discovery, retry,
    and opening a shared document through Open by URL.
 3. Open the same saved document in two tabs. Make and save different changes. The
-   stale save must fail without losing local work; Get latest must report divergence.
+   stale Push must fail without losing local work; Pull must report divergence.
    Download the local copy. Decline Load Pod copy and check it remains; confirm it
    only when ready to replace the local list.
 4. Check denied access, an invalid document, a missing ETag, a failed push and expired

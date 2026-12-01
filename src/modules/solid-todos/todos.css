@@ -6,6 +6,9 @@
     padding: 24px 28px;
     border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
   }
+  .todos-connection.connected {
+    padding-block: 12px;
+  }
   .connection-account {
     display: flex;
     align-items: center;
@@ -13,45 +16,8 @@
     min-width: 0;
   }
   .connection-status {
-    font-size: 14px;
-    color: var(--ui-success);
-  }
-  .todos-location > summary {
-    min-height: 44px;
-    cursor: pointer;
-    font-size: 19px;
-    font-weight: 500;
-    list-style: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .todos-location > summary::-webkit-details-marker {
-    display: none;
-  }
-  .todos-location > summary::after {
-    content: "+";
+    font-size: 15px;
     color: var(--muted);
-    font-size: 22px;
-  }
-  .todos-location[open] > summary::after {
-    content: "−";
-  }
-  .list-actions {
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    margin-block: 20px;
-    border: 1px solid var(--line);
-    border-radius: var(--tool-control-radius);
-    background: var(--ui-surface);
-  }
-  .list-actions .button {
-    min-width: 90px;
-  }
-  .list-actions [aria-pressed="true"] {
-    background: var(--paper);
-    color: var(--ink);
   }
   .todos-setup,
   .todos-location,
@@ -62,6 +28,9 @@
   .todos-setup .identity-flow {
     max-width: 620px;
     margin-inline: auto;
+  }
+  .todos-location {
+    padding-block: 20px;
   }
   .todos-form,
   .todos-actions,
@@ -133,7 +102,7 @@
     color: var(--accent);
   }
   .todos-add {
-    margin-top: 24px;
+    margin-top: 0;
     align-items: center;
   }
   .todos-add > input {
@@ -176,11 +145,11 @@
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
-  .todo-location,
-  .pod-location {
-    display: block;
-    margin-top: 8px;
-    overflow-wrap: anywhere;
+  .todo-location {
+    max-width: min(64ch, 70vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .done .todo-title {
     color: var(--muted);
@@ -195,7 +164,7 @@
     flex: 1;
   }
   .todos-empty {
-    padding: 64px 28px;
+    padding: 48px 28px;
     text-align: center;
   }
   .todos-empty > span {
