@@ -1,9 +1,13 @@
-import { onScopeDispose, ref, shallowRef, triggerRef } from "vue";
+import { onScopeDispose, ref, shallowRef, triggerRef, watch } from "vue";
 import type { Session } from "@inrupt/solid-client-authn-browser";
 
 export function useSolidConnection() {
   const session = shallowRef<Session | null>(null);
   const connected = ref(false);
+  const pods = shallowRef<string[]>([]);
+  const discovering = ref(false);
+  const discoveryError = ref("");
+  let discovery = 0;
   let disposed = false;
   const sync = () => {
     connected.value = Boolean(session.value?.info.isLoggedIn);
@@ -14,6 +18,7 @@ export function useSolidConnection() {
   };
   onScopeDispose(() => {
     disposed = true;
+    discovery++;
     const events = session.value?.events;
     events?.off("login", sync);
     events?.off("sessionRestore", sync);
@@ -21,6 +26,38 @@ export function useSolidConnection() {
     events?.off("sessionExpired", expired);
     events?.off("error", expired);
   });
+  async function discoverPods() {
+    const request = ++discovery;
+    const current = session.value;
+    discovering.value = false;
+    discoveryError.value = "";
+    if (!connected.value || !current) return;
+    if (!current.info.webId) {
+      discoveryError.value = "Your Solid session did not provide a WebID.";
+      return;
+    }
+    const webId = current.info.webId;
+    discovering.value = true;
+    try {
+      const { getPodUrlAll } = await import("@inrupt/solid-client");
+      if (request !== discovery) return;
+      const locations = await getPodUrlAll(webId, { fetch: current.fetch });
+      if (request === discovery) pods.value = locations;
+    } catch (error) {
+      if (request === discovery)
+        discoveryError.value =
+          error instanceof Error ? error.message : "Could not discover your Pod storage.";
+    } finally {
+      if (request === discovery) discovering.value = false;
+    }
+  }
+  watch(
+    () => (connected.value ? (session.value?.info.webId ?? "") : null),
+    () => {
+      pods.value = [];
+      void discoverPods();
+    },
+  );
   async function getSession() {
     if (!session.value) {
       const { getDefaultSession } = await import("@inrupt/solid-client-authn-browser");
@@ -62,5 +99,15 @@ export function useSolidConnection() {
       sync();
     }
   }
-  return { session, connected, restore, connect, disconnect };
+  return {
+    session,
+    connected,
+    pods,
+    discovering,
+    discoveryError,
+    discoverPods,
+    restore,
+    connect,
+    disconnect,
+  };
 }

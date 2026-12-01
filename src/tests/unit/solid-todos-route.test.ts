@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vi
 import { createMemoryHistory, createRouter } from "vue-router";
 import { createIdentity, type Identity } from "@ternent/identity";
 import { createSolidAdapter } from "@ternent/adapter/solid";
+import { getPodUrlAll } from "@inrupt/solid-client";
 import App from "@/App.vue";
 import { routes } from "@/routes";
 import { useDemoIdentityApi, type DemoIdentityApi } from "@/modules/demo-identity";
@@ -20,6 +21,7 @@ import { createSolidPod } from "../fixtures/solid-pod";
 
 vi.mock("@/modules/demo-identity", () => ({ useDemoIdentityApi: vi.fn() }));
 vi.mock("@inrupt/solid-client-authn-browser", () => ({ getDefaultSession: () => session }));
+vi.mock("@inrupt/solid-client", () => ({ getPodUrlAll: vi.fn() }));
 let identity: Identity;
 let active: ActiveIdentity;
 let api: DemoIdentityApi;
@@ -45,6 +47,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   sessionStorage.clear();
+  vi.mocked(getPodUrlAll).mockReset().mockResolvedValue(["https://pod.example/documents/"]);
   pod = createSolidPod();
   session = {
     info: { isLoggedIn: true, webId: "https://pod.example/profile/card#me" },
@@ -100,7 +103,7 @@ function button(wrapper: VueWrapper, label: string) {
   if (!found) throw new Error(`Missing button: ${label}`);
   return found;
 }
-async function open() {
+async function open(waitForDiscovery = true) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/examples/solid");
   await router.isReady();
@@ -109,6 +112,11 @@ async function open() {
   await vi.waitFor(() =>
     expect(wrapper.get(".todos-workbench").attributes("aria-busy")).toBe("false"),
   );
+  if (waitForDiscovery && wrapper.find(".todos-location > form").exists()) {
+    await vi.waitFor(() =>
+      expect(wrapper.get(".todos-location > form").attributes("aria-busy")).toBe("false"),
+    );
+  }
   return { wrapper, router };
 }
 async function idle(wrapper: VueWrapper) {
@@ -118,8 +126,8 @@ async function idle(wrapper: VueWrapper) {
   await flushPromises();
 }
 async function newList(wrapper: VueWrapper) {
-  await wrapper.get("#solid-document").setValue(url);
-  await button(wrapper, "New list").trigger("click");
+  await wrapper.get("#solid-filename").setValue("todos.json");
+  await wrapper.get(".todos-location > form").trigger("submit");
   await idle(wrapper);
 }
 async function add(wrapper: VueWrapper, title: string) {
@@ -162,7 +170,7 @@ test("the existing password and authenticator flow unlocks the real signing iden
     password: "my-password",
     totpCode: "123456",
   });
-  expect(wrapper.find("#solid-document").exists()).toBe(true);
+  expect(wrapper.find("#solid-filename").exists()).toBe(true);
   expect(pod.requests).toHaveLength(0);
 });
 
@@ -174,13 +182,13 @@ test("CRUD stays local until Push and unfinished work survives in-app navigation
   await add(wrapper, "Ship a small example");
   expect(pod.requests).toHaveLength(0);
   expect(wrapper.get(".todo-title").text()).toBe("Ship a small example");
-  await button(wrapper, "Push").trigger("click");
+  await button(wrapper, "Save to Pod").trigger("click");
   await idle(wrapper);
   expect(pod.requests.filter((request) => request.method === "PUT")).toHaveLength(1);
   expect(wrapper.get(".todos-sync").text()).toContain("Saved to your Pod");
   await wrapper.get("#new-todo").setValue("Unfinished draft");
   expect(wrapper.get(".todos-sync").text()).toContain("Finish your edit");
-  expect(button(wrapper, "Pull").attributes("disabled")).toBeDefined();
+  expect(button(wrapper, "Get latest").attributes("disabled")).toBeDefined();
   const event = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(event);
   expect(event.defaultPrevented).toBe(true);
@@ -208,27 +216,27 @@ test("blank and unchanged edits are disabled and failed saves preserve the list"
   expect(wrapper.find(".todo-edit").exists()).toBe(true);
   await button(wrapper, "Cancel").trigger("click");
   pod.failNextWrite();
-  await button(wrapper, "Push").trigger("click");
+  await button(wrapper, "Save to Pod").trigger("click");
   await idle(wrapper);
   expect(wrapper.get('[role="alert"]').text()).toContain("Network interrupted");
   expect(wrapper.get(".todo-title").text()).toBe("Keep me");
-  expect(button(wrapper, "Push").attributes("disabled")).toBeDefined();
-  expect(button(wrapper, "Pull").attributes("disabled")).toBeUndefined();
+  expect(button(wrapper, "Save to Pod").attributes("disabled")).toBeDefined();
+  expect(button(wrapper, "Get latest").attributes("disabled")).toBeUndefined();
 });
 
 test("divergence preserves local work until replacing it is explicitly confirmed", async () => {
   const { wrapper } = await open();
   await newList(wrapper);
-  await button(wrapper, "Push").trigger("click");
+  await button(wrapper, "Save to Pod").trigger("click");
   await idle(wrapper);
   const storage = createSolidAdapter({ fetch: pod.fetch });
   const remote = await TodoDocument.open(url, identity, storage);
   await remote.add("Their change", identity);
   await remote.push(storage);
   await add(wrapper, "My change");
-  await button(wrapper, "Push").trigger("click");
+  await button(wrapper, "Save to Pod").trigger("click");
   await idle(wrapper);
-  await button(wrapper, "Pull").trigger("click");
+  await button(wrapper, "Get latest").trigger("click");
   await idle(wrapper);
   expect(wrapper.get('[role="alert"]').text()).toContain("different history");
   expect(wrapper.get(".todo-title").text()).toBe("My change");
@@ -247,12 +255,12 @@ test("a failed file open retains the accepted document and locking disables sign
   const { wrapper } = await open();
   await newList(wrapper);
   await add(wrapper, "Accepted list");
-  await button(wrapper, "Push").trigger("click");
+  await button(wrapper, "Save to Pod").trigger("click");
   await idle(wrapper);
   const badUrl = "https://pod.example/documents/bad.json";
   pod.set(badUrl, new TextEncoder().encode("not a document"));
   await wrapper.get("#solid-document").setValue(badUrl);
-  await wrapper.get('[aria-label="Document location"] form').trigger("submit");
+  await wrapper.get('form[aria-label="Open document by URL"]').trigger("submit");
   await idle(wrapper);
   expect(wrapper.find('[role="alert"]').exists()).toBe(true);
   expect(wrapper.get(".todo-title").text()).toBe("Accepted list");
@@ -260,7 +268,7 @@ test("a failed file open retains the accepted document and locking disables sign
   await api.identity.lock();
   await flushPromises();
   expect(button(wrapper, "Add to-do").attributes("disabled")).toBeDefined();
-  expect(button(wrapper, "Push").attributes("disabled")).toBeDefined();
+  expect(button(wrapper, "Save to Pod").attributes("disabled")).toBeDefined();
   expect(wrapper.get(".todo-title").text()).toBe("Accepted list");
 });
 
@@ -272,6 +280,132 @@ test("session expiration disables remote writes and keeps local work available",
   session.events.emit("sessionExpired");
   await flushPromises();
   expect(wrapper.find("#solid-issuer").exists()).toBe(true);
-  expect(button(wrapper, "Push").attributes("disabled")).toBeDefined();
+  expect(button(wrapper, "Save to Pod").attributes("disabled")).toBeDefined();
   expect(wrapper.get(".todo-title").text()).toBe("Keep offline");
+});
+
+test("one advertised Pod needs only a filename to create and push a list", async () => {
+  const { wrapper } = await open();
+  expect(getPodUrlAll).toHaveBeenCalledWith(session.info.webId, { fetch: session.fetch });
+  expect(wrapper.find("#solid-pod").exists()).toBe(false);
+  await wrapper.get("#solid-filename").setValue("Shopping list");
+  await wrapper.get(".todos-location > form").trigger("submit");
+  await idle(wrapper);
+  const target = "https://pod.example/documents/Shopping%20list.json";
+  expect(wrapper.get(".todo-location").text()).toBe(target);
+  expect(pod.requests).toHaveLength(0);
+  await button(wrapper, "Save to Pod").trigger("click");
+  await idle(wrapper);
+  expect(pod.get(target)).toBeDefined();
+});
+
+test("the picker separates New and Open, then collapses to focus on the named list", async () => {
+  const { wrapper } = await open();
+  expect(button(wrapper, "New").attributes("aria-pressed")).toBe("true");
+  expect(wrapper.find("#solid-document").exists()).toBe(false);
+  await newList(wrapper);
+  expect(wrapper.get(".todos-location").attributes("open")).toBeUndefined();
+  expect(wrapper.get(".todos-list h2").text()).toBe("todos");
+  expect(button(wrapper, "Open").attributes("aria-pressed")).toBe("true");
+  expect(button(wrapper, "Save to Pod").attributes("disabled")).toBeUndefined();
+  expect(wrapper.get(".todos-sync").text()).toContain("Not saved to Pod");
+  await button(wrapper, "Save to Pod").trigger("click");
+  await idle(wrapper);
+  wrapper.get<HTMLDetailsElement>(".todos-location").element.open = true;
+  await button(wrapper, "New").trigger("click");
+  await wrapper.get("#solid-filename").setValue("Second list");
+  await wrapper.get(".todos-location > form").trigger("submit");
+  await idle(wrapper);
+  expect(wrapper.get<HTMLDetailsElement>(".todos-location").element.open).toBe(false);
+  expect(wrapper.get(".todos-list h2").text()).toBe("Second list");
+});
+
+test("multiple advertised Pods require a choice and use the selected root", async () => {
+  vi.mocked(getPodUrlAll).mockResolvedValue([
+    "https://pod.example/first/",
+    "https://pod.example/second/",
+  ]);
+  const { wrapper } = await open();
+  expect(button(wrapper, "Create list").attributes("disabled")).toBeDefined();
+  await wrapper.get("#solid-pod").setValue("https://pod.example/second/");
+  await wrapper.get(".todos-location > form").trigger("submit");
+  await idle(wrapper);
+  expect(wrapper.get(".todo-location").text()).toBe("https://pod.example/second/todos.json");
+});
+
+test("a fresh visit restores the chosen Pod and filename and opens its saved list", async () => {
+  vi.mocked(getPodUrlAll).mockResolvedValue([
+    "https://pod.example/first/",
+    "https://pod.example/second/",
+  ]);
+  const first = await open();
+  await first.wrapper.get("#solid-pod").setValue("https://pod.example/second/");
+  await first.wrapper.get("#solid-filename").setValue("Errands");
+  await first.wrapper.get(".todos-location > form").trigger("submit");
+  await idle(first.wrapper);
+  await add(first.wrapper, "Find me after refresh");
+  await button(first.wrapper, "Save to Pod").trigger("click");
+  await idle(first.wrapper);
+  cleanups.pop()!();
+  const { wrapper } = await open();
+  expect(wrapper.get<HTMLSelectElement>("#solid-pod").element.value).toBe(
+    "https://pod.example/second/",
+  );
+  expect(wrapper.get<HTMLInputElement>("#solid-filename").element.value).toBe("Errands");
+  await wrapper.get(".todos-location > form").trigger("submit");
+  await idle(wrapper);
+  expect(wrapper.get(".todo-title").text()).toBe("Find me after refresh");
+  expect(wrapper.get(".todo-location").text()).toBe("https://pod.example/second/Errands.json");
+});
+
+test("discovery failures can retry without losing the filename", async () => {
+  vi.mocked(getPodUrlAll).mockRejectedValueOnce(new Error("Profile unavailable"));
+  const { wrapper } = await open();
+  expect(wrapper.get('[role="alert"]').text()).toContain("Profile unavailable");
+  expect(button(wrapper, "Create list").attributes("disabled")).toBeDefined();
+  await wrapper.get("#solid-filename").setValue("My list");
+  await button(wrapper, "Retry discovery").trigger("click");
+  await vi.waitFor(() =>
+    expect(button(wrapper, "Create list").attributes("disabled")).toBeUndefined(),
+  );
+  expect(wrapper.get<HTMLInputElement>("#solid-filename").element.value).toBe("My list");
+  expect(getPodUrlAll).toHaveBeenCalledTimes(2);
+});
+
+test("a profile without storage can still open a shared file by URL", async () => {
+  vi.mocked(getPodUrlAll).mockResolvedValue([]);
+  const existing = await TodoDocument.create(url, identity);
+  await existing.add("A shared list", identity);
+  await existing.push(createSolidAdapter({ fetch: pod.fetch }));
+  const { wrapper } = await open();
+  expect(wrapper.get(".todos-storage").text()).toContain("No Pod storage was found");
+  expect(button(wrapper, "Create list").attributes("disabled")).toBeDefined();
+  await wrapper.get("#solid-document").setValue(url);
+  await wrapper.get('form[aria-label="Open document by URL"]').trigger("submit");
+  await idle(wrapper);
+  expect(wrapper.get(".todo-title").text()).toBe("A shared list");
+});
+
+test("a stale discovery response cannot select storage from a previous login", async () => {
+  let finish!: (pods: string[]) => void;
+  vi.mocked(getPodUrlAll)
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    )
+    .mockResolvedValueOnce(["https://pod.example/new-account/"]);
+  const { wrapper } = await open(false);
+  await vi.waitFor(() => expect(getPodUrlAll).toHaveBeenCalledTimes(1));
+  expect(wrapper.get(".todos-storage").text()).toContain("Finding your Pod");
+  session.info.webId = "https://pod.example/profile/another#me";
+  session.events.emit("sessionRestore");
+  await vi.waitFor(() => expect(wrapper.get(".pod-location").text()).toContain("new-account"));
+  finish(["https://pod.example/old-account/"]);
+  await flushPromises();
+  expect(wrapper.get(".pod-location").text()).toContain("new-account");
+  await wrapper.get(".todos-location > form").trigger("submit");
+  await idle(wrapper);
+  expect(wrapper.get(".todo-location").text()).toBe("https://pod.example/new-account/todos.json");
 });

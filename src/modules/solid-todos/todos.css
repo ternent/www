@@ -12,11 +12,46 @@
     gap: 16px;
     min-width: 0;
   }
-  .connection-account span {
-    max-width: 32ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .connection-status {
+    font-size: 14px;
+    color: var(--ui-success);
+  }
+  .todos-location > summary {
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 19px;
+    font-weight: 500;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .todos-location > summary::-webkit-details-marker {
+    display: none;
+  }
+  .todos-location > summary::after {
+    content: "+";
+    color: var(--muted);
+    font-size: 22px;
+  }
+  .todos-location[open] > summary::after {
+    content: "−";
+  }
+  .list-actions {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-block: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--tool-control-radius);
+    background: var(--ui-surface);
+  }
+  .list-actions .button {
+    min-width: 90px;
+  }
+  .list-actions [aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--ink);
   }
   .todos-setup,
   .todos-location,
@@ -55,6 +90,34 @@
     padding: 12px 14px;
     font-size: 17px;
     line-height: 1.5;
+  }
+  select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--tool-control-radius);
+    background: var(--paper);
+    padding: 12px 14px;
+    font: inherit;
+    line-height: 1.5;
+  }
+  .todos-storage {
+    margin-top: 12px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .todos-open {
+    margin-top: 20px;
+    font-size: 15px;
+  }
+  .todos-open summary {
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .todos-open .todos-form {
+    margin-top: 16px;
   }
   label input {
     display: block;
@@ -113,11 +176,11 @@
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
-  .todo-location {
-    max-width: min(64ch, 70vw);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .todo-location,
+  .pod-location {
+    display: block;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
   }
   .done .todo-title {
     color: var(--muted);

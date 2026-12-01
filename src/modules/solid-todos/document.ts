@@ -140,7 +140,7 @@ export class TodoDocument {
   }
   async push(storage: SolidAdapter) {
     return this.#run(async () => {
-      if (this.needsPull) throw new Error("Pull the Pod copy before pushing again.");
+      if (this.needsPull) throw new Error("Get the latest Pod copy before saving again.");
       try {
         const result = await storage.push(this.url, this.export(), { revision: this.#revision });
         this.#base = this.head;

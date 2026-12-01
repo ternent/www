@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  triggerRef,
+  watch,
+} from "vue";
 import { useRouter } from "vue-router";
 import { restoreIdentity, type Identity } from "@ternent/identity";
 import { createSolidAdapter } from "@ternent/adapter/solid";
@@ -10,6 +19,7 @@ import { useDemoIdentityApi } from "@/modules/demo-identity";
 import { TodoDocument } from "@/modules/solid-todos/document";
 import type { Todo } from "@/modules/solid-todos/model";
 import { useSolidConnection } from "@/modules/solid-todos/connection";
+import { listName, listUrl } from "@/modules/solid-todos/location";
 import { sendToInspector } from "@/modules/inspector/handoff";
 import "@/modules/demo-identity/identity.css";
 import "@/modules/solid-todos/todos.css";
@@ -17,9 +27,24 @@ import "@/modules/solid-todos/todos.css";
 const router = useRouter();
 const identityApi = useDemoIdentityApi();
 const activeIdentity = identityApi.activeIdentity;
-const { session, connected, restore, connect, disconnect } = useSolidConnection();
+const {
+  session,
+  connected,
+  pods,
+  discovering,
+  discoveryError,
+  discoverPods,
+  restore,
+  connect,
+  disconnect,
+} = useSolidConnection();
 const issuer = ref("");
 const url = ref("");
+const selectedPod = ref("");
+const filename = ref("todos.json");
+const listAction = ref<"new" | "open">("new");
+const picker = ref<HTMLDetailsElement | null>(null);
+const newTodo = ref<HTMLInputElement | null>(null);
 const document = shallowRef<TodoDocument | null>(null);
 const busy = ref<string | null>("Restoring connection");
 const notice = ref("");
@@ -32,6 +57,7 @@ const editTitle = ref("");
 const working = computed(() => Boolean(busy.value || identityBusy.value));
 const hasDraft = computed(() => Boolean(task.value.trim() || editing.value));
 const todos = computed(() => document.value?.state.todos ?? []);
+const title = computed(() => (document.value ? listName(document.value.url) : "To-dos"));
 const complete = computed(() => todos.value.filter((todo) => todo.done).length);
 const storage = computed(() => {
   if (!connected.value || !session.value) throw new Error("Connect to Solid first.");
@@ -43,18 +69,28 @@ const syncLabel = computed(() =>
     : hasDraft.value
       ? "Finish your edit"
       : document.value.needsPull
-        ? "Pull to check the Pod"
+        ? "Get latest before saving"
         : document.value.dirty
-          ? "Changes on this device"
+          ? "Not saved to Pod"
           : "Saved to your Pod",
 );
 watch(activeIdentity, () => document.value?.lock(), { flush: "sync" });
+watch(pods, (locations) => {
+  if (!locations.length && discovering.value) return;
+  if (!locations.includes(selectedPod.value))
+    selectedPod.value = locations.length === 1 ? locations[0]! : "";
+});
 
 function remember() {
   try {
     sessionStorage.setItem(
       "ternent/solid/location",
-      JSON.stringify({ issuer: issuer.value, url: url.value }),
+      JSON.stringify({
+        issuer: issuer.value,
+        url: url.value,
+        pod: selectedPod.value,
+        filename: filename.value,
+      }),
     );
   } catch {
     /* Connection preferences are optional. */
@@ -70,7 +106,12 @@ async function run(label: string, operation: () => Promise<void>) {
     return true;
   } catch (error) {
     failed.value = true;
-    notice.value = error instanceof Error ? error.message : "The operation failed.";
+    notice.value =
+      typeof error === "object" && error !== null && "status" in error && error.status === 412
+        ? "This list changed in your Pod. Get latest to compare it with your local edits."
+        : error instanceof Error
+          ? error.message
+          : "The operation failed.";
     return false;
   } finally {
     busy.value = null;
@@ -97,23 +138,31 @@ function confirmReplacement() {
     )
   );
 }
-async function openList(create = false) {
+async function openList(options: { create?: boolean; filename?: boolean } = {}) {
   if (!confirmReplacement()) return;
-  await run(create ? "Creating list" : "Opening list", async () => {
+  const create = options.create === true;
+  const opened = await run(create ? "Creating list" : "Opening list", async () => {
+    const target = options.filename ? listUrl(selectedPod.value, filename.value) : url.value.trim();
     const next = await withIdentity((identity) =>
       create
-        ? TodoDocument.create(url.value.trim(), identity)
-        : TodoDocument.open(url.value.trim(), identity, storage.value),
+        ? TodoDocument.create(target, identity)
+        : TodoDocument.open(target, identity, storage.value),
     );
     document.value = next;
     task.value = "";
     editing.value = null;
     url.value = next.url;
+    listAction.value = "open";
     remember();
     notice.value = create
-      ? "Your new list is ready. Push to save it to your Pod."
+      ? "Your list is ready. Add a to-do, then save it to your Pod."
       : "List opened and verified.";
   });
+  if (opened) {
+    if (picker.value) picker.value.open = false;
+    await nextTick();
+    newTodo.value?.focus();
+  }
 }
 async function add() {
   if (!task.value.trim()) return;
@@ -121,8 +170,11 @@ async function add() {
     await run("Adding to-do", async () => {
       await withIdentity((identity) => document.value!.add(task.value, identity));
     })
-  )
+  ) {
     task.value = "";
+    await nextTick();
+    newTodo.value?.focus();
+  }
 }
 async function update(todo: Todo) {
   return run("Saving to-do", async () => {
@@ -140,15 +192,15 @@ async function remove(id: string) {
   });
 }
 async function push() {
-  await run("Pushing list", async () => {
+  await run("Saving to Pod", async () => {
     await document.value!.push(storage.value);
     notice.value = document.value!.needsPull
-      ? "Saved. Pull to obtain the Pod’s current revision."
+      ? "Saved. Get latest before saving again."
       : "Committed changes saved to your Pod.";
   });
 }
 async function pull() {
-  await run("Pulling list", async () => {
+  await run("Getting latest", async () => {
     await withIdentity((identity) => document.value!.pull(storage.value, identity));
     notice.value = document.value!.dirty
       ? "Pod checked. Your local changes are ready to push."
@@ -180,7 +232,12 @@ onMounted(async () => {
   try {
     const saved = JSON.parse(sessionStorage.getItem("ternent/solid/location") ?? "null");
     if (typeof saved?.issuer === "string") issuer.value = saved.issuer;
-    if (typeof saved?.url === "string") url.value = saved.url;
+    if (typeof saved?.url === "string") {
+      url.value = saved.url;
+      if (saved.url) listAction.value = "open";
+    }
+    if (typeof saved?.pod === "string") selectedPod.value = saved.pod;
+    if (typeof saved?.filename === "string") filename.value = saved.filename;
   } catch {
     /* Ignore unavailable or malformed connection preferences. */
   }
@@ -211,7 +268,8 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
           <h2>{{ connected ? "Connected to Solid" : "Connect your storage" }}</h2>
         </div>
         <div v-if="connected" class="connection-account">
-          <span class="small muted" :title="session?.info.webId">{{ session?.info.webId }}</span
+          <span class="connection-status">Connected</span>
+          <HelpTip label="About your Solid account">Signed in as {{ session?.info.webId }}.</HelpTip
           ><button
             class="button subtle"
             :disabled="working"
@@ -277,50 +335,124 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
         <DemoIdentityDialog :route-mode="identityMode" @busy="identityBusy = $event" />
       </section>
 
-      <section
+      <details
         v-if="connected && activeIdentity"
+        ref="picker"
         class="todos-location"
-        aria-label="Document location"
+        aria-label="Choose a list"
+        :open="!document"
       >
-        <form class="todos-form" @submit.prevent="openList()">
-          <label for="solid-document"
-            >Document URL
-            <HelpTip label="About the document location"
-              >Use a file URL in an existing Pod location you can write to, such as a documents
-              folder ending in todos.json. New list starts locally; Push creates the file. Sharing
-              stays with Solid.</HelpTip
-            ><input
-              id="solid-document"
-              v-model="url"
-              type="url"
-              placeholder="https://your-pod.example/documents/todos.json"
-              :disabled="working"
-              required
-          /></label>
-          <button class="button" :disabled="working || !url.trim()">
-            {{ busy === "Opening list" ? "Opening…" : "Open list" }}
-          </button>
+        <summary>{{ document ? "Switch list" : "Your lists" }}</summary>
+        <div class="list-actions" role="group" aria-label="List action">
           <button
             type="button"
-            class="button"
-            :disabled="working || !url.trim()"
-            @click="openList(true)"
+            class="button quiet"
+            :disabled="working"
+            :aria-pressed="listAction === 'new'"
+            @click="listAction = 'new'"
           >
-            New list
+            New</button
+          ><button
+            type="button"
+            class="button quiet"
+            :disabled="working"
+            :aria-pressed="listAction === 'open'"
+            @click="listAction = 'open'"
+          >
+            Open
+          </button>
+        </div>
+        <form
+          class="todos-form"
+          @submit.prevent="openList({ create: listAction === 'new', filename: true })"
+          :aria-busy="discovering"
+        >
+          <label v-if="pods.length > 1" for="solid-pod"
+            >Pod<select id="solid-pod" v-model="selectedPod" :disabled="working || discovering">
+              <option value="" disabled>Choose a Pod</option>
+              <option v-for="pod in pods" :key="pod" :value="pod">{{ pod }}</option>
+            </select></label
+          >
+          <label for="solid-filename"
+            >List name
+            <HelpTip label="About saving a new list"
+              >Saved as a JSON file in your Pod. Creating a list starts locally; Save to Pod writes
+              the file.
+              <span v-if="selectedPod" class="pod-location">{{ selectedPod }}</span></HelpTip
+            ><input
+              id="solid-filename"
+              v-model="filename"
+              placeholder="Weekend plans"
+              :disabled="working || discovering"
+              required
+          /></label>
+          <button
+            class="button primary"
+            :disabled="working || discovering || !selectedPod || !filename.trim()"
+          >
+            {{
+              listAction === "new"
+                ? busy === "Creating list"
+                  ? "Creating…"
+                  : "Create list"
+                : busy === "Opening list"
+                  ? "Opening…"
+                  : "Open list"
+            }}
           </button>
         </form>
-      </section>
+        <p v-if="discovering" class="small muted todos-storage" role="status">Finding your Pod…</p>
+        <div
+          v-else-if="discoveryError || !pods.length"
+          class="todos-storage"
+          :role="discoveryError ? 'alert' : 'status'"
+        >
+          <p>
+            {{
+              discoveryError
+                ? `Couldn’t discover your storage: ${discoveryError}`
+                : "No Pod storage was found. You can still open a list by URL."
+            }}
+          </p>
+          <button class="button quiet" :disabled="working" @click="discoverPods">
+            Retry discovery
+          </button>
+        </div>
+        <details
+          v-if="listAction === 'open' || discoveryError || (!discovering && !pods.length)"
+          class="todos-open"
+        >
+          <summary>Have a list link?</summary>
+          <form class="todos-form" aria-label="Open document by URL" @submit.prevent="openList()">
+            <label for="solid-document"
+              >Document URL
+              <HelpTip label="About the document location"
+                >Open an existing or shared list by its full file URL. This also works when your
+                profile does not advertise a Pod. Sharing stays with Solid.</HelpTip
+              ><input
+                id="solid-document"
+                v-model="url"
+                type="url"
+                placeholder="https://your-pod.example/documents/todos.json"
+                :disabled="working"
+                required
+            /></label>
+            <button class="button" :disabled="working || !url.trim()">
+              {{ busy === "Opening list" ? "Opening…" : "Open list" }}
+            </button>
+          </form>
+        </details>
+      </details>
 
       <section v-if="document" class="todos-list" aria-label="To-do list">
         <div class="section-heading">
           <div>
-            <h2>To-dos</h2>
-            <p class="small muted todo-location" :title="document.url">{{ document.url }}</p>
+            <h2>{{ title }}</h2>
             <p class="small muted">{{ complete }} of {{ todos.length }} complete</p>
           </div>
           <HelpTip label="About saving your list"
-            >Edits are signed locally. Push saves committed changes to your Pod; Pull checks its
-            latest history. Unpushed changes and unfinished edits stay in this tab.</HelpTip
+            >Edits stay in this tab until you save to your Pod. Get latest checks for changes from
+            elsewhere.<span class="todo-location">{{ document.url }}</span></HelpTip
           >
         </div>
         <p v-if="!activeIdentity" class="todos-lock">Unlock your identity to edit this list.</p>
@@ -328,6 +460,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
           <label class="sr-only" for="new-todo">New to-do</label
           ><input
             id="new-todo"
+            ref="newTodo"
             v-model="task"
             placeholder="What needs doing?"
             maxlength="240"
@@ -394,13 +527,9 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
         </ul>
         <div v-else class="todos-empty">
           <span aria-hidden="true">✓</span>
-          <h3>A little room to get things done.</h3>
+          <h3>What’s first?</h3>
           <p class="muted">Add your first to-do.</p>
         </div>
-      </section>
-      <section v-else-if="connected && activeIdentity" class="todos-empty">
-        <h2>Your list, wherever you build.</h2>
-        <p class="muted">Open a document or start a new list.</p>
       </section>
 
       <div
@@ -436,7 +565,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
             :disabled="working || !connected || !activeIdentity || hasDraft"
             @click="pull"
           >
-            {{ busy === "Pulling list" ? "Pulling…" : "Pull" }}</button
+            {{ busy === "Getting latest" ? "Checking…" : "Get latest" }}</button
           ><button
             class="button primary"
             :disabled="
@@ -444,7 +573,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
             "
             @click="push"
           >
-            {{ busy === "Pushing list" ? "Pushing…" : "Push" }}
+            {{ busy === "Saving to Pod" ? "Saving…" : "Save to Pod" }}
           </button>
         </div>
       </footer>

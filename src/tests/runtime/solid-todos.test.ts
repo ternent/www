@@ -1,13 +1,39 @@
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { createIdentity } from "@ternent/identity";
 import { createDocument } from "@ternent/concord";
 import { openLedger } from "@ternent/ledger";
 import { createSolidAdapter } from "@ternent/adapter/solid";
+import { getPodUrlAll } from "@inrupt/solid-client";
 import { TodoDocument } from "../../modules/solid-todos/document";
 import { todosModel } from "../../modules/solid-todos/model";
 import { createSolidPod } from "../fixtures/solid-pod";
 
 const url = "https://pod.example/documents/todos.json";
+test("the published Solid SDK discovers storage through public WebID and authenticated extended-profile reads", async () => {
+  const webId = "https://id.example/alice";
+  const root = "https://storage.example/opaque-pod-id/";
+  const profile = `${root}profile`;
+  const publicFetch = vi.spyOn(globalThis, "fetch").mockImplementation(
+    async () =>
+      new Response(`<${webId}> <http://www.w3.org/2000/01/rdf-schema#seeAlso> <${profile}> .`, {
+        headers: { "Content-Type": "text/turtle" },
+      }),
+  );
+  const requested: string[] = [];
+  const authenticatedFetch: typeof fetch = async (input) => {
+    requested.push(String(input));
+    return new Response(`<${webId}> <http://www.w3.org/ns/pim/space#storage> <${root}> .`, {
+      headers: { "Content-Type": "text/turtle" },
+    });
+  };
+  try {
+    expect(await getPodUrlAll(webId, { fetch: authenticatedFetch })).toEqual([root]);
+    expect(publicFetch).toHaveBeenCalledWith(webId, expect.anything());
+    expect(requested).toContain(profile);
+  } finally {
+    publicFetch.mockRestore();
+  }
+});
 async function setup() {
   const pod = createSolidPod();
   const storage = createSolidAdapter({ fetch: pod.fetch });
@@ -62,7 +88,7 @@ test("stale writes and divergent pulls preserve local commits and the winning re
   await expect(other.pull(storage, identity)).rejects.toThrow("different history");
   expect(other.conflict).toBe(true);
   expect(other.export()).toEqual(local);
-  await expect(other.push(storage)).rejects.toThrow("Pull");
+  await expect(other.push(storage)).rejects.toThrow("latest");
   expect((await TodoDocument.open(url, identity, storage)).export()).toEqual(document.export());
 });
 
@@ -86,7 +112,7 @@ test("a lost push response is reconciled by pull without duplicating local commi
   await expect(document.push(storage)).rejects.toThrow("response lost");
   expect(document.export()).toEqual(bytes);
   expect(document.needsPull).toBe(true);
-  await expect(document.push(storage)).rejects.toThrow("Pull");
+  await expect(document.push(storage)).rejects.toThrow("latest");
   await document.pull(storage, identity);
   expect(document.needsPull).toBe(false);
   expect(document.dirty).toBe(false);
