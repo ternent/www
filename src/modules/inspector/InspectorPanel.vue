@@ -147,6 +147,7 @@ const prettyDate = (input: string) => {
           <button
             class="history-row"
             :class="{ selected: commit?.id === item.id }"
+            :aria-pressed="commit?.id === item.id"
             @click="emit('select-commit', item.id)"
           >
             <span class="history-number">{{

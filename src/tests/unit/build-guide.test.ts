@@ -2,6 +2,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, expect, test, vi } from "vitest";
 import ToolPage from "@/components/ToolPage.vue";
 import { buildBrief, buildGuides, installCommand } from "@/modules/build-guides/guides";
+import { useThemeMode } from "@/modules/ui";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
@@ -61,6 +62,34 @@ test("copy actions use the displayed command, tested code and static agent brief
     expect(wrapper.get('[role="status"]').text()).toContain("copied.");
   }
   expect(writeText.mock.calls[2]![0]).not.toContain("Keep my draft");
+});
+
+test("library colours stay on small package markers and follow the site mode without retheming the page", async () => {
+  const theme = useThemeMode();
+  const previous = theme.mode.value;
+  cleanups.push(() => theme.setTheme(previous));
+  theme.setTheme("dark");
+  const wrapper = setup();
+  await wrapper.get(".build-entry").trigger("click");
+  const draft = wrapper.get('[aria-label="Draft"]').element;
+  expect(wrapper.get("main").attributes("data-theme")).toBeUndefined();
+  expect(wrapper.findAll(".package-dot").map((dot) => dot.attributes("data-theme"))).toEqual([
+    "concord-dark",
+    "aurora-dark",
+  ]);
+  theme.setTheme("light");
+  await flushPromises();
+  expect(wrapper.findAll(".package-dot").map((dot) => dot.attributes("data-theme"))).toEqual([
+    "concord-light",
+    "aurora-light",
+  ]);
+  await wrapper.setProps({ guide: buildGuides.identity });
+  expect(wrapper.findAll(".package-dot").map((dot) => dot.attributes("data-theme"))).toEqual([
+    "aurora-light",
+    "armour-light",
+  ]);
+  expect(wrapper.get('[aria-label="Draft"]').element).toBe(draft);
+  expect(wrapper.get("main").attributes("data-theme")).toBeUndefined();
 });
 
 test("clipboard failure exposes selectable code and brief instead of reporting success", async () => {

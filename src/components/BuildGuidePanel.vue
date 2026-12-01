@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
 import HelpTip from "./HelpTip.vue";
+import { libraryThemes } from "@/app/config/libraries";
+import { useThemeMode } from "@/modules/ui";
 import { buildBrief, installCommand, type BuildGuide } from "@/modules/build-guides/guides";
 const props = defineProps<{ guide: BuildGuide; id: string }>();
+const { mode } = useThemeMode();
 const emit = defineEmits<{ close: [] }>();
 const feedback = ref("");
 const codeDetails = ref<HTMLDetailsElement | null>(null);
@@ -62,7 +65,7 @@ onBeforeUnmount(() => copyRequest++);
             <code>{{ command }}</code
             ><button
               type="button"
-              class="guide-button quiet"
+              class="button guide-button quiet"
               aria-label="Copy install command"
               @click="copy('install')"
             >
@@ -77,7 +80,7 @@ onBeforeUnmount(() => copyRequest++);
             <summary>Minimal example <span class="guide-muted">TypeScript</span></summary>
             <div class="code-top">
               <span class="guide-muted">{{ guide.filename }}</span
-              ><button type="button" class="guide-button quiet" @click="copy('code')">
+              ><button type="button" class="button guide-button quiet" @click="copy('code')">
                 Copy code
               </button>
             </div>
@@ -87,7 +90,7 @@ onBeforeUnmount(() => copyRequest++);
         <section>
           <h3><span class="guide-step">3</span>Make it your own</h3>
           <div class="agent-actions">
-            <button type="button" class="guide-button primary" @click="copy('brief')">
+            <button type="button" class="button guide-button primary" @click="copy('brief')">
               Copy agent brief</button
             ><HelpTip label="About the agent brief"
               >A starting task with package versions, API references and acceptance checks. It
@@ -103,7 +106,14 @@ onBeforeUnmount(() => copyRequest++);
       <aside class="guide-references" aria-label="Build references">
         <h3>Packages</h3>
         <div v-for="pkg in guide.packages" :key="pkg.package" class="guide-package">
-          <strong>{{ pkg.name }}</strong><code>{{ pkg.version }}</code><span>{{ pkg.role }}</span>
+          <strong
+            ><span
+              class="package-dot"
+              :data-theme="`${libraryThemes[pkg.library]}-${mode}`"
+              aria-hidden="true"
+            ></span
+            >{{ pkg.name }}</strong
+          ><code>{{ pkg.version }}</code><span>{{ pkg.role }}</span>
         </div>
         <h3 class="reference-heading">Go deeper</h3>
         <a
@@ -126,7 +136,7 @@ onBeforeUnmount(() => copyRequest++);
     </div>
     <footer class="guide-footer">
       <span role="status" aria-live="polite">{{ feedback }}</span
-      ><button type="button" class="guide-button quiet" @click="emit('close')">
+      ><button type="button" class="button guide-button quiet" @click="emit('close')">
         Back to the demo ↓
       </button>
     </footer>
@@ -137,12 +147,24 @@ onBeforeUnmount(() => copyRequest++);
 .build-guide {
   min-width: 0;
   border: 1px solid var(--ui-border);
-  border-radius: 12px;
+  border-radius: var(--tool-panel-radius);
   background: var(--ui-bg);
   color: var(--ui-fg);
   font-size: 16px;
   line-height: 1.6;
   margin-bottom: 26px;
+  box-shadow: var(--tool-panel-shadow);
+  animation: guide-appear 160ms ease-out;
+}
+@keyframes guide-appear {
+  from {
+    opacity: 0.8;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .build-guide h2,
 .build-guide h3,
@@ -156,6 +178,8 @@ onBeforeUnmount(() => copyRequest++);
   gap: 16px;
   padding: 24px 26px;
   border-bottom: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-surface) 40%, var(--ui-bg));
+  border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
 }
 .guide-heading > div {
   min-width: 0;
@@ -226,46 +250,17 @@ onBeforeUnmount(() => copyRequest++);
   min-width: 0;
   flex: 1;
 }
-.guide-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 7px;
-  background: var(--ui-bg);
-  color: var(--ui-fg);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-}
-.guide-button.primary {
-  background: var(--ui-primary);
-  border-color: var(--ui-primary);
-  color: var(--ui-on-primary);
-}
-.guide-button.quiet {
-  background: transparent;
-  border-color: transparent;
-}
-.guide-button:hover {
-  filter: brightness(1.08);
-}
-.guide-button.quiet:hover,
 .guide-icon:hover {
   background: var(--ui-surface-hover);
-  filter: none;
 }
 .guide-icon {
   display: grid;
   place-items: center;
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--tool-control-radius);
   background: transparent;
   color: var(--ui-fg-muted);
   font-size: 26px;
@@ -292,6 +287,7 @@ onBeforeUnmount(() => copyRequest++);
 .guide-code summary::before {
   content: "›";
   font-size: 22px;
+  transition: transform 120ms ease-out;
 }
 .guide-code[open] summary::before {
   transform: rotate(90deg);
@@ -344,7 +340,17 @@ onBeforeUnmount(() => copyRequest++);
   margin-bottom: 20px;
 }
 .guide-package strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 500;
+}
+.package-dot {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ui-primary);
 }
 .guide-package code {
   color: var(--ui-fg-muted);
@@ -399,6 +405,11 @@ onBeforeUnmount(() => copyRequest++);
   .guide-references {
     border-left: 0;
     border-top: 1px solid var(--ui-border);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .build-guide {
+    animation: none;
   }
 }
 @media (max-width: 450px) {

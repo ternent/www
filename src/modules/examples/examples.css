@@ -1,8 +1,10 @@
 .examples-page .examples-workbench {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--tool-panel-radius);
+  box-shadow: var(--tool-panel-shadow);
   .intro {
     border-bottom: 1px solid var(--line);
+    border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
   }
   .reader-control {
     display: flex;
@@ -11,11 +13,14 @@
     color: var(--muted);
   }
   .reader-control select {
-    background: var(--paper);
+    background: var(--ui-surface);
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--tool-control-radius);
     padding: 8px 10px;
     min-height: 44px;
+  }
+  .reader-control select:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   }
   .collections-nav {
     display: flex;
@@ -27,14 +32,20 @@
   .group-button {
     background: transparent;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--tool-control-radius);
     padding: 10px 12px;
     min-height: 44px;
     text-align: left;
   }
+  .group-button:hover:not(:disabled) {
+    background: var(--ui-surface-hover);
+  }
   .group-button.active {
     background: var(--accent-soft);
     color: var(--accent);
+  }
+  .group-button.active:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--paper));
   }
   .content-grid {
     display: grid;
@@ -115,6 +126,10 @@
     color: var(--muted);
     font-size: 14px;
   }
+  .head-label.just-committed {
+    border-radius: 4px;
+    animation: commit-acknowledge 500ms ease-out;
+  }
   .example-help {
     display: flex;
     align-items: start;
@@ -146,5 +161,20 @@
     .example-help {
       padding-inline: 16px;
     }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .head-label.just-committed {
+      animation: none;
+    }
+  }
+}
+@keyframes commit-acknowledge {
+  from {
+    background: var(--ui-primary-muted);
+    box-shadow: 0 0 0 4px var(--ui-primary-muted);
+  }
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 4px transparent;
   }
 }

@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { onClickOutside } from "@vueuse/core";
 import { toolLinks } from "@/app/config/tools";
+import { libraryThemes } from "@/app/config/libraries";
+import { useThemeMode } from "@/modules/ui";
+import { appConfig } from "@/app/config/app.config";
 
 const emit = defineEmits<{ navigate: [] }>();
 const route = useRoute();
+const { mode } = useThemeMode();
+const mounted = ref(false);
+const iconMode = computed(() => (mounted.value ? mode.value : appConfig.defaultThemeMode));
+onMounted(() => (mounted.value = true));
 const disclosure = ref<HTMLDetailsElement | null>(null);
 const active = (tool: (typeof toolLinks)[number]) =>
   route.path === tool.path || (!tool.exact && route.path.startsWith(`${tool.path}/`));
@@ -51,6 +58,7 @@ onClickOutside(disclosure, () => close());
         >
           <svg
             class="tool-icon"
+            :data-theme="`${libraryThemes[tool.library]}-${iconMode}`"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -121,9 +129,11 @@ summary svg {
   padding: 8px;
   list-style: none;
   border: 1px solid var(--ui-border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--ui-bg);
-  box-shadow: 0 8px 24px #00000012;
+  box-shadow:
+    0 4px 12px color-mix(in srgb, var(--ui-fg) 5%, transparent),
+    0 16px 40px color-mix(in srgb, var(--ui-fg) 8%, transparent);
 }
 .tool-links a {
   display: flex;
@@ -131,14 +141,18 @@ summary svg {
   align-items: flex-start;
   gap: 13px;
   padding: 13px 12px;
-  border-radius: 4px;
+  border-radius: 8px;
   white-space: normal;
+  transition:
+    color 150ms,
+    background-color 150ms;
 }
 .tool-icon {
   width: 22px;
   height: 22px;
   margin-top: 3px;
   flex-shrink: 0;
+  color: color-mix(in srgb, var(--ui-primary) 55%, var(--ui-fg-muted));
 }
 .tool-copy {
   display: grid;
@@ -154,10 +168,13 @@ summary svg {
   font-size: 14px;
   line-height: 1.5;
 }
-.tool-links a:hover,
-.tool-links a[aria-current] {
+.tool-links a:hover {
   background: var(--ui-surface);
   color: var(--ui-secondary);
+}
+.tool-links a[aria-current] {
+  background: var(--ui-primary-muted);
+  color: var(--ui-primary);
 }
 .tool-links a[aria-current]::after {
   display: none;
