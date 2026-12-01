@@ -79,6 +79,11 @@ Earlier `/playground` URLs redirect to `/examples`. Former playground/examples i
 
 `/examples` shares the site header, footer, content width and tool-page heading with Inspector. Its contained notes app comes with readers, collections, an entry list and an editor. A compact bottom strip owns auto-commit, staged changes, Commit and Discard. JSON, history and verification live in the standalone Inspector. Inspect document transfers a committed snapshot and the selected reader's inspection in memory; unfinished editor text and drafts stay in Examples.
 
+The editor requires a nonblank title and content before saving or staging. Whitespace-only
+fields and unchanged edits keep the action disabled, including title-only whitespace changes.
+Existing signed histories remain readable; history review
+after a failed save stays available even if the editor fields are empty.
+
 `src/modules/examples/model.ts` owns event validation and a deterministic reducer. Note
 identifiers are scoped to their collection. The model accepts Alice and Bob as writers
 of plaintext/shared notes and Alice as the writer of her notebook. These are demo
@@ -221,6 +226,10 @@ manual; the automated checks do not establish these results.
 1. Open the homepage and use each package action and the Tools menu. Confirm section
    navigation, prepared Inspector focus, standard header/footer and keyboard focus.
 2. Open Examples while its document is generating, then try every reader and collection.
+   Start a new note: saving stays disabled for blank or whitespace-only title/content.
+   Fill both fields to enable it, then repeat with auto-commit off for Stage change.
+   Open an existing note: the action stays disabled until it changes. Clear either field
+   to block the edit, and undo the change to restore the saved content and disabled action.
    Check the visible note list, reader selector, collection tabs, protected empty states and
    read-only editor controls. Grant Bob Alice's notebook key: historical notes become readable while
    editing stays disabled. Stage a change with auto-commit off; reader/collection changes

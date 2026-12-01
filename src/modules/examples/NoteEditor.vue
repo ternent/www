@@ -20,9 +20,13 @@ const emit = defineEmits<{
 }>();
 const title = ref(props.note?.title ?? "");
 const body = ref(props.note?.body ?? "");
+const hasContent = computed(() => Boolean(title.value.trim() && body.value.trim()));
 const dirty = computed(
-  () => title.value !== (props.note?.title ?? "") || body.value !== (props.note?.body ?? ""),
+  () =>
+    title.value.trim() !== (props.note?.title ?? "").trim() ||
+    body.value !== (props.note?.body ?? ""),
 );
+const canSave = computed(() => hasContent.value && dirty.value);
 watch(dirty, (value) => emit("dirty", value), { immediate: true });
 function resetEditor() {
   title.value = props.note?.title ?? "";
@@ -33,11 +37,12 @@ watch([() => props.note?.title, () => props.note?.body], () => {
   body.value = props.note?.body ?? "";
 });
 function submit() {
+  if (!props.writable || props.busy) return;
   if (props.reviewRequired) {
     emit("inspect");
     return;
   }
-  if (!props.writable || props.busy) return;
+  if (!canSave.value) return;
   emit("save", {
     id: props.note?.id ?? crypto.randomUUID(),
     title: title.value.trim(),
@@ -72,9 +77,15 @@ function submit() {
         placeholder="Write a note…"
         maxlength="8000"
         rows="4"
+        required
       ></textarea>
       <div class="editor-actions">
-        <button class="button primary" type="submit" :disabled="!title.trim()">
+        <button
+          class="button primary"
+          type="submit"
+          :disabled="!reviewRequired && !canSave"
+          :formnovalidate="reviewRequired"
+        >
           {{ reviewRequired ? "Inspect history" : draft ? "Stage change" : "Sign & commit" }}
           <span aria-hidden="true">↗</span>
         </button>
@@ -97,11 +108,14 @@ function submit() {
     </p>
     <div class="editor-help">
       How changes are saved
-      <HelpTip label="How changes are saved">{{
-        draft
-          ? "Staged changes stay in memory until you commit. Exports contain only committed history."
-          : "Each save appends signed history. Removing a note does not erase its earlier contents."
-      }}</HelpTip>
+      <HelpTip label="How changes are saved"
+        >Add a title and some content to save.
+        {{
+          draft
+            ? "Staged changes stay in memory until you commit. Exports contain only committed history."
+            : "Each save appends signed history. Removing a note does not erase its earlier contents."
+        }}</HelpTip
+      >
     </div>
   </form>
 </template>
