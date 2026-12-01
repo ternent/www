@@ -49,7 +49,7 @@ export function useSolidConnection() {
     await (
       await getSession()
     ).login({
-      oidcIssuer: url.href,
+      oidcIssuer: issuer.trim(),
       redirectUrl: new URL("/examples/solid", window.location.origin).href,
       clientName: "ternent.dev to-dos",
     });

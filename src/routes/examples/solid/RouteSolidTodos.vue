@@ -239,10 +239,14 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
               id="solid-issuer"
               v-model="issuer"
               type="url"
-              placeholder="https://your-provider.example"
+              list="solid-providers"
+              placeholder="https://login.inrupt.com"
               :disabled="working"
               required
           /></label>
+          <datalist id="solid-providers">
+            <option value="https://login.inrupt.com">Inrupt</option>
+          </datalist>
           <button class="button primary" :disabled="working || !issuer.trim()">
             {{ busy === "Connecting to Solid" ? "Connecting…" : "Connect Solid" }}
           </button>

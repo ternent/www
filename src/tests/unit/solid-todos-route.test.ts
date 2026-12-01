@@ -132,13 +132,16 @@ test("Solid sign-in uses the chosen provider and this route, and reports a faile
   session.info.isLoggedIn = false;
   const { wrapper } = await open();
   expect(button(wrapper, "Connect Solid").attributes("disabled")).toBeDefined();
+  expect(wrapper.get("#solid-providers option").attributes("value")).toBe(
+    "https://login.inrupt.com",
+  );
   expect(wrapper.find("#solid-document").exists()).toBe(false);
   await wrapper.get("#solid-issuer").setValue("https://issuer.example");
   session.login.mockRejectedValueOnce(new Error("Provider unavailable"));
   await wrapper.get('[aria-label="Solid connection"] form').trigger("submit");
   await idle(wrapper);
   expect(session.login).toHaveBeenCalledWith({
-    oidcIssuer: "https://issuer.example/",
+    oidcIssuer: "https://issuer.example",
     redirectUrl: `${window.location.origin}/examples/solid`,
     clientName: "ternent.dev to-dos",
   });
