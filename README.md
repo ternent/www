@@ -24,6 +24,11 @@ manifest links, icons, initial navigation scripts and service-worker precache as
 Browser interaction and accessibility walkthroughs are Sam's; `pnpm test:e2e` provides
 Playwright checks for the current routes and production preview.
 
+The Solid example temporarily links `@ternent/adapter` from `../adapter` during
+development. Place the adapter checkout beside this repository before installing.
+The link must become an exact published version before release; a standalone checkout
+of this branch cannot install that sibling dependency.
+
 Vue, Vue Router, Tailwind and Vite SSG provide the site. Vite+ supplies the shared
 Vite/Vitest, formatter and linter. The Vite/Vitest package overrides match Vite+'s
 bundled versions; Vue SFC checks use `vue-tsc` with the maintained TypeScript 6 API.
@@ -56,6 +61,7 @@ release is accepted. No npm access token is needed to install these public packa
 | `/examples`                                                                      | Signed document, readers, plaintext and encrypted notes |
 | `/examples/json`, `/examples/history`, `/examples/verification`                  | Legacy redirects to standalone Inspector                |
 | `/examples/seal`                                                                 | Sign-once Seal proof verification example               |
+| `/examples/solid`                                                                | Signed to-dos with manual Solid document storage        |
 | `/inspect`                                                                       | Standalone JSON document inspector                      |
 | `/inspect/entries`, `/inspect/history`, `/inspect/json`, `/inspect/verification` | Read-only document views                                |
 | `/demo/identity`                                                                 | Local identity demo                                     |
@@ -65,8 +71,9 @@ Story routes share one page and navigate to its sections. Scrolling replaces the
 without accumulating history entries. Legacy hashes resolve to clean paths. Unknown
 routes return to `/`. Tool navigation retains the current example session and unfinished work.
 
-The Tools menu and footer link directly to Notes, Inspector, Seal content verification
-and Identity. Each tool has a closed-by-default **Build with this** guide above its demo.
+The Tools menu and footer link directly to Notes, Solid to-dos, Inspector, Seal content
+verification and Identity. Notes, Inspector, Seal and Identity have a closed-by-default
+**Build with this** guide above their demos.
 It includes exact package pins from the manifest, a tested minimal TypeScript example,
 matching versioned API references and a static agent brief. Clipboard failure reveals
 selectable code or brief text. Guides render example source as text and do not execute it.
@@ -74,6 +81,48 @@ Opening or closing a guide keeps the demo mounted; copying never reads the curre
 file, reader context, draft, recovery phrase or credentials.
 
 Earlier `/playground` URLs redirect to `/examples`. Former playground/examples inspector paths and hashes redirect to the standalone `/inspect` views.
+
+## Solid to-dos
+
+`/examples/solid` uses the existing local password/authenticator identity flow and the
+Solid provider's login SDK. Documents contain plaintext signed history. Solid owns
+resource access and sharing; the app changes no access policies, profiles or folders.
+Use a file URL in an existing writable Pod location. The adapter needs a readable
+strong ETag on the document response and server-enforced conditional writes.
+
+New list creates a signed document in memory. Add, edit, complete and remove commit
+locally; Push explicitly saves committed bytes. Pull verifies original bytes and
+the to-do replay before adopting remote history. Local work survives stale writes,
+invalid files and divergent pulls. Loading the Pod copy after a conflict requires
+confirmation before replacing local work. Download exports committed local history;
+unfinished form edits are excluded. Inspect hands the same bytes to the standalone
+Inspector in memory.
+
+Only the provider and document URLs are remembered in session storage. The existing
+encrypted identity remains in its existing browser store. Document contents and
+unfinished edits remain in memory until pushed or downloaded. Refresh and provider
+redirects lose unpushed work; the page asks before unloading with local changes.
+After refresh, reconnect, unlock the identity, and Open list at the remembered URL.
+
+Manual browser review:
+
+1. Connect with a real Solid provider. Check restoring, redirect, failed sign-in and
+   retry. Unlock with the existing password/authenticator flow, and check create and
+   recovery modes on a separate test identity.
+2. Create at a writable file URL, add/edit/complete/remove to-dos, then Push. Refresh,
+   reconnect, unlock and Open list. Confirm the saved list returns. Check that blank
+   additions, blank edits and unchanged edits stay disabled.
+3. Open the same saved document in two tabs. Make and push different changes. The
+   stale Push must fail without losing local work; Pull must report divergence.
+   Download the local copy. Decline Load Pod copy and check it remains; confirm it
+   only when ready to replace the local list.
+4. Check denied access, an invalid document, a missing ETag, a failed push and expired
+   sign-in. Accepted local data must remain visible and recoverable. Verify a Pod URL
+   under `/v1/` is not put in the site's API cache.
+5. In light/dark and narrow layouts, check keyboard focus, tooltip placement, the
+   empty list, pending/disabled controls and errors. Navigate to Notes, Identity and
+   Inspector and back with an unfinished edit; it must remain. Check the unload
+   warning, and confirm unlocking is needed again after locking the identity.
 
 ## Examples ownership and review
 
