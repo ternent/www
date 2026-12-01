@@ -126,6 +126,12 @@ test("a dropped signed file is verified read-only and retained across inspector 
   await drop(file(signedSource, "my-ledger.json"));
   await vi.waitFor(() => expect(wrapper.get(".file-summary h2").text()).toBe("my-ledger.json"));
   expect(wrapper.get(".status-strip").text()).toContain("Signed history verified");
+  await wrapper.get(".build-entry").trigger("click");
+  expect(wrapper.get(".build-guide h2").text()).toBe("Inspect signed history");
+  expect(wrapper.get(".guide-brief pre").text()).not.toContain("my-ledger.json");
+  expect(wrapper.get(".guide-brief pre").text()).not.toContain("Inspect my real signed file");
+  await wrapper.get('[aria-label="Close build guide"]').trigger("click");
+  expect(wrapper.get(".file-summary h2").text()).toBe("my-ledger.json");
   expect(wrapper.findAll(".history-row")).toHaveLength(2);
   expect(wrapper.find('[aria-label="Document information"]').exists()).toBe(false);
   await wrapper.get('.view-bar a[href="/inspect"]').trigger("click");

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ToolPage from "@/components/ToolPage.vue";
+import { buildGuides } from "@/modules/build-guides/guides";
 import { ref } from "vue";
 import DemoIdentityDialog from "@/modules/demo-identity/components/DemoIdentityDialog.vue";
 import { useDemoIdentityApi } from "@/modules/demo-identity";
@@ -9,7 +10,12 @@ const demoIdentity = useDemoIdentityApi();
 const flowBusy = ref(false);
 </script>
 <template>
-  <ToolPage class="identity-page" title="Identity" description="Your keys. Your identity.">
+  <ToolPage
+    class="identity-page"
+    title="Identity"
+    description="Your keys. Your identity."
+    :guide="buildGuides.identity"
+  >
     <div class="document-workbench identity-workbench">
       <nav
         v-if="!demoIdentity.activeIdentity.value"

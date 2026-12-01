@@ -88,6 +88,14 @@ test("create keeps the phrase confirmation gate and protects unfinished setup ac
     "data:image/",
   );
   await wrapper.get("#identity-create-password").setValue("unfinished-password");
+  await wrapper.get(".build-entry").trigger("click");
+  expect(wrapper.get(".build-guide h2").text()).toBe("Create a portable identity");
+  expect(wrapper.get(".guide-brief pre").text()).not.toContain(draft.mnemonic);
+  expect(wrapper.get(".guide-brief pre").text()).not.toContain("unfinished-password");
+  await wrapper.get('[aria-label="Close build guide"]').trigger("click");
+  expect(wrapper.get<HTMLInputElement>("#identity-create-password").element.value).toBe(
+    "unfinished-password",
+  );
   await router.push("/");
   await flushPromises();
   await router.push("/demo/identity/create");

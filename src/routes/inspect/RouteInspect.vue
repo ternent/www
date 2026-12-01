@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import ToolPage from "@/components/ToolPage.vue";
 import InspectorApp from "@/modules/inspector/InspectorApp.vue";
+import { buildGuides } from "@/modules/build-guides/guides";
 const loadNotesInspection = async () =>
   (await import("@/modules/examples/inspection-preset")).loadNotesInspection();
 const route = useRoute();
@@ -17,7 +18,12 @@ const unknown = computed(
 </script>
 
 <template>
-  <ToolPage class="inspector-page" title="Inspector" description="Your file. A closer look.">
+  <ToolPage
+    class="inspector-page"
+    title="Inspector"
+    description="Your file. A closer look."
+    :guide="buildGuides.inspector"
+  >
     <p v-if="unknown" role="alert">
       This example is unavailable. <RouterLink to="/inspect">Open your own file</RouterLink>.
     </p>

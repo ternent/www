@@ -3,6 +3,7 @@ import { onMounted, ref, shallowRef, watch } from "vue";
 import { verifySealProof, type SealProof } from "@ternent/seal";
 import ToolPage from "@/components/ToolPage.vue";
 import HelpTip from "@/components/HelpTip.vue";
+import { buildGuides } from "@/modules/build-guides/guides";
 import { createProofExample, originalContent } from "@/modules/examples/seal-proof";
 
 const content = ref(originalContent);
@@ -56,6 +57,7 @@ onMounted(start);
     class="seal-example-page"
     title="Verify a signed file"
     description="Change the content. Check the proof."
+    :guide="buildGuides.seal"
   >
     <div class="document-workbench seal-example" :aria-busy="busy">
       <header class="intro">

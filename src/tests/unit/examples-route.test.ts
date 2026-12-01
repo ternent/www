@@ -57,8 +57,8 @@ test("inspection opens the committed example in the standalone tool with its rea
   expect(wrapper.find(".site-header").exists()).toBe(true);
   expect(wrapper.find(".site-footer").exists()).toBe(true);
   expect(wrapper.find(".workbench-header").exists()).toBe(false);
-  expect(wrapper.get('.header-tools a[href="/inspect"]').text()).toBe("Document inspector");
-  expect(wrapper.get('.site-footer a[href="/inspect"]').text()).toBe("Document inspector");
+  expect(wrapper.get('.header-tools a[href="/inspect"] strong').text()).toBe("Inspect a document");
+  expect(wrapper.get('.site-footer a[href="/inspect"]').text()).toBe("Inspect a document");
   const head = wrapper.get(".head-label").attributes("title");
   expect(wrapper.find(".entry-inspector").exists()).toBe(false);
   expect(wrapper.find(".view-bar").exists()).toBe(false);
@@ -115,6 +115,31 @@ test("unfinished editor text survives the standalone inspector hand-off without 
     "Keep this unfinished edit",
   );
   expect(wrapper.get("#notes-reader").attributes("disabled")).toBeDefined();
+  expect(wrapper.get(".head-label").attributes("title")).toBe(head);
+}, 15_000);
+
+test("the Notes guide preserves the selected reader, unfinished editor and committed history", async () => {
+  const { wrapper } = await open("/examples", true);
+  await wrapper.get("#notes-reader").setValue("bob");
+  await vi.waitFor(() =>
+    expect(wrapper.get<HTMLSelectElement>("#notes-reader").element.value).toBe("bob"),
+  );
+  const head = wrapper.get(".head-label").attributes("title");
+  await wrapper.get("#note-title").setValue("Do not include this private draft");
+  await wrapper.get("#note-body").setValue("Unfinished text stays here");
+  const editor = wrapper.get("#note-body").element;
+  await wrapper.get(".build-entry").trigger("click");
+  expect(wrapper.get(".build-guide h2").text()).toBe("Build a private note");
+  expect(wrapper.get(".guide-brief pre").text()).not.toContain("Do not include this private draft");
+  await wrapper.get('[aria-label="Close build guide"]').trigger("click");
+  expect(wrapper.get("#note-body").element).toBe(editor);
+  expect(wrapper.get<HTMLTextAreaElement>("#note-body").element.value).toBe(
+    "Unfinished text stays here",
+  );
+  expect(wrapper.get<HTMLInputElement>("#note-title").element.value).toBe(
+    "Do not include this private draft",
+  );
+  expect(wrapper.get<HTMLSelectElement>("#notes-reader").element.value).toBe("bob");
   expect(wrapper.get(".head-label").attributes("title")).toBe(head);
 }, 15_000);
 

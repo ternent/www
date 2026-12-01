@@ -65,6 +65,14 @@ Story routes share one page and navigate to its sections. Scrolling replaces the
 without accumulating history entries. Legacy hashes resolve to clean paths. Unknown
 routes return to `/`. Tool navigation retains the current example session and unfinished work.
 
+The Tools menu and footer link directly to Notes, Inspector, Seal content verification
+and Identity. Each tool has a closed-by-default **Build with this** guide above its demo.
+It includes exact package pins from the manifest, a tested minimal TypeScript example,
+matching versioned API references and a static agent brief. Clipboard failure reveals
+selectable code or brief text. Guides render example source as text and do not execute it.
+Opening or closing a guide keeps the demo mounted; copying never reads the current
+file, reader context, draft, recovery phrase or credentials.
+
 Earlier `/playground` URLs redirect to `/examples`. Former playground/examples inspector paths and hashes redirect to the standalone `/inspect` views.
 
 ## Examples ownership and review
@@ -227,21 +235,30 @@ manual; the automated checks do not establish these results.
    structure starts open for ordinary JSON and collapsed for signed files. Confirm that long source previews
    scroll within the normal scrolling page. Leave Identity partway through password setup,
    visit another tool and return: the setup and phrase must remain intact.
+7. Open Tools with mouse, keyboard and touch. Check all four descriptions, one current
+   tool highlight, Escape focus return and the narrow-screen menu. On each tool, open
+   Build with this, expand its code and brief, copy each action, follow its API links and
+   close with Escape or Back to the demo. Try clipboard permission denied/unavailable:
+   code and brief should become selectable with useful feedback. Keep a Notes draft,
+   an Inspector file, edited Seal content and unfinished Identity setup while opening
+   and closing each guide. Confirm each survives, with no current data in the brief.
 
 ## Editing the website
 
-| Area                                | Files                                                        |
-| ----------------------------------- | ------------------------------------------------------------ |
-| Landing copy and sections           | `src/routes/home/RouteHome.vue`                              |
-| Architecture diagram                | `src/routes/home/ArchitectureMap.vue`                        |
-| Header, footer and section tracking | `src/App.vue`                                                |
-| Route paths and subdomain mappings  | `src/routes/home/navigation.ts`                              |
-| Examples                            | `src/modules/examples`, `src/routes/home/RouteExamples.vue`  |
-| Local identity                      | `src/modules/demo-identity`, `src/routes/demo/identity`      |
-| Site palettes and styles            | `src/themes.css`, `src/style.css`, `src/story.css`           |
-| App metadata and package pins       | `src/app/config/app.config.ts`, `src/app/config/packages.ts` |
-| Titles and canonical URLs           | `src/app/config/page-seo.ts`                                 |
-| Static build and PWA                | `vite.config.ts`, `scripts/verify-dist.mjs`                  |
+| Area                                | Files                                                            |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| Landing copy and sections           | `src/routes/home/RouteHome.vue`                                  |
+| Architecture diagram                | `src/routes/home/ArchitectureMap.vue`                            |
+| Header, footer and section tracking | `src/App.vue`                                                    |
+| Tool navigation                     | `src/components/HeaderTools.vue`, `src/app/config/tools.ts`      |
+| Build guides and runnable examples  | `src/components/BuildGuidePanel.vue`, `src/modules/build-guides` |
+| Route paths and subdomain mappings  | `src/routes/home/navigation.ts`                                  |
+| Examples                            | `src/modules/examples`, `src/routes/home/RouteExamples.vue`      |
+| Local identity                      | `src/modules/demo-identity`, `src/routes/demo/identity`          |
+| Site palettes and styles            | `src/themes.css`, `src/style.css`, `src/story.css`               |
+| App metadata and package pins       | `src/app/config/app.config.ts`, `src/app/config/packages.ts`     |
+| Titles and canonical URLs           | `src/app/config/page-seo.ts`                                     |
+| Static build and PWA                | `vite.config.ts`, `scripts/verify-dist.mjs`                      |
 
 ## Hosting
 
