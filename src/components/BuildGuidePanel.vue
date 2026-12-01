@@ -62,7 +62,7 @@ onBeforeUnmount(() => copyRequest++);
             <code>{{ command }}</code
             ><button
               type="button"
-              class="guide-button quiet"
+              class="button guide-button quiet"
               aria-label="Copy install command"
               @click="copy('install')"
             >
@@ -77,7 +77,7 @@ onBeforeUnmount(() => copyRequest++);
             <summary>Minimal example <span class="guide-muted">TypeScript</span></summary>
             <div class="code-top">
               <span class="guide-muted">{{ guide.filename }}</span
-              ><button type="button" class="guide-button quiet" @click="copy('code')">
+              ><button type="button" class="button guide-button quiet" @click="copy('code')">
                 Copy code
               </button>
             </div>
@@ -87,7 +87,7 @@ onBeforeUnmount(() => copyRequest++);
         <section>
           <h3><span class="guide-step">3</span>Make it your own</h3>
           <div class="agent-actions">
-            <button type="button" class="guide-button primary" @click="copy('brief')">
+            <button type="button" class="button guide-button primary" @click="copy('brief')">
               Copy agent brief</button
             ><HelpTip label="About the agent brief"
               >A starting task with package versions, API references and acceptance checks. It
@@ -126,7 +126,7 @@ onBeforeUnmount(() => copyRequest++);
     </div>
     <footer class="guide-footer">
       <span role="status" aria-live="polite">{{ feedback }}</span
-      ><button type="button" class="guide-button quiet" @click="emit('close')">
+      ><button type="button" class="button guide-button quiet" @click="emit('close')">
         Back to the demo ↓
       </button>
     </footer>
@@ -137,12 +137,13 @@ onBeforeUnmount(() => copyRequest++);
 .build-guide {
   min-width: 0;
   border: 1px solid var(--ui-border);
-  border-radius: 12px;
+  border-radius: var(--tool-panel-radius);
   background: var(--ui-bg);
   color: var(--ui-fg);
   font-size: 16px;
   line-height: 1.6;
   margin-bottom: 26px;
+  box-shadow: var(--tool-panel-shadow);
 }
 .build-guide h2,
 .build-guide h3,
@@ -156,6 +157,8 @@ onBeforeUnmount(() => copyRequest++);
   gap: 16px;
   padding: 24px 26px;
   border-bottom: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-surface) 40%, var(--ui-bg));
+  border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
 }
 .guide-heading > div {
   min-width: 0;
@@ -226,46 +229,17 @@ onBeforeUnmount(() => copyRequest++);
   min-width: 0;
   flex: 1;
 }
-.guide-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 7px;
-  background: var(--ui-bg);
-  color: var(--ui-fg);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-}
-.guide-button.primary {
-  background: var(--ui-primary);
-  border-color: var(--ui-primary);
-  color: var(--ui-on-primary);
-}
-.guide-button.quiet {
-  background: transparent;
-  border-color: transparent;
-}
-.guide-button:hover {
-  filter: brightness(1.08);
-}
-.guide-button.quiet:hover,
 .guide-icon:hover {
   background: var(--ui-surface-hover);
-  filter: none;
 }
 .guide-icon {
   display: grid;
   place-items: center;
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--tool-control-radius);
   background: transparent;
   color: var(--ui-fg-muted);
   font-size: 26px;

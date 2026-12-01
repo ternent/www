@@ -186,10 +186,12 @@ onMounted(start);
 <style scoped>
 .seal-example {
   border: 1px solid var(--ui-border);
-  border-radius: 12px;
+  border-radius: var(--tool-panel-radius);
+  box-shadow: var(--tool-panel-shadow);
 }
 .seal-example .intro {
   border-bottom: 1px solid var(--ui-border);
+  border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
 }
 .seal-body {
   display: grid;
@@ -239,6 +241,7 @@ onMounted(start);
 .seal-help {
   border-top: 1px solid var(--ui-border);
   padding: 18px 24px;
+  border-radius: 0 0 var(--tool-panel-radius) var(--tool-panel-radius);
 }
 @media (max-width: 760px) {
   .seal-body {

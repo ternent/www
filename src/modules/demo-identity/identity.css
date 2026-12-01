@@ -1,7 +1,8 @@
 .identity-page {
   .identity-workbench {
     border: 1px solid var(--ui-border);
-    border-radius: 12px;
+    border-radius: var(--tool-panel-radius);
+    box-shadow: var(--tool-panel-shadow);
   }
   .identity-nav {
     display: flex;
@@ -9,15 +10,23 @@
     gap: 8px;
     padding: 14px 20px;
     border-bottom: 1px solid var(--ui-border);
+    background: color-mix(in srgb, var(--ui-surface) 40%, var(--ui-bg));
+    border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
   }
   .identity-nav a {
     padding: 10px 14px;
-    border-radius: 7px;
+    border-radius: var(--tool-control-radius);
     min-height: 44px;
+  }
+  .identity-nav a:hover {
+    background: var(--ui-surface-hover);
   }
   .identity-nav .router-link-active {
     background: var(--ui-primary-muted);
     color: var(--ui-primary);
+  }
+  .identity-nav .router-link-active:hover {
+    background: color-mix(in srgb, var(--ui-primary) 12%, var(--ui-bg));
   }
   .identity-nav[inert] {
     opacity: 0.5;
@@ -75,7 +84,7 @@
     gap: 10px;
     padding: 10px 12px;
     border: 1px solid var(--ui-border);
-    border-radius: 7px;
+    border-radius: var(--tool-control-radius);
     background: var(--ui-surface);
     min-width: 0;
   }
@@ -123,11 +132,17 @@
     width: 100%;
     padding: 12px 13px;
     border: 1px solid var(--ui-border);
-    border-radius: 7px;
-    background: var(--ui-bg);
+    border-radius: var(--tool-control-radius);
+    background: var(--ui-surface);
     color: var(--ui-fg);
     font: inherit;
     margin-top: 9px;
+  }
+  .identity-input::placeholder {
+    color: var(--ui-fg-muted);
+  }
+  .identity-input:focus-visible {
+    border-color: var(--ui-primary);
   }
   .identity-form > fieldset > label + label {
     margin-top: 22px;

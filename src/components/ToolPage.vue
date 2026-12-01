@@ -24,7 +24,7 @@ async function closeGuide() {
         v-if="guide"
         ref="guideButton"
         type="button"
-        class="build-entry"
+        class="button build-entry"
         :aria-expanded="guideOpen"
         :aria-controls="guideId"
         @click="guideOpen = !guideOpen"
@@ -41,10 +41,10 @@ async function closeGuide() {
 <style scoped>
 .tool-page {
   min-width: 0;
-  padding-block: 36px clamp(64px, 8vw, 104px);
+  padding-block: clamp(32px, 5vw, 56px) clamp(64px, 8vw, 104px);
 }
 .tool-heading {
-  margin-bottom: 32px;
+  margin-bottom: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -52,26 +52,16 @@ async function closeGuide() {
   flex-wrap: wrap;
 }
 .build-entry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 9px;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: 7px;
-  background: var(--ui-bg);
-  color: var(--ui-fg);
-  font-size: 16px;
-  font-weight: 400;
-  cursor: pointer;
+  flex-shrink: 0;
 }
-.build-entry:hover {
-  background: var(--ui-surface-hover);
-}
-.build-entry[aria-expanded="true"] {
+.tool-heading .build-entry[aria-expanded="true"] {
   color: var(--ui-primary);
-  border-color: var(--ui-primary);
+  border-color: color-mix(in srgb, var(--ui-primary) 50%, var(--ui-border));
+  background: var(--ui-primary-muted);
+}
+.tool-heading .build-entry[aria-expanded="true"]:hover {
+  background: color-mix(in srgb, var(--ui-primary) 12%, var(--ui-bg));
 }
 .tool-heading h1 {
   font-size: clamp(30px, 4vw, 42px);
@@ -81,6 +71,7 @@ async function closeGuide() {
 }
 .tool-heading p {
   margin: 12px 0 0;
+  max-width: 46ch;
   font-size: 18px;
   line-height: 1.7;
   color: var(--ui-fg-muted);

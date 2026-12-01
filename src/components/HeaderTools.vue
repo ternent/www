@@ -121,9 +121,11 @@ summary svg {
   padding: 8px;
   list-style: none;
   border: 1px solid var(--ui-border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--ui-bg);
-  box-shadow: 0 8px 24px #00000012;
+  box-shadow:
+    0 4px 12px color-mix(in srgb, var(--ui-fg) 5%, transparent),
+    0 16px 40px color-mix(in srgb, var(--ui-fg) 8%, transparent);
 }
 .tool-links a {
   display: flex;
@@ -131,8 +133,11 @@ summary svg {
   align-items: flex-start;
   gap: 13px;
   padding: 13px 12px;
-  border-radius: 4px;
+  border-radius: 8px;
   white-space: normal;
+  transition:
+    color 150ms,
+    background-color 150ms;
 }
 .tool-icon {
   width: 22px;
@@ -154,10 +159,13 @@ summary svg {
   font-size: 14px;
   line-height: 1.5;
 }
-.tool-links a:hover,
-.tool-links a[aria-current] {
+.tool-links a:hover {
   background: var(--ui-surface);
   color: var(--ui-secondary);
+}
+.tool-links a[aria-current] {
+  background: var(--ui-primary-muted);
+  color: var(--ui-primary);
 }
 .tool-links a[aria-current]::after {
   display: none;

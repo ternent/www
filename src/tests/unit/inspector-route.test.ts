@@ -133,6 +133,14 @@ test("a dropped signed file is verified read-only and retained across inspector 
   await wrapper.get('[aria-label="Close build guide"]').trigger("click");
   expect(wrapper.get(".file-summary h2").text()).toBe("my-ledger.json");
   expect(wrapper.findAll(".history-row")).toHaveLength(2);
+  expect(wrapper.findAll('.history-row[aria-pressed="true"]')).toHaveLength(1);
+  const initialCommit = wrapper.get('.history-row[aria-pressed="true"]');
+  const otherCommit = wrapper.get('.history-row[aria-pressed="false"]');
+  await otherCommit.trigger("click");
+  expect(otherCommit.attributes("aria-pressed")).toBe("true");
+  expect(otherCommit.classes()).toContain("selected");
+  expect(wrapper.findAll('.history-row[aria-pressed="true"]')).toHaveLength(1);
+  await initialCommit.trigger("click");
   expect(wrapper.find('[aria-label="Document information"]').exists()).toBe(false);
   await wrapper.get('.view-bar a[href="/inspect"]').trigger("click");
   await flushPromises();

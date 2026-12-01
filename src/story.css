@@ -50,8 +50,7 @@ button,
   font-size: 13px;
   text-decoration: none;
 }
-button:hover:not(:disabled),
-.button:hover {
+:where(button, .button):hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--ui-primary);
 }
 .primary {
@@ -59,6 +58,15 @@ button:hover:not(:disabled),
   border-color: var(--ui-primary);
   color: var(--ui-on-primary, #071214);
   font-weight: 600;
+}
+.primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ui-primary) 88%, var(--ui-fg));
+  border-color: color-mix(in srgb, var(--ui-primary) 88%, var(--ui-fg));
+  color: var(--ui-on-primary);
+}
+.primary:active:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ui-primary) 78%, var(--ui-fg));
+  border-color: color-mix(in srgb, var(--ui-primary) 78%, var(--ui-fg));
 }
 .site-header {
   position: sticky;
@@ -811,8 +819,7 @@ button,
     border-color 0.15s,
     box-shadow 0.15s;
 }
-button:hover:not(:disabled),
-.button:hover {
+.button:hover:not(:disabled, [aria-disabled="true"]) {
   box-shadow: 0 3px 10px #0a363514;
 }
 .site-header {

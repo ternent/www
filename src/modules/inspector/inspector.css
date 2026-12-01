@@ -2,9 +2,10 @@
   position: relative;
   display: block;
   min-width: 0;
-  border-radius: 12px;
+  border-radius: var(--tool-panel-radius);
   &.has-document {
     border: 1px solid var(--line);
+    box-shadow: var(--tool-panel-shadow);
   }
   .example-banner {
     display: flex;
@@ -32,6 +33,10 @@
     padding: 5px 10px;
     min-width: 44px;
     min-height: 44px;
+    border-radius: var(--tool-control-radius);
+  }
+  .close-document:hover {
+    background: var(--ui-surface-hover);
   }
   .view-bar {
     display: flex;
@@ -52,7 +57,7 @@
     align-items: center;
     min-height: 44px;
     padding: 9px 12px;
-    border-radius: 7px;
+    border-radius: var(--tool-control-radius);
   }
   .view-bar nav a:hover {
     background: var(--ui-surface-hover);
@@ -60,6 +65,9 @@
   .view-bar nav a.active {
     background: var(--accent-soft);
     color: var(--accent);
+  }
+  .view-bar nav a.active:hover {
+    background: color-mix(in srgb, var(--accent) 12%, var(--paper));
   }
   .viewer-caption {
     color: var(--muted);
@@ -80,9 +88,17 @@
     gap: 20px;
     padding: 56px 30px;
     border: 1px dashed var(--line);
-    border-radius: 12px;
+    border-radius: var(--tool-panel-radius);
     width: 100%;
     text-align: center;
+    background: color-mix(in srgb, var(--ui-surface) 70%, var(--paper));
+    transition:
+      border-color 150ms,
+      background-color 150ms;
+  }
+  .file-drop:focus-within {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 4%, var(--paper));
   }
   .file-glyph {
     color: var(--accent);
@@ -115,7 +131,7 @@
     margin: 16px 0;
     font: 14px/1.7 var(--mono);
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--tool-control-radius);
     color: var(--ink);
     background: var(--paper);
     resize: vertical;
@@ -281,8 +297,11 @@
   .json-select.selected {
     background: var(--accent-soft);
   }
-  .json-select:hover {
+  .json-select:hover:not(:disabled) {
     background: var(--ui-surface-hover);
+  }
+  .json-select.selected:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--paper));
   }
   .json-select > span {
     max-width: 60%;
@@ -322,9 +341,12 @@
     padding: 11px 12px;
     margin-bottom: 16px;
     border: 1px solid var(--line);
-    border-radius: 7px;
-    background: var(--paper);
+    border-radius: var(--tool-control-radius);
+    background: var(--ui-surface);
     color: var(--ink);
+  }
+  .entry-search:focus-visible {
+    border-color: var(--accent);
   }
   .inspection-help {
     margin-top: 28px;

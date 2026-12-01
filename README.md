@@ -202,6 +202,12 @@ open for ordinary JSON, so unsupported files remain immediately browsable. Ident
 the actual generated phrase length (12 words by default) and accepts valid 12- or 24-word
 recovery phrases. Authenticator QR codes retain a white backing for scannability in both themes.
 
+Tool buttons share one style across demos and build guides. Primary actions keep an
+opaque fill and the same foreground through hover and press; selected rows and navigation
+keep their accent on hover. Neutral controls use surface states. Tool panels share subtle
+shadows and rounded edges, with quieter toolbar and list surfaces. These refinements use
+the existing palettes and retain the established layouts and content.
+
 Run `pnpm dev` or preview the production build. Check these flows in light and dark
 mode at desktop and narrow widths. Browser, visual and accessibility review remains
 manual; the automated checks do not establish these results.
@@ -242,6 +248,14 @@ manual; the automated checks do not establish these results.
    code and brief should become selectable with useful feedback. Keep a Notes draft,
    an Inspector file, edited Seal content and unfinished Identity setup while opening
    and closing each guide. Confirm each survives, with no current data in the brief.
+8. Check primary actions on the homepage and all tools at rest, hover, press and keyboard
+   focus in both themes. Purple fills must remain opaque and labels readable. Compare
+   neutral actions, quiet copy buttons, the expanded Build with this action, help and
+   close controls. Hover the selected note, history record, JSON node and navigation item:
+   each must retain its selection cue. Trigger disabled controls through an empty note
+   title, staged work and busy Identity forms; hovering must not show an enabled state.
+   At narrow widths, check wrapped controls and focus outlines near panel edges. With
+   reduced motion enabled, colour changes should happen without transition effects.
 
 ## Editing the website
 
