@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
     </div>
   </header>
   <RouterView v-slot="{ Component }">
-    <KeepAlive include="RouteExamples,RouteInspect,RouteSealExample">
+    <KeepAlive include="RouteExamples,RouteInspect,RouteSealExample,RouteDemoIdentity">
       <component :is="Component" />
     </KeepAlive>
   </RouterView>

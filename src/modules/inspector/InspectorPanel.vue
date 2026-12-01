@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { short, format, record, type Inspection } from "./types";
+import { short, format, record, entryLabel, type Inspection } from "./types";
+import HelpTip from "@/components/HelpTip.vue";
 
 const props = defineProps<{
   inspection: Inspection;
@@ -65,8 +66,14 @@ const prettyDate = (input: string) => {
 <template>
   <section v-if="view === 'entry'" class="entry-inspector" aria-label="Entry inspector">
     <div class="section-heading">
-      <h2 tabindex="-1">Entry inspector</h2>
-      <span class="eyebrow">Stored records</span>
+      <h2 tabindex="-1">{{ entry ? entryLabel(entry) : "Entry inspector" }}</h2>
+      <span class="eyebrow"
+        >Stored record
+        <HelpTip label="About stored records"
+          >Public fields are shown as recorded. This view does not evaluate application
+          semantics.</HelpTip
+        ></span
+      >
     </div>
     <template v-if="entry">
       <dl class="compact-facts">
@@ -85,21 +92,23 @@ const prettyDate = (input: string) => {
           <dd class="mono">{{ field.value }}</dd>
         </div>
       </dl>
-      <p v-if="publicFields.length" class="small muted">
-        Public fields as recorded. Concord acceptance is not evaluated in this record view.
-      </p>
-      <div class="code-heading readable-heading">
-        <h3>{{ encrypted ? "Protected payload" : "Recorded payload" }}</h3>
+      <div v-if="encrypted" class="protected-payload">
+        <h3>Encrypted payload</h3>
+        <p class="readable-code">Encrypted payload. Contents unavailable in public inspection.</p>
+      </div>
+      <div v-else class="code-heading readable-heading">
+        <h3>Recorded payload</h3>
         <span class="status-label" :class="{ muted: encrypted }">{{
           encrypted ? "Encrypted" : "Stored JSON"
         }}</span>
       </div>
-      <pre class="code-block readable-code" tabindex="0">{{ format(readable) }}</pre>
-      <div class="code-heading stored-heading">
-        <h3>Stored entry</h3>
-        <span class="eyebrow">Decoded stored record</span>
-      </div>
-      <pre class="code-block stored-code" tabindex="0">{{ format(entry.record) }}</pre>
+      <pre v-if="!encrypted" class="code-block readable-code" tabindex="0">{{
+        format(readable)
+      }}</pre>
+      <details class="record-disclosure">
+        <summary>Stored entry</summary>
+        <pre class="code-block stored-code" tabindex="0">{{ format(entry.record) }}</pre>
+      </details>
     </template>
     <div v-else class="inspector-empty">
       <span class="empty-symbol" aria-hidden="true">{ }</span>
@@ -124,8 +133,12 @@ const prettyDate = (input: string) => {
       <div>
         <h2>History records</h2>
       </div>
-      <span class="pill" :class="{ warning: report.integrity !== 'valid' }">{{
-        report.integrity === "valid" ? "Verified history" : "Untrusted inspection"
+      <span class="pill" :class="{ warning: report.integrity === 'invalid' }">{{
+        report.integrity === "valid"
+          ? "Verified history"
+          : report.integrity === "unsupported"
+            ? "Verification unavailable"
+            : "Untrusted inspection"
       }}</span>
     </div>
     <div class="history-grid">
@@ -140,7 +153,9 @@ const prettyDate = (input: string) => {
               String(inspection.history.length - visibleHistory.length + index + 1).padStart(2, "0")
             }}</span
             ><span
-              ><strong>{{ short(item.author) }}</strong
+              ><strong
+                >{{ report.integrity === "valid" ? "Commit" : "Record" }}
+                {{ inspection.history.length - visibleHistory.length + index + 1 }}</strong
               ><span class="mono small">{{ short(item.id, 18) }}</span></span
             ><span class="history-time"
               >{{ prettyDate(item.createdAt)
@@ -160,7 +175,20 @@ const prettyDate = (input: string) => {
           <h3>Commit record</h3>
           <span class="eyebrow">{{ commit.entries.length }} entries</span>
         </div>
-        <pre class="code-block" tabindex="0">{{ format(commit.record) }}</pre>
+        <dl class="compact-facts">
+          <div>
+            <dt>{{ report.integrity === "valid" ? "Commit ID" : "Source location" }}</dt>
+            <dd class="mono">{{ commit.id }}</dd>
+          </div>
+          <div>
+            <dt>Author</dt>
+            <dd class="mono">{{ commit.author }}</dd>
+          </div>
+        </dl>
+        <details class="record-disclosure">
+          <summary>Commit record</summary>
+          <pre class="code-block" tabindex="0">{{ format(commit.record) }}</pre>
+        </details>
         <h3 class="spaced-heading">Included entries</h3>
         <button
           v-for="item in commit.entries.slice(0, entryLimit)"
@@ -169,7 +197,9 @@ const prettyDate = (input: string) => {
           :disabled="busy"
           @click="emit('select-entry', item.id)"
         >
-          {{ short(item.id, 28) }} <span aria-hidden="true">↗</span>
+          <span
+            >{{ entryLabel(item) }} <span class="small muted">{{ short(item.id, 18) }}</span></span
+          ><span aria-hidden="true">↗</span>
         </button>
         <button
           v-if="commit.entries.length > entryLimit"
@@ -207,34 +237,50 @@ const prettyDate = (input: string) => {
         Recheck <span aria-hidden="true">↻</span>
       </button>
     </div>
-    <div class="verification-banner" :class="{ invalid: report.integrity !== 'valid' }">
+    <div class="verification-banner" :class="{ invalid: report.integrity === 'invalid' }">
       <span class="verification-mark" aria-hidden="true">{{
-        report.integrity === "valid" ? "✓" : "!"
+        report.integrity === "valid" ? "✓" : report.integrity === "unsupported" ? "?" : "!"
       }}</span>
       <div>
         <h3>
           {{
             report.integrity === "valid"
               ? "Signed history verified"
-              : "History verification did not pass"
+              : report.integrity === "unsupported"
+                ? "Unsupported Ledger version"
+                : "History verification did not pass"
           }}
         </h3>
         <p>
           {{
             report.integrity === "valid"
               ? "Read access and replay are checked separately below."
-              : "These records are untrusted inspection evidence. Source locations are not verified IDs. See the findings below."
+              : report.integrity === "unsupported"
+                ? "This version cannot be verified here. The original source remains available."
+                : "These records are untrusted inspection evidence. Source locations are not verified IDs. See the findings below."
           }}
         </p>
       </div>
     </div>
     <dl class="verification-list">
       <div>
-        <dt>History integrity</dt>
+        <dt>
+          History integrity
+          <HelpTip label="About history integrity"
+            >Checks signatures, hashes and linked history against the original bytes. It does not
+            establish who to trust.</HelpTip
+          >
+        </dt>
         <dd>{{ report.integrity }}</dd>
       </div>
       <div>
-        <dt>Application replay</dt>
+        <dt>
+          Application replay
+          <HelpTip label="About application replay"
+            >Public inspection does not run a declared model. A matching reader result can be
+            supplied from Notes.</HelpTip
+          >
+        </dt>
         <dd>{{ runtime ? "Supplied reader result" : "Not run" }}</dd>
       </div>
       <div>
@@ -246,11 +292,21 @@ const prettyDate = (input: string) => {
         <dd>{{ runtime?.rejected.length ?? "Not evaluated" }}</dd>
       </div>
       <div>
-        <dt>Freshness</dt>
+        <dt>
+          Freshness
+          <HelpTip label="About freshness"
+            >Valid history alone does not establish that this file is the newest copy.</HelpTip
+          >
+        </dt>
         <dd>Not established</dd>
       </div>
       <div>
-        <dt>Other recipients’ decryptability</dt>
+        <dt>
+          Other recipients’ decryptability
+          <HelpTip label="About recipient decryptability"
+            >A recorded grant does not prove that its recipient recovered the key.</HelpTip
+          >
+        </dt>
         <dd>Not established</dd>
       </div>
       <div>

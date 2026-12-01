@@ -26,17 +26,18 @@ test("the Seal example verifies actual bytes, detects edits without re-signing a
   await vi.waitFor(() => expect(wrapper.get(".seal-result").text()).toContain("Content verified"), {
     timeout: 5_000,
   });
+  expect(wrapper.get<HTMLDetailsElement>(".seal-proof").element.open).toBe(false);
   const proof = wrapper.get(".seal-proof pre").text();
   expect(JSON.parse(proof).format).toBe("seal");
   await wrapper.get("#seal-content").setValue("Someone changed the bytes.");
-  expect(wrapper.get(".seal-result").text()).toContain("Verify the current content");
+  expect(wrapper.get(".seal-result").text()).toContain("Ready to verify");
   const verify = () => wrapper.findAll("button").find((item) => item.text() === "Verify content")!;
   await verify().trigger("click");
   await vi.waitFor(() =>
     expect(wrapper.get(".seal-result").text()).toContain("Content does not match"),
   );
-  expect(wrapper.get(".verification-list").text()).toContain("Content hash matchesno");
-  expect(wrapper.get(".verification-list").text()).toContain("Proof signature validyes");
+  expect(wrapper.get(".verification-list").text()).toContain("Does not match");
+  expect(wrapper.get(".verification-list").text()).toContain("Valid");
   expect(wrapper.get(".seal-proof pre").text()).toBe(proof);
   await router.push("/");
   await flushPromises();

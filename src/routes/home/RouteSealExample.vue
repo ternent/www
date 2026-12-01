@@ -2,6 +2,7 @@
 import { onMounted, ref, shallowRef, watch } from "vue";
 import { verifySealProof, type SealProof } from "@ternent/seal";
 import ToolPage from "@/components/ToolPage.vue";
+import HelpTip from "@/components/HelpTip.vue";
 import { createProofExample, originalContent } from "@/modules/examples/seal-proof";
 
 const content = ref(originalContent);
@@ -54,104 +55,202 @@ onMounted(start);
   <ToolPage
     class="seal-example-page"
     title="Verify a signed file"
-    description="Change the content and check it against the same portable Seal proof."
+    description="Change the content. Check the proof."
   >
-    <div class="document-workbench seal-example">
-      <section class="document-panel">
-        <div class="panel-heading">
-          <h2>example.txt</h2>
-          <div class="seal-actions">
-            <button class="button subtle" :disabled="busy || !proof" @click="restore">
-              Restore original
-            </button>
-            <button class="button primary" :disabled="busy || !proof" @click="verify">
-              Verify content
-            </button>
+    <div class="document-workbench seal-example" :aria-busy="busy">
+      <header class="intro">
+        <div class="document-title"><h2>example.txt</h2></div>
+        <button class="button subtle" :disabled="busy || !proof" @click="restore">
+          Restore original
+        </button>
+      </header>
+      <div class="seal-body">
+        <section class="document-panel seal-content-panel">
+          <div class="panel-heading">
+            <label for="seal-content">File content</label
+            ><HelpTip label="About editing the file"
+              >The original content is signed once. Editing does not create a new proof.</HelpTip
+            >
           </div>
-        </div>
-        <p class="panel-description">
-          This proof is signed once, locally. Editing the file does not sign it again.
-        </p>
-        <label for="seal-content" class="sr-only">File content to verify</label>
-        <textarea
-          id="seal-content"
-          v-model="content"
-          class="raw-editor"
-          spellcheck="false"
-          :disabled="busy"
-        ></textarea>
-        <p v-if="error" role="alert" class="panel-description">{{ error }}</p>
-        <button v-if="error && !proof" class="button subtle" @click="start">Try again</button>
-        <div class="seal-result" role="status">
-          <h2>
-            {{
-              busy
-                ? "Checking locally…"
-                : result
-                  ? result.valid
-                    ? "Content verified"
-                    : "Content does not match"
-                  : "Verify the current content"
-            }}
-          </h2>
-          <dl v-if="result" class="verification-list">
+          <textarea
+            id="seal-content"
+            v-model="content"
+            class="raw-editor"
+            spellcheck="false"
+            :disabled="busy"
+          ></textarea
+          ><button class="button primary" :disabled="busy || !proof" @click="verify">
+            {{ busy ? "Checking…" : "Verify content" }}
+          </button>
+        </section>
+        <section
+          class="seal-result"
+          :class="{ failed: error || (result && !result.valid) }"
+          aria-label="Verification result"
+        >
+          <div :role="error ? 'alert' : 'status'" aria-live="polite">
+            <span class="small muted">Verification</span>
+            <h2>
+              {{
+                busy
+                  ? "Checking locally…"
+                  : error
+                    ? proof
+                      ? "Couldn’t verify the content"
+                      : "Couldn’t create the proof"
+                    : result
+                      ? result.valid
+                        ? "Content verified"
+                        : "Content does not match"
+                      : "Ready to verify"
+              }}
+            </h2>
+            <p class="muted">
+              {{
+                error
+                  ? "Your content is still here."
+                  : result
+                    ? result.valid
+                      ? "Matches the signed original."
+                      : "The content changed. The proof did not."
+                    : "Check against the original proof."
+              }}
+            </p>
+          </div>
+          <details v-if="error" class="verification-help">
+            <summary>Error details</summary>
+            <p>{{ error }}</p>
+          </details>
+          <button
+            v-if="error"
+            class="button subtle"
+            :disabled="busy"
+            @click="proof ? verify() : start()"
+          >
+            Try again
+          </button>
+          <dl class="verification-list">
             <div>
-              <dt>Content hash matches</dt>
-              <dd>{{ result.hashMatch ? "yes" : "no" }}</dd>
+              <dt>
+                Content hash
+                <HelpTip label="About the content hash"
+                  >Checks these exact bytes against the hash in the proof.</HelpTip
+                >
+              </dt>
+              <dd>
+                {{ result ? (result.hashMatch ? "Matches" : "Does not match") : "Not checked" }}
+              </dd>
             </div>
             <div>
-              <dt>Proof signature valid</dt>
-              <dd>{{ result.signatureValid ? "yes" : "no" }}</dd>
+              <dt>
+                Proof signature
+                <HelpTip label="About the proof signature"
+                  >Checks the proof against its public key. Editing the content does not change the
+                  proof.</HelpTip
+                >
+              </dt>
+              <dd>{{ result ? (result.signatureValid ? "Valid" : "Invalid") : "Not checked" }}</dd>
             </div>
             <div>
-              <dt>Signer trusted</dt>
+              <dt>
+                Signer trusted
+                <HelpTip label="About signer trust"
+                  >A signature identifies a key. Trusting its owner needs a separate
+                  introduction.</HelpTip
+                >
+              </dt>
               <dd>Not established</dd>
             </div>
           </dl>
-        </div>
-        <details v-if="proof" class="seal-proof" open>
-          <summary>Portable proof · public information</summary>
-          <pre class="code-block" tabindex="0">{{ JSON.stringify(proof, null, 2) }}</pre>
-        </details>
-        <p class="small muted seal-note">
-          Verification uses the public key in the proof. It establishes integrity, not the signer's
-          identity or trustworthiness. This example uses @ternent/seal; Ledger document verification
-          is separate. Nothing is uploaded or stored.
+        </section>
+      </div>
+      <details v-if="proof" class="seal-proof">
+        <summary>Portable proof <span class="small muted">· public information</span></summary>
+        <pre class="code-block" tabindex="0">{{ JSON.stringify(proof, null, 2) }}</pre>
+      </details>
+      <footer class="status-strip">
+        <span>Runs in your browser</span><span>Nothing uploaded or stored</span>
+      </footer>
+      <details class="seal-help demo-help">
+        <summary>About this example</summary>
+        <p>
+          Seal verifies a file against a detached proof. Ledger history verification is separate. A
+          valid signature does not establish the signer’s identity or trustworthiness.
         </p>
-      </section>
+      </details>
     </div>
   </ToolPage>
 </template>
-
 <style scoped>
-.seal-example-page .seal-example {
-  display: block;
+.seal-example {
   border: 1px solid var(--ui-border);
   border-radius: 12px;
 }
-.seal-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.seal-example .intro {
+  border-bottom: 1px solid var(--ui-border);
 }
-.seal-example-page .raw-editor {
-  height: 160px;
-  min-height: 160px;
+.seal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+.seal-content-panel label {
+  font-size: 18px;
+}
+.seal-content-panel .raw-editor {
+  height: 240px;
+  min-height: 240px;
+  font: inherit;
+  font-size: 19px;
+  line-height: 1.85;
+  border: 0;
+  background: transparent;
+  padding: 0;
 }
 .seal-result {
-  padding-block: 24px;
+  padding: 30px;
+  border-left: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--ui-surface) 30%, var(--ui-bg));
+  min-width: 0;
 }
-.seal-proof summary {
-  cursor: pointer;
-  margin-bottom: 16px;
+.seal-result h2 {
+  margin: 12px 0;
 }
-.seal-note {
+.seal-result .verification-list {
   margin-top: 24px;
-  line-height: 1.8;
 }
-@media (max-width: 700px) {
-  .panel-heading {
-    flex-wrap: wrap;
+.seal-result.failed h2 {
+  color: var(--ui-danger);
+}
+.seal-result > .button {
+  margin-top: 16px;
+}
+.seal-proof {
+  padding: 20px 24px;
+  border-top: 1px solid var(--ui-border);
+}
+.seal-proof pre {
+  margin-top: 18px;
+}
+.seal-example .status-strip {
+  border-top: 1px solid var(--ui-border);
+}
+.seal-help {
+  border-top: 1px solid var(--ui-border);
+  padding: 18px 24px;
+}
+@media (max-width: 760px) {
+  .seal-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seal-result {
+    border-left: 0;
+    border-top: 1px solid var(--ui-border);
+    padding: 26px 22px;
+  }
+}
+@media (max-width: 450px) {
+  .seal-result {
+    padding: 22px 16px;
   }
 }
 </style>

@@ -183,6 +183,9 @@ export class NotesSession {
   async #sync() {
     this.#history = await openLedger(this.handle.export());
   }
+  async refreshHistory() {
+    await this.#sync();
+  }
   async put(note: Note) {
     if (!this.canWrite(note.audience)) throw new Error("This reader cannot edit this collection.");
     this.handle.stage(

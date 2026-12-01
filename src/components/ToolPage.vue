@@ -15,7 +15,7 @@ defineProps<{ title: string; description: string }>();
 <style scoped>
 .tool-page {
   min-width: 0;
-  padding-block: clamp(36px, 5vw, 64px) clamp(64px, 8vw, 104px);
+  padding-block: 36px clamp(64px, 8vw, 104px);
 }
 .tool-heading {
   margin-bottom: 32px;
@@ -28,7 +28,7 @@ defineProps<{ title: string; description: string }>();
 }
 .tool-heading p {
   margin: 12px 0 0;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.7;
   color: var(--ui-fg-muted);
 }

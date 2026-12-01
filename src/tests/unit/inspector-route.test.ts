@@ -74,7 +74,7 @@ test("the actual example download opens through the inspector file picker with t
   await waitForPreparedView(() => {
     const error = wrapper.find('[role="alert"]');
     expect(error.exists(), error.exists() ? error.text() : "").toBe(false);
-    expect(wrapper.findAll(".identity-button")).toHaveLength(4);
+    expect(wrapper.get("#notes-reader").findAll("option")).toHaveLength(4);
   });
   const expectedHead = wrapper.get(".head-label").attributes("title");
   let downloaded!: Blob;
@@ -121,7 +121,7 @@ test("a dropped signed file is verified read-only and retained across inspector 
   expect(wrapper.find(".site-header").exists()).toBe(true);
   expect(wrapper.find(".site-footer").exists()).toBe(true);
   expect(wrapper.find(".workbench-header").exists()).toBe(false);
-  expect(wrapper.get("main h1").text()).toBe("Document inspector");
+  expect(wrapper.get("main h1").text()).toBe("Inspector");
   expect(wrapper.get('.header-tools a[href="/inspect"]').attributes("aria-current")).toBe("page");
   await drop(file(signedSource, "my-ledger.json"));
   await vi.waitFor(() => expect(wrapper.get(".file-summary h2").text()).toBe("my-ledger.json"));
@@ -272,7 +272,7 @@ test("homepage presets preserve both an imported file and unfinished notes", asy
   await waitForPreparedView(() => {
     const error = wrapper.find('[role="alert"]');
     expect(error.exists(), error.exists() ? error.text() : "").toBe(false);
-    expect(wrapper.findAll(".identity-button")).toHaveLength(4);
+    expect(wrapper.get("#notes-reader").findAll("option")).toHaveLength(4);
   });
   await wrapper.get("#note-title").setValue("My unfinished work");
   await router.push("/inspect");
@@ -330,6 +330,23 @@ test("failed verification keeps browsable record evidence with source locations 
   await router.push("/inspect/verification");
   await flushPromises();
   expect(wrapper.get(".verification-banner").text()).toContain("untrusted inspection evidence");
-  expect(wrapper.get(".verification-list").text()).toContain("Application replayNot run");
+  const replay = wrapper
+    .findAll(".verification-list > div")
+    .find((row) => row.get("dt").text().startsWith("Application replay"))!;
+  expect(replay.get("dd").text()).toBe("Not run");
   expect(wrapper.get(".findings").text()).toContain("invalid proof");
+});
+
+test("file facts stay in Overview and entry filtering has a distinct empty result", async () => {
+  const { wrapper, router, drop } = await setup();
+  await drop(file(signedSource, "details.json"));
+  await vi.waitFor(() => expect(wrapper.find(".file-facts").exists()).toBe(true));
+  expect(wrapper.get(".file-facts").text()).toContain("Size");
+  expect(wrapper.get(".file-summary h2").text()).toBe("details.json");
+  expect(wrapper.get(".file-summary").text()).not.toContain("KiB");
+  await router.push("/inspect/entries");
+  await flushPromises();
+  await wrapper.get("#entry-search").setValue("not-an-entry-id");
+  expect(wrapper.get(".notes-panel").text()).toContain("No matching entries");
+  expect(wrapper.find(".file-facts").exists()).toBe(false);
 });

@@ -1,132 +1,150 @@
 .examples-page .examples-workbench {
   border: 1px solid var(--line);
   border-radius: 12px;
-  grid-template-columns: 188px minmax(0, 1fr);
-
-  .sidebar {
-    border-radius: 12px 0 0 12px;
-    overflow: visible;
-  }
-  .content-grid,
-  .notes-panel,
-  .editor-panel {
-    overflow: visible;
-  }
   .intro {
+    border-bottom: 1px solid var(--line);
+  }
+  .reader-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+  .reader-control select {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 8px 10px;
+    min-height: 44px;
+  }
+  .collections-nav {
+    display: flex;
     flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--line);
   }
-  .document-title,
-  .document-title > div {
-    min-width: 0;
+  .group-button {
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    padding: 10px 12px;
+    min-height: 44px;
+    text-align: left;
   }
-  .document-title {
-    flex: 1;
+  .group-button.active {
+    background: var(--accent-soft);
+    color: var(--accent);
   }
-  .document-title h2 {
-    font-size: 18px;
-  }
-  .document-glyph {
-    flex-shrink: 0;
-  }
-  .document-actions {
-    flex-wrap: wrap;
-  }
-  .status-strip {
-    border-radius: 0 0 12px;
-  }
-
   .content-grid {
-    grid-template-columns: minmax(210px, 0.7fr) minmax(0, 1.3fr);
+    display: grid;
+    grid-template-columns: minmax(210px, 0.6fr) minmax(0, 1.4fr);
   }
-  .editor-panel {
-    padding: 30px 24px;
+  .editor-toolbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
   }
-  .note-editor {
-    max-width: 900px;
-    margin-inline: auto;
+  .group-access {
+    color: var(--muted);
+    max-width: 100%;
   }
-  .note-editor textarea {
-    min-height: 260px;
+  .group-access[open] {
+    flex-basis: 100%;
+  }
+  .group-access summary {
+    text-align: right;
+  }
+  .access-content {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--ui-surface);
+    padding: 18px;
+    margin-top: 16px;
+  }
+  .access-content p {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+  .member-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .grant-caution {
+    color: var(--ui-danger);
+  }
+  .locked-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 22px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .locked-editor {
+    min-height: 320px;
+    align-content: center;
   }
   .commit-strip {
     display: flex;
     align-items: center;
-    gap: 16px;
     flex-wrap: wrap;
-    padding: 12px 26px;
+    gap: 12px;
+    padding: 14px 24px;
     border-top: 1px solid var(--line);
-    background: var(--ui-surface);
-    flex-shrink: 0;
   }
   .auto-commit {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
-    color: var(--ink);
   }
   .auto-commit input {
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     padding: 0;
     margin: 0;
     accent-color: var(--accent);
   }
   .commit-summary {
-    font-size: 11px;
-    color: var(--muted);
     flex: 1;
+    color: var(--muted);
+    font-size: 14px;
   }
-  .commit-strip .button {
-    font-size: 11px;
-    min-height: 32px;
+  .example-help {
+    display: flex;
+    align-items: start;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 18px 24px;
+    border-top: 1px solid var(--line);
   }
-  @media (max-width: 1000px) {
+  .example-help .demo-help {
+    margin-left: auto;
+    max-width: 440px;
+  }
+  .example-help .text-button {
+    padding: 0;
+  }
+  @media (max-width: 760px) {
     .content-grid {
-      grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.3fr);
-    }
-    .editor-panel {
-      padding: 24px 20px;
-    }
-    .document-title .small {
-      display: none;
-    }
-  }
-  @media (max-width: 800px) {
-    .sidebar {
-      border-radius: 12px 12px 0 0;
-    }
-    .status-strip {
-      border-radius: 0 0 12px 12px;
-    }
-    .editor-panel {
-      padding: 26px;
-    }
-  }
-  @media (max-width: 600px) {
-    .content-grid {
-      display: flex;
-      flex-direction: column;
-    }
-    .note-editor textarea {
-      min-height: 200px;
+      grid-template-columns: minmax(0, 1fr);
     }
     .document-title {
       flex-basis: 100%;
     }
-    .document-actions .button {
-      padding-inline: 9px;
+  }
+  @media (max-width: 450px) {
+    .collections-nav {
+      padding-inline: 12px;
     }
-    .commit-strip {
-      gap: 12px;
-      padding: 14px 18px;
-    }
-    .commit-summary {
-      text-align: right;
-    }
-    .commit-strip .button {
-      flex: 1;
-      min-height: 40px;
+    .commit-strip,
+    .example-help {
+      padding-inline: 16px;
     }
   }
 }

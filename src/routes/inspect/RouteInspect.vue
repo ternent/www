@@ -17,11 +17,7 @@ const unknown = computed(
 </script>
 
 <template>
-  <ToolPage
-    class="inspector-page"
-    title="Document inspector"
-    description="Explore JSON and verify signed history. Your file stays in your browser."
-  >
+  <ToolPage class="inspector-page" title="Inspector" description="Your file. A closer look.">
     <p v-if="unknown" role="alert">
       This example is unavailable. <RouterLink to="/inspect">Open your own file</RouterLink>.
     </p>

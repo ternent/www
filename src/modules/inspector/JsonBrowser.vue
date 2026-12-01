@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import JsonNode from "./JsonNode.vue";
+import HelpTip from "@/components/HelpTip.vue";
 import { format } from "./types";
 
 const props = defineProps<{ value: unknown }>();
@@ -30,7 +31,7 @@ const pointer = computed(() =>
   <section class="json-browser" aria-label="JSON browser">
     <div class="json-tree">
       <div class="section-heading">
-        <h2>Document structure</h2>
+        <h2 class="sr-only">Document structure</h2>
         <span class="small muted">Select a value</span>
       </div>
       <JsonNode
@@ -48,10 +49,13 @@ const pointer = computed(() =>
         <span class="json-pointer mono">{{ pointer }}</span>
       </div>
       <pre class="code-block" tabindex="0">{{ format(selected).slice(0, 50_000) }}</pre>
-      <p class="small muted">
-        Value previews are limited to 50,000 characters. Parsed view uses JavaScript numbers and the
-        last duplicate key. Source preserves your exact input.
-      </p>
+      <div class="small muted">
+        Parsed preview
+        <HelpTip label="About parsed previews"
+          >Previews are limited to 50,000 characters. Parsed values use JavaScript numbers and the
+          last duplicate key. Source preserves your exact input.</HelpTip
+        >
+      </div>
     </div>
   </section>
 </template>
