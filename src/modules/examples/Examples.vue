@@ -18,11 +18,17 @@ const editorDirty = ref(false);
 const notice = ref("Generating demo identities and a signed document…");
 const isError = ref(false);
 const saveNeedsReview = ref(false);
+const lastCommittedHead = ref<string | null>(null);
 const audience = ref<Audience>("document");
 const selectedNoteId = ref<string | null>("welcome");
 const report = computed(() => {
   return app.value?.inspection();
 });
+const justCommitted = computed(() =>
+  Boolean(
+    lastCommittedHead.value && !isError.value && report.value?.head === lastCommittedHead.value,
+  ),
+);
 const state = computed(() => {
   return app.value?.state;
 });
@@ -56,10 +62,14 @@ const bobIsMember = computed(
 );
 async function run(operation: () => Promise<unknown>, message: string, preserveEdits = false) {
   if (busy.value) return;
+  const previousHead = app.value?.history.head;
+  lastCommittedHead.value = null;
   busy.value = true;
   isError.value = false;
   try {
     await operation();
+    const nextHead = app.value?.history.head;
+    if (previousHead && nextHead && nextHead !== previousHead) lastCommittedHead.value = nextHead;
     notice.value = message;
   } catch (cause) {
     isError.value = true;
@@ -75,6 +85,7 @@ async function run(operation: () => Promise<unknown>, message: string, preserveE
 }
 async function start() {
   busy.value = true;
+  lastCommittedHead.value = null;
   try {
     app.value = await NotesSession.create();
     audience.value = "document";
@@ -456,7 +467,11 @@ function reset() {
           }}</span
           ><span>{{ projection?.notes.length ?? "—" }} readable notes</span
           ><span>{{ report?.unreadable ?? "—" }} unreadable batches</span
-          ><span class="head-label mono" :title="report?.head ?? ''"
+          ><span
+            :key="lastCommittedHead ?? 'head'"
+            class="head-label mono"
+            :class="{ 'just-committed': justCommitted }"
+            :title="report?.head ?? ''"
             >head {{ report?.head ? short(report.head, 10) : "unavailable" }}</span
           >
         </div>

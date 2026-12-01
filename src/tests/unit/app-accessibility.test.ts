@@ -1,7 +1,12 @@
 import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRouter, createMemoryHistory } from "vue-router";
+import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
 import App from "@/App.vue";
+import HeaderTools from "@/components/HeaderTools.vue";
+import { useThemeMode } from "@/modules/ui";
+import { appConfig } from "@/app/config/app.config";
 import { replaceVisibleSection, consumeSectionScroll } from "@/routes/home/navigation";
 
 const Story = {
@@ -77,6 +82,19 @@ describe("site keyboard navigation", () => {
     expect(document.activeElement).toBe(summary.element);
   });
 
+  it("keeps server-rendered icon themes stable while mounted icons follow the client mode", async () => {
+    const theme = useThemeMode();
+    const previous = theme.mode.value;
+    cleanups.push(() => theme.setTheme(previous));
+    theme.setTheme("light");
+    const { wrapper, router } = await setup();
+    const html = await renderToString(createSSRApp(HeaderTools).use(router));
+    expect(html).toContain(`data-theme="concord-${appConfig.defaultThemeMode}"`);
+    expect(
+      wrapper.get('.header-tools a[href="/examples"] .tool-icon').attributes("data-theme"),
+    ).toBe("concord-light");
+  });
+
   it("exposes all tools in both navigation surfaces and highlights only the current tool", async () => {
     const { wrapper, router } = await setup();
     expect(wrapper.findAll(".header-tools strong").map((item) => item.text())).toEqual([
@@ -85,6 +103,16 @@ describe("site keyboard navigation", () => {
       "Verify content",
       "Identity",
     ]);
+    for (const [path, palette] of [
+      ["/examples", "concord"],
+      ["/inspect", "ledger"],
+      ["/examples/seal", "proof"],
+      ["/demo/identity", "aurora"],
+    ]) {
+      expect(
+        wrapper.get(`.header-tools a[href="${path}"] .tool-icon`).attributes("data-theme"),
+      ).toMatch(new RegExp(`^${palette}-(light|dark)$`));
+    }
     for (const [path, destination] of [
       ["/examples", "/examples"],
       ["/examples/seal", "/examples/seal"],

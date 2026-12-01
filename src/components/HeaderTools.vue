@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { onClickOutside } from "@vueuse/core";
 import { toolLinks } from "@/app/config/tools";
+import { libraryThemes } from "@/app/config/libraries";
+import { useThemeMode } from "@/modules/ui";
+import { appConfig } from "@/app/config/app.config";
 
 const emit = defineEmits<{ navigate: [] }>();
 const route = useRoute();
+const { mode } = useThemeMode();
+const mounted = ref(false);
+const iconMode = computed(() => (mounted.value ? mode.value : appConfig.defaultThemeMode));
+onMounted(() => (mounted.value = true));
 const disclosure = ref<HTMLDetailsElement | null>(null);
 const active = (tool: (typeof toolLinks)[number]) =>
   route.path === tool.path || (!tool.exact && route.path.startsWith(`${tool.path}/`));
@@ -51,6 +58,7 @@ onClickOutside(disclosure, () => close());
         >
           <svg
             class="tool-icon"
+            :data-theme="`${libraryThemes[tool.library]}-${iconMode}`"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -144,6 +152,7 @@ summary svg {
   height: 22px;
   margin-top: 3px;
   flex-shrink: 0;
+  color: color-mix(in srgb, var(--ui-primary) 55%, var(--ui-fg-muted));
 }
 .tool-copy {
   display: grid;

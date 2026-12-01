@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
 import HelpTip from "./HelpTip.vue";
+import { libraryThemes } from "@/app/config/libraries";
+import { useThemeMode } from "@/modules/ui";
 import { buildBrief, installCommand, type BuildGuide } from "@/modules/build-guides/guides";
 const props = defineProps<{ guide: BuildGuide; id: string }>();
+const { mode } = useThemeMode();
 const emit = defineEmits<{ close: [] }>();
 const feedback = ref("");
 const codeDetails = ref<HTMLDetailsElement | null>(null);
@@ -103,7 +106,14 @@ onBeforeUnmount(() => copyRequest++);
       <aside class="guide-references" aria-label="Build references">
         <h3>Packages</h3>
         <div v-for="pkg in guide.packages" :key="pkg.package" class="guide-package">
-          <strong>{{ pkg.name }}</strong><code>{{ pkg.version }}</code><span>{{ pkg.role }}</span>
+          <strong
+            ><span
+              class="package-dot"
+              :data-theme="`${libraryThemes[pkg.library]}-${mode}`"
+              aria-hidden="true"
+            ></span
+            >{{ pkg.name }}</strong
+          ><code>{{ pkg.version }}</code><span>{{ pkg.role }}</span>
         </div>
         <h3 class="reference-heading">Go deeper</h3>
         <a
@@ -144,6 +154,17 @@ onBeforeUnmount(() => copyRequest++);
   line-height: 1.6;
   margin-bottom: 26px;
   box-shadow: var(--tool-panel-shadow);
+  animation: guide-appear 160ms ease-out;
+}
+@keyframes guide-appear {
+  from {
+    opacity: 0.8;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .build-guide h2,
 .build-guide h3,
@@ -266,6 +287,7 @@ onBeforeUnmount(() => copyRequest++);
 .guide-code summary::before {
   content: "›";
   font-size: 22px;
+  transition: transform 120ms ease-out;
 }
 .guide-code[open] summary::before {
   transform: rotate(90deg);
@@ -318,7 +340,17 @@ onBeforeUnmount(() => copyRequest++);
   margin-bottom: 20px;
 }
 .guide-package strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 500;
+}
+.package-dot {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ui-primary);
 }
 .guide-package code {
   color: var(--ui-fg-muted);
@@ -373,6 +405,11 @@ onBeforeUnmount(() => copyRequest++);
   .guide-references {
     border-left: 0;
     border-top: 1px solid var(--ui-border);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .build-guide {
+    animation: none;
   }
 }
 @media (max-width: 450px) {

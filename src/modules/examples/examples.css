@@ -126,6 +126,10 @@
     color: var(--muted);
     font-size: 14px;
   }
+  .head-label.just-committed {
+    border-radius: 4px;
+    animation: commit-acknowledge 500ms ease-out;
+  }
   .example-help {
     display: flex;
     align-items: start;
@@ -157,5 +161,20 @@
     .example-help {
       padding-inline: 16px;
     }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .head-label.just-committed {
+      animation: none;
+    }
+  }
+}
+@keyframes commit-acknowledge {
+  from {
+    background: var(--ui-primary-muted);
+    box-shadow: 0 0 0 4px var(--ui-primary-muted);
+  }
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 4px transparent;
   }
 }

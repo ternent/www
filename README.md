@@ -208,6 +208,12 @@ keep their accent on hover. Neutral controls use surface states. Tool panels sha
 shadows and rounded edges, with quieter toolbar and list surfaces. These refinements use
 the existing palettes and retain the established layouts and content.
 
+Library colours appear only on the existing menu icons and tiny package markers in
+build guides. Tool pages retain the neutral site palette. Guides have a short entrance
+transition; the Notes head ID briefly acknowledges a successfully verified commit.
+Initial loading, staging, failed saves and reader changes do not trigger that feedback.
+Both animations are disabled for reduced motion.
+
 Run `pnpm dev` or preview the production build. Check these flows in light and dark
 mode at desktop and narrow widths. Browser, visual and accessibility review remains
 manual; the automated checks do not establish these results.
@@ -256,6 +262,12 @@ manual; the automated checks do not establish these results.
    title, staged work and busy Identity forms; hovering must not show an enabled state.
    At narrow widths, check wrapped controls and focus outlines near panel edges. With
    reduced motion enabled, colour changes should happen without transition effects.
+9. Open the Tools menu and each build guide in both themes. Confirm library colours
+   stay on the small icons and package markers, with neutral page backgrounds. Open
+   and close a guide while keeping a draft. Save a note or commit staged work and watch
+   the head ID briefly acknowledge the new commit. Initial load, staging and changing
+   readers should not show that acknowledgement. Repeat with reduced motion enabled:
+   the feedback remains functional with no entrance or commit animation.
 
 ## Editing the website
 
