@@ -44,6 +44,20 @@ export type Inspection = {
 export const short = (id: string, length = 10) =>
   (id.includes(":") ? id.slice(id.indexOf(":") + 1) : id).slice(0, length);
 
+export function entryLabel(entry: InspectedEntry): string {
+  if (entry.kind !== "concord" || !record(entry.payload)) return entry.kind;
+  const names: Record<string, string> = {
+    document: "Document declaration",
+    permission: "Permission",
+    grant: "Key grant",
+    events: "Recorded events",
+    encrypted: "Encrypted batch",
+  };
+  return typeof entry.payload.op === "string" && Object.hasOwn(names, entry.payload.op)
+    ? names[entry.payload.op]!
+    : entry.kind;
+}
+
 export function format(input: unknown): string {
   if (typeof input === "number") return String(input);
   try {

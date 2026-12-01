@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import HelpTip from "@/components/HelpTip.vue";
 import { useDemoIdentityApi } from "@/modules/demo-identity";
 import {
   buildQrDataUri,
@@ -27,6 +28,12 @@ const summary = ref<StoredIdentitySummary | null>(null);
 const draft = ref<IdentityOnboardingDraft | null>(null);
 const creatingDraft = ref(false);
 const submitting = ref(false);
+const emit = defineEmits<{ busy: [busy: boolean] }>();
+watch(
+  () => creatingDraft.value || submitting.value,
+  (busy) => emit("busy", busy),
+  { immediate: true },
+);
 const error = ref<string | null>(null);
 const mode = ref<"unlock" | "create" | "recover">("unlock");
 
@@ -161,7 +168,7 @@ function resetRecoveryFields(): void {
 }
 
 async function ensureDraft(force = false): Promise<void> {
-  if (!force && draft.value) {
+  if (creatingDraft.value || (!force && draft.value)) {
     return;
   }
 
@@ -350,311 +357,249 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section v-if="dialogOpen" class="identity-flow" aria-label="Local identity">
-    <div class="identity-return">
-      <RouterLink class="text-link" to="/">Back to website</RouterLink>
-    </div>
-    <div class="w-full space-y-8" data-test="identity-global-dialog">
+  <section
+    v-if="dialogOpen"
+    class="identity-flow"
+    aria-label="Local identity"
+    :aria-busy="creatingDraft || submitting"
+  >
+    <div data-test="identity-global-dialog">
       <template v-if="hasStoredIdentity && summary && mode === 'unlock'">
-        <section class="mx-auto w-full max-w-lg space-y-6">
-          <div class="space-y-2 text-center">
-            <h2 class="m-0 text-4xl font-semibold text-[var(--ui-fg)]">Identity Required</h2>
-            <p class="m-0 text-base text-[var(--ui-fg-muted)]">
-              Please authenticate to access your vault.
-            </p>
-          </div>
-
-          <div class="identity-panel">
-            <div class="identity-handle" data-test="identity-dialog-unlock-handle">
-              <strong>{{ summary.label }}</strong
-              ><code :title="unlockIdentityKey">{{ unlockIdentityText }}</code>
-            </div>
-          </div>
-
-          <form class="space-y-4" @submit.prevent="unlockIdentity">
-            <input
-              type="text"
-              name="username"
-              autocomplete="username"
-              :value="summary.label"
-              readonly
-              class="sr-only"
-              tabindex="-1"
-            />
-            <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-              <span>Master password</span>
-              <input
-                v-model="unlockPassword"
+        <header class="identity-heading">
+          <h2>Unlock your identity</h2>
+          <p>Open the encrypted copy on this device.</p>
+        </header>
+        <div class="identity-panel identity-handle" data-test="identity-dialog-unlock-handle">
+          <strong>{{ summary.label }}</strong
+          ><code :title="unlockIdentityKey">{{ unlockIdentityText }}</code>
+        </div>
+        <form class="identity-form" @submit.prevent="unlockIdentity">
+          <input
+            type="text"
+            name="username"
+            autocomplete="username"
+            :value="summary.label"
+            readonly
+            class="sr-only"
+            tabindex="-1"
+          />
+          <fieldset :disabled="submitting">
+            <label for="identity-unlock-password"
+              >Password<input
                 id="identity-unlock-password"
+                v-model="unlockPassword"
                 name="password"
                 type="password"
                 autocomplete="current-password"
-                placeholder="Enter your password"
-                data-test="identity-dialog-unlock-password"
                 class="identity-input"
-              />
-            </label>
-
-            <label
-              v-if="showUnlockMfaField"
-              class="block space-y-2 text-sm text-[var(--ui-fg-muted)]"
-            >
-              <span>Authenticator code (2FA)</span>
-              <input
-                v-model="unlockTotpCode"
+                data-test="identity-dialog-unlock-password"
+                required /></label
+            ><label v-if="showUnlockMfaField" for="identity-unlock-totp"
+              >Authenticator code
+              <HelpTip label="About authenticator codes"
+                >Enter the current 6-digit code from your authenticator app.</HelpTip
+              ><input
                 id="identity-unlock-totp"
-                name="otp"
+                v-model="unlockTotpCode"
                 type="text"
+                name="otp"
                 inputmode="numeric"
                 maxlength="6"
                 autocomplete="one-time-code"
-                placeholder="000 000"
-                data-test="identity-dialog-unlock-totp"
+                placeholder="6-digit code"
                 class="identity-input"
-              />
-            </label>
-
-            <button
-              type="submit"
-              class="button w-full"
-              :aria-busy="submitting"
-              data-test="identity-dialog-unlock-submit"
-              :disabled="submitting"
-            >
-              Unlock Identity
-            </button>
-          </form>
-
-          <div class="flex items-center gap-3 py-1">
-            <span class="h-px flex-1 bg-[var(--ui-border)]"></span>
-            <span class="text-xs uppercase tracking-[0.14em] text-[var(--ui-fg-muted)]">Or</span>
-            <span class="h-px flex-1 bg-[var(--ui-border)]"></span>
-          </div>
-
-          <button class="button w-full" @click="startRecoverMode" type="button">
-            Recover From Mnemonic
-          </button>
-
-          <div class="flex justify-center">
-            <button @click="startCreateMode" class="button" type="button">
-              Create New Identity
-            </button>
-          </div>
-        </section>
+                data-test="identity-dialog-unlock-totp"
+                required
+            /></label>
+            <div class="identity-actions">
+              <button
+                class="button primary"
+                type="submit"
+                :aria-busy="submitting"
+                data-test="identity-dialog-unlock-submit"
+              >
+                {{ submitting ? "Unlocking…" : "Unlock identity" }}
+              </button>
+            </div>
+          </fieldset>
+        </form>
       </template>
-
       <template v-else-if="mode === 'recover'">
-        <section class="mx-auto w-full max-w-2xl">
-          <form @submit.prevent="recoverIdentity">
-            <input
-              type="text"
-              name="username"
-              autocomplete="username"
-              value="local-identity-recovery"
-              readonly
-              class="sr-only"
-              tabindex="-1"
-            />
-
-            <div class="space-y-2">
-              <h2 class="m-0 text-3xl font-semibold text-[var(--ui-fg)]">Identity Recovery</h2>
-              <p class="m-0 text-base text-[var(--ui-fg-muted)]">
-                Restore access using your recovery mnemonic and a new password.
-              </p>
-            </div>
-
-            <div class="mt-5 space-y-4 border-t border-[var(--ui-border)] pt-5">
-              <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                <div class="flex items-center justify-between">
-                  <span>Recovery mnemonic</span>
-                  <span class="text-xs">24 words</span>
-                </div>
-                <textarea
-                  v-model="recoverMnemonic"
-                  name="recovery-mnemonic"
-                  :rows="4"
-                  autocomplete="off"
-                  placeholder="Enter your words separated by spaces..."
-                  data-test="identity-dialog-recover-mnemonic"
+        <header class="identity-heading">
+          <h2>Recover your identity</h2>
+          <p>Restore it with your recovery phrase.</p>
+        </header>
+        <form class="identity-form" @submit.prevent="recoverIdentity">
+          <input
+            type="text"
+            name="username"
+            autocomplete="username"
+            value="local-identity-recovery"
+            readonly
+            class="sr-only"
+            tabindex="-1"
+          />
+          <fieldset :disabled="submitting">
+            <label for="identity-recover-phrase"
+              >Recovery phrase
+              <HelpTip label="About recovery phrases"
+                >Use the words in their original order. Recovery protects the restored local copy
+                with your new password.</HelpTip
+              ><textarea
+                id="identity-recover-phrase"
+                v-model="recoverMnemonic"
+                name="recovery-mnemonic"
+                rows="3"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="12 or 24 words, separated by spaces"
+                class="identity-input"
+                data-test="identity-dialog-recover-mnemonic"
+                required
+              ></textarea>
+            </label>
+            <div class="identity-passwords">
+              <label for="identity-recover-password"
+                >New password<input
+                  id="identity-recover-password"
+                  v-model="recoverPassword"
+                  type="password"
+                  name="new-password"
+                  autocomplete="new-password"
+                  placeholder="At least 8 characters"
                   class="identity-input"
-                ></textarea>
-              </label>
-
-              <div class="grid gap-3 sm:grid-cols-2">
-                <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                  <span>New password</span>
-                  <input
-                    v-model="recoverPassword"
-                    id="identity-recover-password"
-                    name="new-password"
-                    type="password"
-                    autocomplete="new-password"
-                    placeholder="At least 8 characters"
-                    data-test="identity-dialog-recover-password"
-                    class="identity-input"
-                  />
-                </label>
-
-                <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                  <span>Confirm password</span>
-                  <input
-                    v-model="recoverConfirmPassword"
-                    id="identity-recover-password-confirm"
-                    name="new-password-confirm"
-                    type="password"
-                    autocomplete="new-password"
-                    placeholder="Re-enter password"
-                    data-test="identity-dialog-recover-password-confirm"
-                    class="identity-input"
-                  />
-                </label>
-              </div>
-
-              <div class="identity-panel">
-                <div class="space-y-3">
-                  <label class="identity-checkbox"
-                    ><input
-                      type="checkbox"
-                      v-model="recoverMfaEnabled"
-                      data-test="identity-dialog-recover-mfa-enabled"
-                    /><span> Enable authenticator verification </span></label
-                  >
-
-                  <template v-if="recoverMfaEnabled">
-                    <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                      <span>Authenticator secret (Base32)</span>
-                      <input
-                        v-model="recoverTotpSecretBase32"
-                        name="recover-totp-secret"
-                        autocomplete="off"
-                        placeholder="JBSWY3DPEHPK3PXP"
-                        data-test="identity-dialog-recover-totp-secret"
-                        class="identity-input"
-                      />
-                    </label>
-
-                    <div v-if="recoverTotpQrDataUri" class="space-y-2">
-                      <p class="m-0 text-xs text-[var(--ui-fg-muted)]">
-                        Scan this in your authenticator app.
-                      </p>
-                      <img
-                        :src="recoverTotpQrDataUri"
-                        alt="Recovery authenticator QR code"
-                        class="h-40 w-40 rounded-md border border-[var(--ui-border)] bg-white p-2"
-                        data-test="identity-dialog-recover-totp-qr"
-                      />
-                    </div>
-
-                    <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                      <span>Verify authenticator code</span>
-                      <input
-                        v-model="recoverTotpCode"
-                        type="text"
-                        name="otp"
-                        inputmode="numeric"
-                        maxlength="6"
-                        autocomplete="one-time-code"
-                        placeholder="000 000"
-                        data-test="identity-dialog-recover-totp-code"
-                        class="identity-input"
-                      />
-                    </label>
-                  </template>
-                </div>
-              </div>
-
-              <div
-                class="flex items-center justify-between gap-2 border-t border-[var(--ui-border)] pt-4"
-              >
-                <button @click="startUnlockMode" class="button" type="button">
-                  Back To Unlock
-                </button>
-                <button
-                  type="submit"
-                  :aria-busy="submitting"
-                  data-test="identity-dialog-recover-submit"
-                  class="button"
-                  :disabled="submitting"
-                >
-                  Recover Identity
-                </button>
-              </div>
+                  data-test="identity-dialog-recover-password"
+                  required /></label
+              ><label for="identity-recover-password-confirm"
+                >Confirm password<input
+                  id="identity-recover-password-confirm"
+                  v-model="recoverConfirmPassword"
+                  type="password"
+                  name="new-password-confirm"
+                  autocomplete="new-password"
+                  class="identity-input"
+                  data-test="identity-dialog-recover-password-confirm"
+                  required
+              /></label>
             </div>
-          </form>
-        </section>
-      </template>
-
-      <template v-else>
-        <template v-if="creatingDraft || !draft">
-          <div class="identity-panel mx-auto w-full max-w-xl">
-            <p class="m-0 text-sm text-[var(--ui-fg-muted)]">Preparing identity draft...</p>
-          </div>
-        </template>
-        <template v-else>
-          <div v-if="step === 1" class="mx-auto w-full max-w-2xl space-y-5">
-            <div class="space-y-2 text-center">
-              <h2 class="m-0 text-4xl font-semibold text-[var(--ui-fg)]">Secure Your Identity</h2>
-              <p class="m-0 text-base text-[var(--ui-fg-muted)]">
-                Save your recovery phrase offline before continuing.
-              </p>
-            </div>
-
-            <div class="space-y-5 border-t border-[var(--ui-border)] pt-5">
-              <div
-                class="rounded-md border border-[var(--ui-critical)]/20 bg-[var(--ui-critical)]/10 p-3"
-              >
-                <p class="m-0 text-sm font-medium text-[var(--ui-critical)]">
-                  Anyone with this phrase can recover your identity.
-                </p>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <div
-                  v-for="(word, index) in draftWords"
-                  :key="`${index}-${word}`"
-                  class="rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 py-2"
-                >
-                  <p class="m-0 text-xs text-[var(--ui-fg-muted)]">
-                    {{ formatWordIndex(index) }}
-                  </p>
-                  <p class="m-0 text-sm font-semibold text-[var(--ui-fg)]">
-                    {{ word }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                <button @click="copyMnemonic" class="button" type="button">Copy phrase</button>
-                <button
-                  :disabled="submitting"
-                  @click="regenerateDraft"
-                  class="button"
-                  type="button"
-                >
-                  Regenerate
-                </button>
-              </div>
-
+            <section class="identity-auth">
               <label class="identity-checkbox"
                 ><input
+                  v-model="recoverMfaEnabled"
                   type="checkbox"
-                  v-model="mnemonicConfirmed"
-                  data-test="identity-dialog-mnemonic-confirmed"
-                /><span> I have saved this phrase offline. </span></label
+                  data-test="identity-dialog-recover-mfa-enabled"
+                /><span>Use an authenticator</span></label
+              ><template v-if="recoverMfaEnabled"
+                ><label for="identity-recover-secret"
+                  >Authenticator secret<input
+                    id="identity-recover-secret"
+                    v-model="recoverTotpSecretBase32"
+                    name="recover-totp-secret"
+                    autocomplete="off"
+                    placeholder="Base32 secret"
+                    class="identity-input"
+                    data-test="identity-dialog-recover-totp-secret"
+                    required /></label
+                ><img
+                  v-if="recoverTotpQrDataUri"
+                  :src="recoverTotpQrDataUri"
+                  alt="Recovery authenticator QR code"
+                  class="identity-qr"
+                  data-test="identity-dialog-recover-totp-qr" /><label for="identity-recover-code"
+                  >Authenticator code<input
+                    id="identity-recover-code"
+                    v-model="recoverTotpCode"
+                    type="text"
+                    name="otp"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="6-digit code"
+                    class="identity-input"
+                    data-test="identity-dialog-recover-totp-code"
+                    required /></label
+              ></template>
+            </section>
+            <div class="identity-actions">
+              <button
+                type="submit"
+                class="button primary"
+                :aria-busy="submitting"
+                data-test="identity-dialog-recover-submit"
+              >
+                {{ submitting ? "Recovering…" : "Recover identity" }}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </template>
+      <template v-else>
+        <div v-if="creatingDraft || !draft" class="loading-state">
+          <h2>{{ error ? "Couldn’t prepare your identity" : "Preparing your identity" }}</h2>
+          <p v-if="!error" role="status">Creating a recovery phrase locally.</p>
+          <button
+            v-if="error"
+            class="button primary"
+            :disabled="creatingDraft"
+            @click="ensureDraft(true)"
+          >
+            Try again
+          </button>
+        </div>
+        <template v-else
+          ><div class="identity-steps" aria-label="Create identity steps">
+            <span :aria-current="step === 1 ? 'step' : undefined">1 · Save phrase</span
+            ><span aria-hidden="true">→</span
+            ><span :aria-current="step === 2 ? 'step' : undefined">2 · Protect identity</span>
+          </div>
+          <section v-if="step === 1">
+            <header class="identity-heading">
+              <h2>Save your recovery phrase</h2>
+              <p>Keep a copy offline.</p>
+            </header>
+            <p class="identity-warning">Anyone with this phrase can recover your identity.</p>
+            <div class="identity-phrase-heading">
+              <span class="small muted">{{ draftWords.length }} words</span
+              ><HelpTip label="About the recovery phrase"
+                >The phrase restores the same identity. The password only protects the copy in this
+                browser.</HelpTip
               >
             </div>
-
-            <div class="flex flex-wrap items-center justify-end gap-2">
-              <button @click="startRecoverMode" class="button" type="button">
-                Recover Instead
-              </button>
-              <button :disabled="!mnemonicConfirmed" @click="step = 2" class="button" type="button">
-                Continue
+            <ol class="identity-words">
+              <li v-for="(word, index) in draftWords" :key="`${index}-${word}`">
+                <span>{{ formatWordIndex(index) }}</span><strong>{{ word }}</strong>
+              </li>
+            </ol>
+            <div class="identity-phrase-actions">
+              <button class="text-button" type="button" @click="copyMnemonic">Copy phrase</button
+              ><button
+                class="text-button"
+                type="button"
+                :disabled="submitting"
+                @click="regenerateDraft"
+              >
+                Regenerate
               </button>
             </div>
-          </div>
-
-          <form v-else class="mx-auto w-full max-w-2xl" @submit.prevent="createIdentity">
+            <label class="identity-checkbox"
+              ><input
+                v-model="mnemonicConfirmed"
+                type="checkbox"
+                data-test="identity-dialog-mnemonic-confirmed"
+              /><span>I’ve saved my phrase offline.</span></label
+            >
+            <div class="identity-actions">
+              <button
+                class="button primary"
+                type="button"
+                :disabled="!mnemonicConfirmed"
+                @click="step = 2"
+              >
+                Continue →
+              </button>
+            </div>
+          </section>
+          <form v-else class="identity-form" @submit.prevent="createIdentity">
             <input
               type="text"
               name="username"
@@ -664,168 +609,105 @@ onMounted(async () => {
               class="sr-only"
               tabindex="-1"
             />
-            <div class="space-y-2">
-              <div class="flex items-start gap-3">
-                <div
-                  class="mt-0.5 inline-flex size-8 items-center justify-center rounded-full bg-[var(--ui-primary-muted)] text-[var(--ui-primary)]"
-                  aria-hidden="true"
-                >
-                  <svg viewBox="0 0 24 24" class="size-4 fill-current">
-                    <path
-                      d="M12 2 4 5v6c0 5.25 3.45 9.48 8 10.83 4.55-1.35 8-5.58 8-10.83V5l-8-3Zm0 2.2 6 2.25V11c0 4.17-2.58 7.79-6 9-3.42-1.21-6-4.83-6-9V6.45l6-2.25Zm0 2.55a3 3 0 0 0-3 3V11H8v6h8v-6h-1V9.75a3 3 0 0 0-3-3Zm-1 3a1 1 0 0 1 2 0V11h-2V9.75Z"
-                    />
-                  </svg>
-                </div>
-                <div class="space-y-1">
-                  <h2 class="m-0 text-4xl font-semibold text-[var(--ui-fg)]">Identity Required</h2>
-                  <p class="m-0 text-base text-[var(--ui-fg-muted)]">
-                    Set up your secure credentials and multi-factor authentication.
-                  </p>
-                </div>
+            <header class="identity-heading">
+              <h2>Protect your local copy</h2>
+              <p>Your password encrypts it in this browser.</p>
+            </header>
+            <fieldset :disabled="submitting">
+              <div class="identity-passwords">
+                <label for="identity-create-password"
+                  >Password<input
+                    id="identity-create-password"
+                    v-model="password"
+                    name="new-password"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="At least 8 characters"
+                    class="identity-input"
+                    data-test="identity-dialog-password"
+                    required /></label
+                ><label for="identity-create-password-confirm"
+                  >Confirm password<input
+                    id="identity-create-password-confirm"
+                    v-model="confirmPassword"
+                    name="new-password-confirm"
+                    type="password"
+                    autocomplete="new-password"
+                    class="identity-input"
+                    data-test="identity-dialog-password-confirm"
+                    required
+                /></label>
               </div>
-            </div>
-
-            <div class="mt-5 grid gap-3 border-t border-[var(--ui-border)] pt-5 sm:grid-cols-2">
-              <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                <span>Choose Password</span>
-                <input
-                  v-model="password"
-                  id="identity-create-password"
-                  name="new-password"
-                  type="password"
-                  autocomplete="new-password"
-                  placeholder="At least 8 characters"
-                  data-test="identity-dialog-password"
-                  class="identity-input"
-                />
-              </label>
-
-              <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                <span>Confirm Password</span>
-                <input
-                  v-model="confirmPassword"
-                  id="identity-create-password-confirm"
-                  name="new-password-confirm"
-                  type="password"
-                  autocomplete="new-password"
-                  placeholder="Re-enter password"
-                  data-test="identity-dialog-password-confirm"
-                  class="identity-input"
-                />
-              </label>
-            </div>
-
-            <div class="mt-5 space-y-4 border-t border-[var(--ui-border)] pt-5">
-              <div class="flex items-start justify-between gap-3">
-                <label class="identity-checkbox"
-                  ><input
-                    type="checkbox"
-                    v-model="mfaEnabled"
-                    data-test="identity-dialog-mfa-enabled"
-                  /><span> Require authenticator app verification </span></label
-                >
-                <span class="identity-badge"> Recommended </span>
-              </div>
-
-              <template v-if="mfaEnabled">
-                <div class="identity-panel">
-                  <div class="flex flex-col gap-4">
+              <section class="identity-auth">
+                <div class="identity-auth-heading">
+                  <label class="identity-checkbox"
+                    ><input
+                      v-model="mfaEnabled"
+                      type="checkbox"
+                      data-test="identity-dialog-mfa-enabled"
+                    /><span>Use an authenticator</span></label
+                  ><span class="small muted"
+                    >Recommended
+                    <HelpTip label="About authenticator verification"
+                      >Require a current 6-digit code when unlocking the encrypted browser
+                      copy.</HelpTip
+                    ></span
+                  >
+                </div>
+                <template v-if="mfaEnabled"
+                  ><div class="identity-qr-row">
                     <img
                       v-if="createTotpQrDataUri"
                       :src="createTotpQrDataUri"
                       alt="Authenticator QR code"
-                      class="w-full max-w-64 h-auto mx-auto p-4"
+                      class="identity-qr"
                       data-test="identity-dialog-totp-qr"
                     />
-
-                    <p class="m-0 text-sm text-[var(--ui-fg-muted)]">
-                      Scan this QR code with your authenticator app.
-                    </p>
-                    <div class="space-y-2">
-                      <p
-                        class="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--ui-fg-muted)]"
-                      >
-                        Manual secret key
-                      </p>
-                      <div class="flex items-center gap-2">
-                        <code
-                          class="block flex-1 rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 py-2 text-xs font-semibold text-[var(--ui-fg)]"
-                          data-test="identity-dialog-totp-secret"
-                          >{{ createTotpSecretDisplay }}</code
-                        >
-                        <button type="button" @click="copyCreateTotpSecret" class="button">
-                          Copy
+                    <div>
+                      <p>Scan with your authenticator app.</p>
+                      <details class="identity-secret">
+                        <summary>Enter a secret instead</summary>
+                        <code data-test="identity-dialog-totp-secret">{{
+                          createTotpSecretDisplay
+                        }}</code
+                        ><button class="text-button" type="button" @click="copyCreateTotpSecret">
+                          Copy secret
                         </button>
-                      </div>
+                      </details>
                     </div>
                   </div>
-                </div>
-
-                <div class="space-y-2">
-                  <label class="block space-y-2 text-sm text-[var(--ui-fg-muted)]">
-                    <span>Verify authenticator code</span>
-                    <div class="flex items-center gap-2">
-                      <input
-                        v-model="totpCode"
-                        type="text"
-                        name="otp"
-                        inputmode="numeric"
-                        maxlength="6"
-                        autocomplete="one-time-code"
-                        placeholder="000 000"
-                        data-test="identity-dialog-totp-code"
-                        class="identity-input"
-                      />
-                      <div
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-[var(--ui-radius-md)] border border-[var(--ui-primary-muted)] bg-[var(--ui-primary-muted)] text-[var(--ui-primary)]"
-                        aria-hidden="true"
-                      >
-                        <svg viewBox="0 0 24 24" class="size-5 fill-current">
-                          <path d="m9.2 16.1-3.3-3.3L4.5 14.2 9.2 19l10.3-10.3-1.4-1.4-8.9 8.8Z" />
-                        </svg>
-                      </div>
-                    </div>
-                  </label>
-                  <p class="m-0 text-xs text-[var(--ui-fg-muted)]">
-                    Enter the 6-digit code from your app to verify setup.
-                  </p>
-                </div>
-              </template>
-            </div>
-
-            <div
-              class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ui-border)] pt-4"
-            >
-              <button @click="step = 1" class="button" type="button">Back</button>
-              <div class="flex gap-2">
-                <button
-                  v-if="hasStoredIdentity"
-                  @click="startUnlockMode"
-                  class="button"
-                  type="button"
-                >
-                  Back To Unlock
-                </button>
-                <button
+                  <label for="identity-create-code"
+                    >Authenticator code<input
+                      id="identity-create-code"
+                      v-model="totpCode"
+                      type="text"
+                      name="otp"
+                      inputmode="numeric"
+                      maxlength="6"
+                      autocomplete="one-time-code"
+                      placeholder="6-digit code"
+                      class="identity-input"
+                      data-test="identity-dialog-totp-code"
+                      required /></label
+                ></template>
+              </section>
+              <div class="identity-actions split">
+                <button class="button subtle" type="button" @click="step = 1">Back</button
+                ><button
+                  class="button primary"
                   type="submit"
                   :aria-busy="submitting"
-                  :disabled="!canCreate || submitting"
+                  :disabled="!canCreate"
                   data-test="identity-dialog-create-submit"
-                  class="button"
                 >
-                  Create identity
+                  {{ submitting ? "Creating…" : "Create identity" }}
                 </button>
               </div>
-            </div>
+            </fieldset>
           </form>
         </template>
       </template>
-
-      <p
-        v-if="error"
-        class="m-0 text-sm text-[var(--ui-critical)]"
-        data-test="identity-dialog-error"
-      >
+      <p v-if="error" class="identity-error" role="alert" data-test="identity-dialog-error">
         {{ error }}
       </p>
     </div>

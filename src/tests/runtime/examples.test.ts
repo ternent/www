@@ -132,3 +132,30 @@ test("tampering, noncanonical input, unsupported models and oversized imports pr
   expect(app.export()).toEqual(before);
   expect(app.state).toBe(state);
 });
+
+test("a successful commit can be recovered after refreshing the local history view fails", async () => {
+  const app = await NotesSession.create();
+  const previous = app.history.head;
+  const exportCommitted = app.handle.export.bind(app.handle);
+  let failRefresh = true;
+  app.handle.export = () => {
+    if (failRefresh) {
+      failRefresh = false;
+      throw new Error("Refresh interrupted.");
+    }
+    return exportCommitted();
+  };
+  await expect(
+    app.put({
+      id: "recover-save",
+      audience: "document",
+      title: "Keep this commit",
+      body: "Committed before refresh failed.",
+    }),
+  ).rejects.toThrow("Refresh interrupted");
+  expect(app.history.head).toBe(previous);
+  expect(app.state.notes.some((note) => note.id === "recover-save")).toBe(true);
+  await app.refreshHistory();
+  expect(app.history.head).not.toBe(previous);
+  expect((await openLedger(app.export())).head).toBe(app.handle.head);
+});

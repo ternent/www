@@ -3,6 +3,7 @@ import { computed, onMounted, onBeforeUnmount, nextTick, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Logo from "@/components/BrandLogo.vue";
 import HeaderTools from "@/components/HeaderTools.vue";
+import { toolLinks } from "@/app/config/tools";
 import {
   sectionPaths,
   isStorySection,
@@ -47,12 +48,8 @@ const footerGroups = [
     ],
   },
   {
-    title: "Examples",
-    links: [
-      { label: "Encrypted notes", to: "/examples" },
-      { label: "Document inspector", to: "/inspect" },
-      { label: "Local identity", to: "/demo/identity" },
-    ],
+    title: "Tools",
+    links: toolLinks.map((tool) => ({ label: tool.label, to: tool.path })),
   },
 ] as const;
 const architectureSections = new Set([
@@ -193,7 +190,7 @@ onBeforeUnmount(() => {
     </div>
   </header>
   <RouterView v-slot="{ Component }">
-    <KeepAlive include="RouteExamples,RouteInspect,RouteSealExample">
+    <KeepAlive include="RouteExamples,RouteInspect,RouteSealExample,RouteDemoIdentity">
       <component :is="Component" />
     </KeepAlive>
   </RouterView>

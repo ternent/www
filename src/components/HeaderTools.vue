@@ -2,16 +2,14 @@
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { onClickOutside } from "@vueuse/core";
+import { toolLinks } from "@/app/config/tools";
 
 const emit = defineEmits<{ navigate: [] }>();
 const route = useRoute();
 const disclosure = ref<HTMLDetailsElement | null>(null);
-const tools = [
-  { label: "Examples", path: "/examples" },
-  { label: "Document inspector", path: "/inspect" },
-];
-const active = (path: string) => route.path === path || route.path.startsWith(`${path}/`);
-const toolsActive = computed(() => tools.some((tool) => active(tool.path)));
+const active = (tool: (typeof toolLinks)[number]) =>
+  route.path === tool.path || (!tool.exact && route.path.startsWith(`${tool.path}/`));
+const toolsActive = computed(() => toolLinks.some(active));
 function close(restoreFocus = false) {
   if (!disclosure.value) return;
   disclosure.value.open = false;
@@ -45,13 +43,38 @@ onClickOutside(disclosure, () => close());
       </svg>
     </summary>
     <ul class="tool-links">
-      <li v-for="tool in tools" :key="tool.path">
+      <li v-for="tool in toolLinks" :key="tool.path">
         <RouterLink
           :to="tool.path"
-          :aria-current="active(tool.path) ? 'page' : undefined"
+          :aria-current="active(tool) ? 'page' : undefined"
           @click="navigate"
         >
-          {{ tool.label }}
+          <svg
+            class="tool-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path v-if="tool.id === 'notes'" d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4" />
+            <g v-else-if="tool.id === 'inspector'">
+              <path d="M12 4H5v16h14v-6" />
+              <circle cx="16" cy="8" r="4" />
+              <path d="m19 11 3 3" />
+            </g>
+            <path
+              v-else-if="tool.id === 'seal'"
+              d="m12 3-8 3v6c0 5 8 9 8 9s8-4 8-9V6l-8-3ZM8 12l3 3 5-6"
+            />
+            <g v-else>
+              <circle cx="8" cy="9" r="4" />
+              <path d="m11 12 9 9m-4-4 3-3m-6 0 3-3" />
+            </g>
+          </svg>
+          <span class="tool-copy"
+            ><strong>{{ tool.label }}</strong><small>{{ tool.description }}</small></span
+          >
         </RouterLink>
       </li>
     </ul>
@@ -92,7 +115,8 @@ summary svg {
   top: calc(100% + 8px);
   right: -12px;
   z-index: 1;
-  min-width: 220px;
+  width: 310px;
+  max-width: calc(100vw - 48px);
   margin: 0;
   padding: 8px;
   list-style: none;
@@ -104,9 +128,31 @@ summary svg {
 .tool-links a {
   display: flex;
   width: 100%;
-  padding: 10px 12px;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 13px 12px;
   border-radius: 4px;
-  white-space: nowrap;
+  white-space: normal;
+}
+.tool-icon {
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.tool-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.tool-copy strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+.tool-copy small {
+  color: var(--ui-fg-muted);
+  font-size: 14px;
+  line-height: 1.5;
 }
 .tool-links a:hover,
 .tool-links a[aria-current] {
@@ -130,7 +176,8 @@ summary:focus-visible,
   }
   .tool-links {
     position: static;
-    min-width: 0;
+    width: 100%;
+    max-width: none;
     padding: 0 8px 8px;
     border: 0;
     box-shadow: none;

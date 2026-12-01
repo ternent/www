@@ -65,6 +65,14 @@ Story routes share one page and navigate to its sections. Scrolling replaces the
 without accumulating history entries. Legacy hashes resolve to clean paths. Unknown
 routes return to `/`. Tool navigation retains the current example session and unfinished work.
 
+The Tools menu and footer link directly to Notes, Inspector, Seal content verification
+and Identity. Each tool has a closed-by-default **Build with this** guide above its demo.
+It includes exact package pins from the manifest, a tested minimal TypeScript example,
+matching versioned API references and a static agent brief. Clipboard failure reveals
+selectable code or brief text. Guides render example source as text and do not execute it.
+Opening or closing a guide keeps the demo mounted; copying never reads the current
+file, reader context, draft, recovery phrase or credentials.
+
 Earlier `/playground` URLs redirect to `/examples`. Former playground/examples inspector paths and hashes redirect to the standalone `/inspect` views.
 
 ## Examples ownership and review
@@ -187,6 +195,13 @@ writes use `age`. No identity material is sent to a server.
 
 ## Manual browser review
 
+Tools use the site's font, header, footer and palette tokens for a consistent public
+interface. Notes keeps the list visible and offers an editable blank note in an empty
+collection. Inspector places raw records behind disclosures and starts document structure
+open for ordinary JSON, so unsupported files remain immediately browsable. Identity shows
+the actual generated phrase length (12 words by default) and accepts valid 12- or 24-word
+recovery phrases. Authenticator QR codes retain a white backing for scannability in both themes.
+
 Run `pnpm dev` or preview the production build. Check these flows in light and dark
 mode at desktop and narrow widths. Browser, visual and accessibility review remains
 manual; the automated checks do not establish these results.
@@ -194,11 +209,13 @@ manual; the automated checks do not establish these results.
 1. Open the homepage and use each package action and the Tools menu. Confirm section
    navigation, prepared Inspector focus, standard header/footer and keyboard focus.
 2. Open Examples while its document is generating, then try every reader and collection.
-   Check readable notes, protected empty states, read-only editor controls and the plaintext
-   document icon. Grant Bob Alice's notebook key: historical notes become readable while
+   Check the visible note list, reader selector, collection tabs, protected empty states and
+   read-only editor controls. Grant Bob Alice's notebook key: historical notes become readable while
    editing stays disabled. Stage a change with auto-commit off; reader/collection changes
    and grants stay disabled. Inspect and export committed history, return to the draft,
    then try Commit and Discard. Keep unfinished editor text while navigating between tools.
+   If saving fails, keep the editor content, review current committed history in Inspector,
+   then return before retrying. The history refresh must finish before writing resumes.
 3. Open an exported document in Inspector and visit every view, filter entries, follow
    commit links and recheck. Open a tampered copy: untrusted records remain browsable,
    verified IDs/head are unavailable and application replay is not run. Try malformed
@@ -212,21 +229,36 @@ manual; the automated checks do not establish these results.
 5. Open Seal and wait for initial verification. Edit the text: the prior result clears.
    Verify the changed content: its hash fails while the original proof signature passes.
    Restore and verify again, then navigate away and back to confirm session preservation.
+6. Open help with hover, keyboard focus and a tap. Check Escape and moving focus away,
+   readable placement near screen edges, and that help never hides a required result or warning.
+   Open the document structure, raw entry, commit and Seal proof disclosures. Document
+   structure starts open for ordinary JSON and collapsed for signed files. Confirm that long source previews
+   scroll within the normal scrolling page. Leave Identity partway through password setup,
+   visit another tool and return: the setup and phrase must remain intact.
+7. Open Tools with mouse, keyboard and touch. Check all four descriptions, one current
+   tool highlight, Escape focus return and the narrow-screen menu. On each tool, open
+   Build with this, expand its code and brief, copy each action, follow its API links and
+   close with Escape or Back to the demo. Try clipboard permission denied/unavailable:
+   code and brief should become selectable with useful feedback. Keep a Notes draft,
+   an Inspector file, edited Seal content and unfinished Identity setup while opening
+   and closing each guide. Confirm each survives, with no current data in the brief.
 
 ## Editing the website
 
-| Area                                | Files                                                        |
-| ----------------------------------- | ------------------------------------------------------------ |
-| Landing copy and sections           | `src/routes/home/RouteHome.vue`                              |
-| Architecture diagram                | `src/routes/home/ArchitectureMap.vue`                        |
-| Header, footer and section tracking | `src/App.vue`                                                |
-| Route paths and subdomain mappings  | `src/routes/home/navigation.ts`                              |
-| Examples                            | `src/modules/examples`, `src/routes/home/RouteExamples.vue`  |
-| Local identity                      | `src/modules/demo-identity`, `src/routes/demo/identity`      |
-| Site palettes and styles            | `src/themes.css`, `src/style.css`, `src/story.css`           |
-| App metadata and package pins       | `src/app/config/app.config.ts`, `src/app/config/packages.ts` |
-| Titles and canonical URLs           | `src/app/config/page-seo.ts`                                 |
-| Static build and PWA                | `vite.config.ts`, `scripts/verify-dist.mjs`                  |
+| Area                                | Files                                                            |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| Landing copy and sections           | `src/routes/home/RouteHome.vue`                                  |
+| Architecture diagram                | `src/routes/home/ArchitectureMap.vue`                            |
+| Header, footer and section tracking | `src/App.vue`                                                    |
+| Tool navigation                     | `src/components/HeaderTools.vue`, `src/app/config/tools.ts`      |
+| Build guides and runnable examples  | `src/components/BuildGuidePanel.vue`, `src/modules/build-guides` |
+| Route paths and subdomain mappings  | `src/routes/home/navigation.ts`                                  |
+| Examples                            | `src/modules/examples`, `src/routes/home/RouteExamples.vue`      |
+| Local identity                      | `src/modules/demo-identity`, `src/routes/demo/identity`          |
+| Site palettes and styles            | `src/themes.css`, `src/style.css`, `src/story.css`               |
+| App metadata and package pins       | `src/app/config/app.config.ts`, `src/app/config/packages.ts`     |
+| Titles and canonical URLs           | `src/app/config/page-seo.ts`                                     |
+| Static build and PWA                | `vite.config.ts`, `scripts/verify-dist.mjs`                      |
 
 ## Hosting
 

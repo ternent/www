@@ -77,6 +77,29 @@ describe("site keyboard navigation", () => {
     expect(document.activeElement).toBe(summary.element);
   });
 
+  it("exposes all tools in both navigation surfaces and highlights only the current tool", async () => {
+    const { wrapper, router } = await setup();
+    expect(wrapper.findAll(".header-tools strong").map((item) => item.text())).toEqual([
+      "Notes",
+      "Inspect a document",
+      "Verify content",
+      "Identity",
+    ]);
+    for (const [path, destination] of [
+      ["/examples", "/examples"],
+      ["/examples/seal", "/examples/seal"],
+      ["/inspect/verification", "/inspect"],
+      ["/demo/identity/recover", "/demo/identity"],
+    ]) {
+      expect(wrapper.find(`.site-footer a[href="${destination}"]`).exists()).toBe(true);
+      await router.push(path!);
+      await flushPromises();
+      const current = wrapper.findAll('.header-tools a[aria-current="page"]');
+      expect(current).toHaveLength(1);
+      expect(current[0]!.attributes("href")).toBe(destination);
+    }
+  });
+
   it("closes both mobile and tool navigation after choosing a destination", async () => {
     const { wrapper, router } = await setup();
     await wrapper.get(".mobile-menu").trigger("click");

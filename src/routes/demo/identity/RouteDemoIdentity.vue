@@ -1,55 +1,59 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import ToolPage from "@/components/ToolPage.vue";
+import { buildGuides } from "@/modules/build-guides/guides";
+import { ref } from "vue";
 import DemoIdentityDialog from "@/modules/demo-identity/components/DemoIdentityDialog.vue";
 import { useDemoIdentityApi } from "@/modules/demo-identity";
-
-const props = defineProps<{
-  mode: "create" | "recover" | "login";
-}>();
-
+import "@/modules/demo-identity/identity.css";
+const props = defineProps<{ mode: "create" | "recover" | "login" }>();
 const demoIdentity = useDemoIdentityApi();
-const activeIdentityLabel = computed(() => demoIdentity.activeIdentity.value?.label ?? "Identity");
-
-async function lockIdentity(): Promise<void> {
-  await demoIdentity.identity.lock();
-}
+const flowBusy = ref(false);
 </script>
-
 <template>
-  <main
-    id="main-content"
-    tabindex="-1"
-    class="min-h-[calc(100vh-8rem)] bg-[var(--ui-bg)] px-4 py-10 text-[var(--ui-fg)]"
+  <ToolPage
+    class="identity-page"
+    title="Identity"
+    description="Your keys. Your identity."
+    :guide="buildGuides.identity"
   >
-    <section class="mx-auto flex w-full max-w-5xl flex-col gap-6" data-theme="aurora-light">
-      <div class="space-y-2">
-        <p class="m-0 text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ui-primary)]">
-          Identity demo
-        </p>
-        <h1 class="m-0 text-4xl font-semibold text-[var(--ui-fg)]">Local identity flow</h1>
-        <p class="m-0 max-w-2xl text-base text-[var(--ui-fg-muted)]">
-          Create, recover or unlock a signing identity locally. Private identity material is
-          encrypted in this browser.
-        </p>
-      </div>
-
-      <nav class="flex flex-wrap gap-2" aria-label="Identity demo routes">
-        <RouterLink to="/demo/identity/create" class="button"> Create </RouterLink>
-        <RouterLink to="/demo/identity/recover" class="button"> Recover </RouterLink>
-        <RouterLink to="/demo/identity/login" class="button"> Login </RouterLink>
+    <div class="document-workbench identity-workbench">
+      <nav
+        v-if="!demoIdentity.activeIdentity.value"
+        class="identity-nav"
+        aria-label="Identity demo routes"
+        :inert="flowBusy"
+        :aria-disabled="flowBusy"
+      >
+        <RouterLink to="/demo/identity/create">Create</RouterLink
+        ><RouterLink to="/demo/identity/recover">Recover</RouterLink
+        ><RouterLink to="/demo/identity/login">Unlock</RouterLink>
       </nav>
-
-      <div v-if="demoIdentity.activeIdentity.value" class="identity-panel">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p class="m-0 text-sm text-[var(--ui-fg-muted)]">Active identity</p>
-            <p class="m-0 text-lg font-semibold text-[var(--ui-fg)]">{{ activeIdentityLabel }}</p>
-          </div>
-          <button @click="lockIdentity" class="button" type="button">Lock identity</button>
+      <section
+        v-if="demoIdentity.activeIdentity.value"
+        class="identity-complete"
+        aria-label="Active identity"
+      >
+        <h2>Identity unlocked</h2>
+        <p>Your identity is ready on this device.</p>
+        <div class="identity-panel identity-handle">
+          <strong>{{ demoIdentity.activeIdentity.value.label }}</strong
+          ><span class="small muted">Unlocked</span>
         </div>
-      </div>
-
-      <DemoIdentityDialog :route-mode="props.mode" />
-    </section>
-  </main>
+        <button class="button subtle" type="button" @click="demoIdentity.identity.lock()">
+          Lock identity
+        </button>
+      </section>
+      <DemoIdentityDialog :route-mode="props.mode" @busy="flowBusy = $event" />
+      <footer class="status-strip">
+        <span>Local identity</span><span>Encrypted in this browser</span>
+      </footer>
+    </div>
+    <details class="identity-about">
+      <summary>About your identity</summary>
+      <p>
+        The phrase recovers your signing identity. Your password encrypts the saved browser copy.
+        Authenticator verification is optional. Private identity material stays on this device.
+      </p>
+    </details>
+  </ToolPage>
 </template>

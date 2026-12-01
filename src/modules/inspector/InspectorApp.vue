@@ -5,7 +5,8 @@ import { useRoute, useRouter } from "vue-router";
 import { inspectDocument, MAX_FILE_BYTES, type OpenedDocument } from "./document";
 import InspectorPanel from "./InspectorPanel.vue";
 import JsonBrowser from "./JsonBrowser.vue";
-import { short } from "./types";
+import { short, entryLabel } from "./types";
+import HelpTip from "@/components/HelpTip.vue";
 import {
   applyInspectionContext,
   takeInspection,
@@ -371,16 +372,6 @@ async function recheck() {
             <span class="document-glyph" aria-hidden="true">{ }</span>
             <div>
               <h2 ref="documentTitle" tabindex="-1" :title="opened.name">{{ opened.name }}</h2>
-              <span class="small muted"
-                >{{ size }} ·
-                {{
-                  opened.kind === "concord"
-                    ? "Concord document"
-                    : opened.kind === "ledger"
-                      ? "Ledger document"
-                      : "JSON document"
-                }}</span
-              >
             </div>
           </div>
           <div class="document-actions">
@@ -428,7 +419,7 @@ async function recheck() {
         <section v-if="view === 'overview'" class="inspection-overview">
           <div
             class="inspection-summary"
-            :class="{ failed: !opened.parsed.ok || (report && report.integrity !== 'valid') }"
+            :class="{ failed: !opened.parsed.ok || report?.integrity === 'invalid' }"
           >
             <span class="summary-mark" aria-hidden="true">{{
               report?.integrity === "valid"
@@ -442,7 +433,9 @@ async function recheck() {
               <p>
                 {{
                   report
-                    ? "Signatures, hashes and history structure. Application semantics are evaluated separately."
+                    ? inspection?.concord
+                      ? "Matching reader result supplied."
+                      : "Application replay has not run."
                     : opened.parsed.ok
                       ? "Browse this JSON below. No supported signed container was detected."
                       : opened.parsed.error
@@ -453,36 +446,60 @@ async function recheck() {
               >View checks ↗</RouterLink
             >
           </div>
-          <section v-if="report" class="document-details" aria-label="Document information">
+          <section class="document-details" aria-label="Document information">
             <h2>File details</h2>
             <dl class="file-facts">
               <div>
-                <dt>Document ID</dt>
-                <dd class="mono">{{ report.documentId ?? "Unavailable" }}</dd>
+                <dt>Format</dt>
+                <dd>
+                  {{
+                    opened.kind === "concord"
+                      ? "Concord document"
+                      : opened.kind === "ledger"
+                        ? "Ledger document"
+                        : "JSON document"
+                  }}
+                </dd>
               </div>
               <div>
-                <dt>Head</dt>
-                <dd class="mono">{{ report.head ?? "Unavailable" }}</dd>
+                <dt>Size</dt>
+                <dd>{{ size }}</dd>
               </div>
-              <div>
-                <dt>Commits checked</dt>
-                <dd>{{ report.checkedCommits ?? "Not reported" }}</dd>
-              </div>
-              <div>
-                <dt>Entries checked</dt>
-                <dd>{{ report.checkedEntries ?? "Not reported" }}</dd>
-              </div>
+              <template v-if="report">
+                <div>
+                  <dt>Document ID</dt>
+                  <dd class="mono">{{ report.documentId ?? "Unavailable" }}</dd>
+                </div>
+                <div>
+                  <dt>Head</dt>
+                  <dd class="mono">{{ report.head ?? "Unavailable" }}</dd>
+                </div>
+                <div>
+                  <dt>Commits checked</dt>
+                  <dd>{{ report.checkedCommits ?? "Not reported" }}</dd>
+                </div>
+                <div>
+                  <dt>Entries checked</dt>
+                  <dd>{{ report.checkedEntries ?? "Not reported" }}</dd>
+                </div>
+              </template>
             </dl>
             <div v-if="inspection?.declaration" class="file-models">
               <h3>Declared application model</h3>
               <code>{{ inspection.declaration.model ?? "Unknown" }}</code>
               <p>
-                As recorded in the file. Application replay
-                {{ inspection.concord ? "is supplied by the example session" : "has not run" }}.
+                As recorded in the file.
+                <HelpTip label="About declared models"
+                  >Opening a file does not run its application model. Reader state is accepted only
+                  for a matching verified document, head and model.</HelpTip
+                >
               </p>
             </div>
           </section>
-          <JsonBrowser v-if="opened.parsed.ok" :value="opened.parsed.value" />
+          <details v-if="opened.parsed.ok" class="structure-disclosure" :open="!report">
+            <summary>Document structure</summary>
+            <JsonBrowser :value="opened.parsed.value" />
+          </details>
           <div v-else class="invalid-json">
             <p>The original source is still available for inspection.</p>
             <RouterLink class="button subtle" :to="viewLocation('/inspect/json')"
@@ -538,7 +555,7 @@ async function recheck() {
                 @click="selectListedEntry(entry.id)"
               >
                 <span class="entry-copy"
-                  ><strong>{{ entry.kind }}</strong
+                  ><strong>{{ entryLabel(entry) }}</strong
                   ><span class="mono">{{ short(entry.id, 20) }}</span
                   ><span>{{ short(entry.author, 18) }}</span></span
                 >
@@ -552,7 +569,11 @@ async function recheck() {
               Show more entries
             </button>
             <p v-if="!entries.length" class="empty-state">
-              No structured entries available. The full input is available in Overview and Source.
+              {{
+                inspection.snapshot.entries.length
+                  ? "No matching entries."
+                  : "No structured entries available. Open Source to inspect the input."
+              }}
             </p>
           </section>
           <InspectorPanel
@@ -617,7 +638,10 @@ async function recheck() {
           <div class="status-strip">
             <span
               class="status-label"
-              :class="{ warning: report && report.integrity !== 'valid', muted: !report }"
+              :class="{
+                warning: report?.integrity === 'invalid',
+                muted: !report || report.integrity === 'unsupported',
+              }"
               >{{ status }}</span
             ><span>{{ size }}</span><span>No file upload</span>
           </div>
