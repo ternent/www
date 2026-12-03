@@ -1,0 +1,295 @@
+.story .todos-workbench {
+  border: 1px solid var(--line);
+  border-radius: var(--tool-panel-radius);
+  box-shadow: var(--tool-panel-shadow);
+  .todos-connection {
+    padding: 24px 28px;
+    border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
+  }
+  .todos-connection.connected {
+    padding-block: 12px;
+  }
+  .connection-account {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+  .connection-status {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .todos-setup,
+  .todos-list {
+    padding: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .todos-setup .identity-flow {
+    max-width: 620px;
+    margin-inline: auto;
+  }
+  .todos-content {
+    display: grid;
+    min-width: 0;
+    border-top: 1px solid var(--line);
+  }
+  .todos-content.with-files {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .todos-files {
+    padding: 20px 16px;
+    border-right: 1px solid var(--line);
+    min-width: 0;
+    background: color-mix(in srgb, var(--ui-surface) 25%, var(--paper));
+  }
+  .todos-files .todos-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .todos-files .todos-form label {
+    min-width: 0;
+  }
+  .todos-files .new-list-form {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .todos-files input:not([type="checkbox"]) {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+  .todos-files .todos-open .todos-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .todos-files .pod-picker {
+    display: block;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .todos-content .todos-list {
+    border-top: 0;
+  }
+  .todos-start {
+    align-self: center;
+  }
+  .todos-form,
+  .todos-actions,
+  .todos-sync,
+  .todo-edit {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .todos-form {
+    align-items: end;
+    flex-wrap: wrap;
+  }
+  .todos-form label {
+    flex: 1 1 320px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  input:not([type="checkbox"]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--tool-control-radius);
+    background: var(--paper);
+    padding: 12px 14px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--tool-control-radius);
+    background: var(--paper);
+    padding: 12px 14px;
+    font: inherit;
+    line-height: 1.5;
+  }
+  .todos-storage {
+    margin-top: 12px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .todos-open {
+    margin-top: 20px;
+    font-size: 15px;
+  }
+  .todos-open summary {
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .todos-open .todos-form {
+    margin-top: 16px;
+  }
+  label input {
+    display: block;
+    margin-top: 8px;
+  }
+  .todos-identity-nav {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .todos-identity-nav [aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .todos-add {
+    margin-top: 0;
+    align-items: center;
+  }
+  .todos-add > input {
+    flex: 1;
+    width: auto;
+  }
+  .todo-items {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+  }
+  .todo-items li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .todo-items li:last-child {
+    border-bottom: 0;
+  }
+  input[type="checkbox"] {
+    width: 21px;
+    height: 21px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+  }
+  .todo-check {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  .todo-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 19px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .todo-location {
+    max-width: min(64ch, 70vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .done .todo-title {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  .todo-edit {
+    flex: 1;
+    min-width: 0;
+  }
+  .todo-edit input {
+    flex: 1;
+  }
+  .todos-empty {
+    padding: 48px 28px;
+    text-align: center;
+  }
+  .todos-empty > span {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--muted);
+    font-size: 23px;
+  }
+  .todos-empty p {
+    margin-top: 10px;
+  }
+  .todos-notice {
+    padding: 16px 28px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .todos-notice.failed {
+    color: var(--ui-danger);
+  }
+  .todos-notice .todos-actions {
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .todos-lock {
+    margin-top: 18px;
+    color: var(--muted);
+  }
+  .todos-sync {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 18px 28px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .todos-actions {
+    flex-wrap: wrap;
+  }
+  @media (max-width: 650px) {
+    .todos-connection,
+    .todos-setup,
+    .todos-location,
+    .todos-list,
+    .todos-sync,
+    .todos-notice {
+      padding-inline: 18px;
+    }
+    .todos-form > .button {
+      flex: 1;
+    }
+    .todos-add > input {
+      flex-basis: 100%;
+    }
+    .todo-items li {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .todo-title {
+      flex-basis: calc(100% - 58px);
+    }
+    .todo-edit {
+      flex-wrap: wrap;
+    }
+    .todo-edit input {
+      flex-basis: 100%;
+    }
+    .todos-sync > .todos-actions {
+      width: 100%;
+    }
+  }
+  @media (max-width: 850px) {
+    .todos-content.with-files {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .todos-files {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+}

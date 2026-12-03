@@ -19,6 +19,9 @@
     "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
+    "@inrupt/solid-client": "4.0.0",
+    "@inrupt/solid-client-authn-browser": "5.0.3",
+    "@ternent/adapter": "link:../adapter",
     "@ternent/armour": "0.4.0",
     "@ternent/concord": "0.4.0",
     "@ternent/identity": "0.7.0",

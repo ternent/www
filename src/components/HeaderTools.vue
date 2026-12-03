@@ -66,6 +66,10 @@ onClickOutside(disclosure, () => close());
             aria-hidden="true"
           >
             <path v-if="tool.id === 'notes'" d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h4" />
+            <path
+              v-else-if="tool.id === 'solid'"
+              d="m4 7 2 2 4-4M13 7h7M4 13l2 2 4-4M13 13h7M4 19h16"
+            />
             <g v-else-if="tool.id === 'inspector'">
               <path d="M12 4H5v16h14v-6" />
               <circle cx="16" cy="8" r="4" />

@@ -8,6 +8,14 @@ export const toolLinks = [
     exact: true,
   },
   {
+    id: "solid",
+    library: "concord",
+    label: "Solid to-dos",
+    description: "A real list in your own Pod",
+    path: "/examples/solid",
+    exact: true,
+  },
+  {
     id: "inspector",
     library: "ledger",
     label: "Inspect a document",
