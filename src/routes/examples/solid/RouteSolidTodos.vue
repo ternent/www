@@ -14,13 +14,16 @@ import { restoreIdentity, type Identity } from "@ternent/identity";
 import { createSolidAdapter } from "@ternent/adapter/solid";
 import ToolPage from "@/components/ToolPage.vue";
 import HelpTip from "@/components/HelpTip.vue";
-import SolidDirectory from "@/modules/solid-todos/SolidDirectory.vue";
+import SolidDirectory from "@/modules/solid-workspace/SolidDirectory.vue";
+import SolidWorkspacePicker from "@/modules/solid-workspace/SolidWorkspacePicker.vue";
+import { markerFilename, type SolidWorkspace } from "@/modules/solid-workspace/workspace";
 import DemoIdentityDialog from "@/modules/demo-identity/components/DemoIdentityDialog.vue";
 import { useDemoIdentityApi } from "@/modules/demo-identity";
 import { TodoDocument } from "@/modules/solid-todos/document";
 import type { Todo } from "@/modules/solid-todos/model";
 import { useSolidConnection } from "@/modules/solid-todos/connection";
-import { folderUrl, listName, listUrl, withinPod } from "@/modules/solid-todos/location";
+import { listName, listUrl } from "@/modules/solid-todos/location";
+import { folderUrl, withinPod } from "@/modules/solid-workspace/location";
 import { sendToInspector } from "@/modules/inspector/handoff";
 import "@/modules/demo-identity/identity.css";
 import "@/modules/solid-todos/todos.css";
@@ -44,6 +47,8 @@ const url = ref("");
 const selectedPod = ref("");
 const filename = ref("todos.json");
 const folder = ref("");
+const workspace = shallowRef<SolidWorkspace | null>(null);
+const preferredWorkspace = ref("");
 const directoryVersion = ref(0);
 const newTodo = ref<HTMLInputElement | null>(null);
 const document = shallowRef<TodoDocument | null>(null);
@@ -57,7 +62,16 @@ const editing = ref<string | null>(null);
 const editTitle = ref("");
 const working = computed(() => Boolean(busy.value || identityBusy.value));
 const canBrowse = computed(
-  () => pods.value.includes(selectedPod.value) && withinPod(selectedPod.value, folder.value),
+  () =>
+    pods.value.includes(selectedPod.value) &&
+    Boolean(
+      workspace.value &&
+      withinPod(selectedPod.value, workspace.value.url) &&
+      withinPod(workspace.value.url, folder.value),
+    ),
+);
+const workspaceMetadata = computed(() =>
+  workspace.value ? [new URL(markerFilename, workspace.value.url).href] : [],
 );
 const hasDraft = computed(() => Boolean(task.value.trim() || editing.value));
 const todos = computed(() => document.value?.state.todos ?? []);
@@ -84,24 +98,26 @@ watch(pods, (locations) => {
   if (!locations.includes(selectedPod.value))
     selectedPod.value = locations.length === 1 ? locations[0]! : "";
 });
-watch(selectedPod, (root) => {
-  if (!root) {
-    folder.value = "";
-    return;
-  }
-  if (!withinPod(root, folder.value)) {
-    try {
-      folder.value = folderUrl(root);
-    } catch {
-      folder.value = "";
-    }
-  }
-});
+watch(
+  selectedPod,
+  () => {
+    workspace.value = null;
+  },
+  { flush: "sync" },
+);
+
+function selectWorkspace(selected: SolidWorkspace | null) {
+  workspace.value = selected;
+  if (!selected) return;
+  preferredWorkspace.value = selected.url;
+  if (!withinPod(selected.url, folder.value)) folder.value = selected.url;
+  remember();
+}
 
 function navigateFolder(target: string) {
-  if (!withinPod(selectedPod.value, target)) {
+  if (!workspace.value || !withinPod(workspace.value.url, target)) {
     failed.value = true;
-    notice.value = "Choose a folder inside the selected Pod.";
+    notice.value = "Choose a folder inside this workspace.";
     return;
   }
   folder.value = folderUrl(target);
@@ -118,6 +134,7 @@ function remember() {
         pod: selectedPod.value,
         filename: filename.value,
         folder: folder.value,
+        workspace: preferredWorkspace.value,
       }),
     );
   } catch {
@@ -170,9 +187,12 @@ async function openList(options: { create?: boolean; url?: string } = {}) {
   if (!confirmReplacement()) return;
   const create = options.create === true;
   const opened = await run(create ? "Creating list" : "Opening list", async () => {
+    if (create && !canBrowse.value) throw new Error("Choose a workspace first.");
     const target = create
       ? listUrl(folder.value, filename.value)
       : (options.url ?? url.value.trim());
+    if (create && workspaceMetadata.value.includes(target))
+      throw new Error("This filename is reserved for workspace details.");
     const next = await withIdentity((identity) =>
       create
         ? TodoDocument.create(target, identity)
@@ -183,8 +203,7 @@ async function openList(options: { create?: boolean; url?: string } = {}) {
     editing.value = null;
     url.value = next.url;
     const parent = new URL("./", next.url).href;
-    if (pods.value.includes(selectedPod.value) && withinPod(selectedPod.value, parent))
-      folder.value = parent;
+    if (workspace.value && withinPod(workspace.value.url, parent)) folder.value = parent;
     remember();
     notice.value = create
       ? "Your list is ready. Add a to-do, then Push to save it to your Pod."
@@ -268,6 +287,7 @@ onMounted(async () => {
     if (typeof saved?.pod === "string") selectedPod.value = saved.pod;
     if (typeof saved?.filename === "string") filename.value = saved.filename;
     if (typeof saved?.folder === "string") folder.value = saved.folder;
+    if (typeof saved?.workspace === "string") preferredWorkspace.value = saved.workspace;
   } catch {
     /* Ignore unavailable or malformed connection preferences. */
   }
@@ -401,11 +421,21 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
             </button>
           </div>
           <p v-else-if="!selectedPod" class="small muted todos-storage">
-            Choose a Pod to browse your files.
+            Choose a Pod for your workspace.
           </p>
+          <SolidWorkspacePicker
+            v-if="pods.includes(selectedPod) && session"
+            :pod="selectedPod"
+            :fetch="session.fetch"
+            :preferred-url="preferredWorkspace"
+            :disabled="working"
+            @select="selectWorkspace"
+          />
           <SolidDirectory
-            v-if="canBrowse && session"
-            :root="selectedPod"
+            v-if="canBrowse && session && workspace"
+            :root="workspace.url"
+            :root-label="workspace.name"
+            :exclude="workspaceMetadata"
             :folder="folder"
             :fetch="session.fetch"
             :disabled="working"
@@ -553,8 +583,14 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
         </section>
 
         <section v-else class="todos-empty todos-start">
-          <h2>Open a list</h2>
-          <p class="muted">Choose a file, or create a new list in this folder.</p>
+          <h2>{{ workspace ? "Open a list" : "Start with a workspace" }}</h2>
+          <p class="muted">
+            {{
+              workspace
+                ? "Choose a file, or create a new list in this folder."
+                : "Name a workspace to keep your documents together."
+            }}
+          </p>
         </section>
       </div>
 

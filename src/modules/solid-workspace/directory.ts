@@ -15,7 +15,7 @@ export function folderPath(root: string, folder: string) {
   const base = folderUrl(root);
   const target = folderUrl(folder);
   if (!withinPod(base, target)) throw new Error("Choose a folder inside the selected Pod.");
-  const path = [{ url: base, name: "My Pod" }];
+  const path = [{ url: base, name: "Workspace" }];
   let current = base;
   for (const segment of new URL(target).pathname
     .slice(new URL(base).pathname.length)

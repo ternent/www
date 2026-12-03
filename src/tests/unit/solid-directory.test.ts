@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
-import SolidDirectory from "@/modules/solid-todos/SolidDirectory.vue";
+import SolidDirectory from "@/modules/solid-workspace/SolidDirectory.vue";
 import { createSolidPod } from "../fixtures/solid-pod";
 
 const root = "https://pod.example/documents/";
@@ -43,7 +43,7 @@ test("breadcrumbs navigate back through the Pod's folder hierarchy", async () =>
   const wrapper = show(pod.fetch, `${root}Plans/Drafts/`);
   await loaded(wrapper);
   const crumbs = wrapper.findAll('[aria-label="Folder path"] button');
-  expect(crumbs.map((crumb) => crumb.text())).toEqual(["My Pod", "Plans", "Drafts"]);
+  expect(crumbs.map((crumb) => crumb.text())).toEqual(["Workspace", "Plans", "Drafts"]);
   expect(crumbs[2]!.attributes("aria-current")).toBe("location");
   await crumbs[1]!.trigger("click");
   expect(wrapper.emitted("navigate")).toEqual([[`${root}Plans/`]]);

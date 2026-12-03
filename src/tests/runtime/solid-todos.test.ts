@@ -7,7 +7,7 @@ import { getPodUrlAll } from "@inrupt/solid-client";
 import { TodoDocument } from "../../modules/solid-todos/document";
 import { todosModel } from "../../modules/solid-todos/model";
 import { createSolidPod } from "../fixtures/solid-pod";
-import { folderPath, readDirectory } from "../../modules/solid-todos/directory";
+import { folderPath, readDirectory } from "../../modules/solid-workspace/directory";
 
 const url = "https://pod.example/documents/todos.json";
 test("the Solid SDK lists container metadata without filtering files or reading their contents", async () => {
@@ -23,7 +23,7 @@ test("the Solid SDK lists container metadata without filtering files or reading 
   ]);
   expect(pod.requests).toEqual([{ method: "GET", url: root }]);
   expect(folderPath(root, `${root}Weekend%20plans/`)).toEqual([
-    { url: root, name: "My Pod" },
+    { url: root, name: "Workspace" },
     { url: `${root}Weekend%20plans/`, name: "Weekend plans" },
   ]);
   expect(() => folderPath(root, "https://pod.example/documents-other/")).toThrow("inside");

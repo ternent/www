@@ -86,21 +86,39 @@ Earlier `/playground` URLs redirect to `/examples`. Former playground/examples i
 
 `/examples/solid` uses the existing local password/authenticator identity flow and the
 Solid provider's login SDK. Documents contain plaintext signed history. Solid owns
-resource access and sharing; the app changes no access policies, profiles or folders.
+resource access and sharing; the app changes no access policies or profiles.
 The app discovers storage from the signed-in WebID's profile with Inrupt's
 `getPodUrlAll`. A single Pod is selected automatically; multiple Pods require a choice.
-The directory shows folders and all files advertised by Solid container metadata.
+On first use, name a workspace. Setup creates `/ternent/<name-slug>/` in the selected
+Pod and writes `.ternent.json` immediately. The marker contains only
+`{"format":"ternent-workspace","version":1,"name":"My workspace"}`. This is generic
+workspace metadata; it contains no document index, to-do schema or identity material.
+Containers and the marker use create-only writes. Retrying setup reuses an existing
+valid marker; invalid or unsupported markers are reported and never overwritten.
+Setup failures retain the entered name and can retry.
+
+Reconnect discovers workspace folders under `/ternent/` and reads their markers.
+The remembered workspace, or the sole workspace, is selected automatically; multiple
+workspaces require a choice. Missing workspace storage offers creation, while denied
+or invalid metadata reads show an error. Workspace setup and directory helpers live
+in `src/modules/solid-workspace`; the document adapter retains its pull/push interface.
+
+The directory stays inside the selected workspace, with breadcrumbs stopping at its
+root. It shows folders and all files advertised by Solid container metadata except
+the workspace's own `.ternent.json` marker, which is reserved for setup.
 Click a folder to browse it, use breadcrumbs to go back, and click a file to open it.
 Listing reads metadata only; document contents are fetched and verified on opening.
 Unsupported or invalid files leave the accepted list unchanged.
 Enter a new filename to create a list in the current folder; `.json` is added when
-needed. Open by URL also supports existing/shared files when no storage is discovered.
+needed. Existing files elsewhere in the Pod are left in place. Open by URL supports
+those files and shared files, including when no storage is discovered. Opening an
+outside file keeps the workspace browser scoped and displays the actual file location.
 Discovery and folder-read failures can retry without clearing the filename.
 The adapter needs a readable strong ETag and server-enforced conditional writes.
 
 The directory sits beside the list editor and stacks above it on narrow screens.
 The connection header is compact once signed in, and the active list shows its
-filename and location. Folder browsing only changes the destination for new lists;
+filename and location. Folder or workspace selection only changes the destination for new lists;
 Push saves the open document at its existing location. After a successful Push the
 directory refreshes so a newly saved file appears. Opening a listed file does not
 depend on the new-filename field being filled in.
@@ -113,7 +131,7 @@ confirmation before replacing local work. Download exports committed local histo
 unfinished form edits are excluded. Inspect hands the same bytes to the standalone
 Inspector in memory.
 
-Only connection/location preferences (provider, Pod, folder, filename and document URL) are
+Only connection/location preferences (provider, Pod, workspace URL, folder, filename and document URL) are
 remembered in session storage. The encrypted identity remains in its existing
 browser store. Document contents and
 unfinished edits remain in memory until pushed or downloaded. Refresh and provider
@@ -126,14 +144,23 @@ Manual browser review:
 1. Connect with a real Solid provider. Check restoring, redirect, failed sign-in and
    retry. Unlock with the existing password/authenticator flow, and check create and
    recovery modes on a separate test identity.
-2. Check automatic Pod discovery, browse a folder and create with a filename,
+2. With no existing workspace, check that connecting only reads metadata. Give the
+   workspace a name and create it; verify its folder and minimal `.ternent.json`
+   marker in the Pod. Blank names stay disabled; denied reads and failed writes show
+   errors and allow retry without losing the name. Check multiple workspaces and
+   remembered selection after reconnect. Existing Pod files must remain untouched.
+   Check automatic Pod discovery, browse a folder and create with a filename,
    add/edit/complete/remove to-dos, then Push. Confirm the file appears in the
    directory. Refresh, reconnect, unlock and click that file. Confirm the saved list
    returns. Check that blank
    additions, blank edits and unchanged edits stay disabled.
-   With multiple Pods, choose one explicitly. Check empty folders, breadcrumbs,
+   With multiple Pods, choose one explicitly. Check empty folders, breadcrumbs that
+   stop at the workspace root, the hidden/reserved marker,
    refresh, denied folder reads, failed discovery, retries, and Open by URL.
    Clear the new-filename field and confirm existing files can still be clicked.
+   Open an older file outside the workspace by URL; its shown location must stay
+   accurate and the directory must stay inside the workspace. Switch workspaces
+   with an unfinished edit and check the open document and draft remain intact.
 3. Open the same saved document in two tabs. Make and save different changes. The
    stale Push must fail without losing local work; Pull must report divergence.
    Download the local copy. Decline Load Pod copy and check it remains; confirm it

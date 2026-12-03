@@ -10,12 +10,17 @@ const props = defineProps<{
   disabled: boolean;
   activeUrl?: string;
   version: number;
+  rootLabel?: string;
+  exclude?: string[];
 }>();
 const emit = defineEmits<{ navigate: [url: string]; open: [url: string] }>();
 const entries = shallowRef<DirectoryEntry[]>([]);
 const loading = ref(false);
 const error = ref("");
 const path = computed(() => folderPath(props.root, props.folder));
+const visibleEntries = computed(() =>
+  entries.value.filter((entry) => !props.exclude?.includes(entry.url)),
+);
 let request = 0;
 onScopeDispose(() => request++);
 async function load() {
@@ -67,7 +72,7 @@ watch(() => [props.root, props.folder, props.fetch, props.version], load, { imme
           :disabled="disabled || loading || index === path.length - 1"
           @click="emit('navigate', part.url)"
         >
-          {{ part.name }}
+          {{ index === 0 ? rootLabel || part.name : part.name }}
         </button></template
       >
     </nav>
@@ -78,9 +83,11 @@ watch(() => [props.root, props.folder, props.fetch, props.version], load, { imme
         Retry folder
       </button>
     </div>
-    <p v-else-if="!entries.length" class="directory-message" role="status">This folder is empty.</p>
+    <p v-else-if="!visibleEntries.length" class="directory-message" role="status">
+      This folder is empty.
+    </p>
     <ul v-else class="directory-entries">
-      <li v-for="entry in entries" :key="entry.url">
+      <li v-for="entry in visibleEntries" :key="entry.url">
         <button
           type="button"
           class="directory-entry"
