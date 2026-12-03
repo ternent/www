@@ -4,7 +4,7 @@ const cryptoReady = vi.hoisted(async () => {
   vi.stubGlobal("Uint8Array", Object.getPrototypeOf(Buffer.prototype).constructor);
   vi.stubGlobal("crypto", webcrypto);
 });
-import { shallowRef } from "vue";
+import { nextTick, shallowRef, type ShallowRef } from "vue";
 import { EventEmitter } from "node:events";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
@@ -27,6 +27,7 @@ vi.mock("@inrupt/solid-client", async (original) => ({
 }));
 let identity: Identity;
 let active: ActiveIdentity;
+let activeIdentity: ShallowRef<ActiveIdentity | null>;
 let api: DemoIdentityApi;
 let pod: ReturnType<typeof createSolidPod>;
 let session: {
@@ -62,7 +63,7 @@ beforeEach(() => {
       session.info.isLoggedIn = false;
     }),
   };
-  const activeIdentity = shallowRef<ActiveIdentity | null>(active);
+  activeIdentity = shallowRef<ActiveIdentity | null>(active);
   const unavailable = vi.fn(async () => {
     throw new Error("Not used in this test");
   });
@@ -223,6 +224,32 @@ test("the existing password and authenticator flow unlocks the real signing iden
     expect(wrapper.get('[aria-label="Open todos.json"]').attributes("disabled")).toBeUndefined(),
   );
   expect(pod.requests.filter((request) => request.method === "PUT")).toHaveLength(1);
+});
+
+test("first-load controls enable when identity activation precedes unlock completion", async () => {
+  const saved = await TodoDocument.create(url, identity);
+  await saved.push(createSolidAdapter({ fetch: pod.fetch }));
+  await api.identity.lock();
+  vi.mocked(api.identity.unlockWithPassword).mockImplementation(async () => {
+    await nextTick();
+    activeIdentity.value = active;
+    await nextTick();
+    return active;
+  });
+  const { wrapper } = await open();
+  await wrapper.get("#identity-unlock-password").setValue("my-password");
+  await wrapper.get("#identity-unlock-totp").setValue("123456");
+  await wrapper.get(".identity-form").trigger("submit");
+  await vi.waitFor(() =>
+    expect(wrapper.find('[aria-label="Open todos.json"]').exists()).toBe(true),
+  );
+  await vi.waitFor(() =>
+    expect(button(wrapper, "Disconnect").attributes("disabled")).toBeUndefined(),
+  );
+  expect(wrapper.get('[aria-label="Open todos.json"]').attributes("disabled")).toBeUndefined();
+  await wrapper.get('[aria-label="Open todos.json"]').trigger("click");
+  await idle(wrapper);
+  expect(wrapper.find('[aria-label="To-do list"]').exists()).toBe(true);
 });
 
 test("CRUD stays local until Push and unfinished work survives in-app navigation", async () => {

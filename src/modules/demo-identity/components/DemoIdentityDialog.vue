@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import HelpTip from "@/components/HelpTip.vue";
 import { useDemoIdentityApi } from "@/modules/demo-identity";
 import {
@@ -29,6 +29,7 @@ const draft = ref<IdentityOnboardingDraft | null>(null);
 const creatingDraft = ref(false);
 const submitting = ref(false);
 const emit = defineEmits<{ busy: [busy: boolean] }>();
+onBeforeUnmount(() => emit("busy", false));
 watch(
   () => creatingDraft.value || submitting.value,
   (busy) => emit("busy", busy),
