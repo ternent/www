@@ -20,7 +20,6 @@
     color: var(--muted);
   }
   .todos-setup,
-  .todos-location,
   .todos-list {
     padding: 28px;
     border-top: 1px solid var(--line);
@@ -29,8 +28,51 @@
     max-width: 620px;
     margin-inline: auto;
   }
-  .todos-location {
-    padding-block: 20px;
+  .todos-content {
+    display: grid;
+    min-width: 0;
+    border-top: 1px solid var(--line);
+  }
+  .todos-content.with-files {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .todos-files {
+    padding: 20px 16px;
+    border-right: 1px solid var(--line);
+    min-width: 0;
+    background: color-mix(in srgb, var(--ui-surface) 25%, var(--paper));
+  }
+  .todos-files .todos-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .todos-files .todos-form label {
+    min-width: 0;
+  }
+  .todos-files .new-list-form {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .todos-files input:not([type="checkbox"]) {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+  .todos-files .todos-open .todos-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .todos-files .pod-picker {
+    display: block;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .todos-content .todos-list {
+    border-top: 0;
+  }
+  .todos-start {
+    align-self: center;
   }
   .todos-form,
   .todos-actions,
@@ -239,6 +281,15 @@
     }
     .todos-sync > .todos-actions {
       width: 100%;
+    }
+  }
+  @media (max-width: 850px) {
+    .todos-content.with-files {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .todos-files {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
     }
   }
 }

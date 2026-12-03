@@ -3,6 +3,7 @@ export function createSolidPod() {
   let version = 0;
   let loseWriteResponse = false;
   let failWrite = false;
+  const folders = new Set<string>();
   const requests: { method: string; url: string }[] = [];
   function set(url: string, bytes: Uint8Array) {
     const resource = { bytes: new Uint8Array(bytes), revision: `"${++version}"` };
@@ -13,6 +14,24 @@ export function createSolidPod() {
     const request = new Request(input, init);
     const existing = resources.get(request.url);
     requests.push({ method: request.method, url: request.url });
+    if (request.method === "GET" && new URL(request.url).pathname.endsWith("/")) {
+      const children = new Set<string>();
+      for (const target of [...folders, ...resources.keys()]) {
+        if (!target.startsWith(request.url) || target === request.url) continue;
+        const remaining = target.slice(request.url.length);
+        const slash = remaining.indexOf("/");
+        children.add(slash < 0 ? target : request.url + remaining.slice(0, slash + 1));
+      }
+      const triples = [...children]
+        .map((child) => `<${request.url}> <http://www.w3.org/ns/ldp#contains> <${child}> .`)
+        .join("\n");
+      const response = new Response(
+        `<${request.url}> a <http://www.w3.org/ns/ldp#BasicContainer> .\n${triples}`,
+        { headers: { "Content-Type": "text/turtle" } },
+      );
+      Object.defineProperty(response, "url", { value: request.url });
+      return response;
+    }
     if (request.method === "GET")
       return existing
         ? new Response(new Uint8Array(existing.bytes), { headers: { ETag: existing.revision } })
@@ -40,6 +59,9 @@ export function createSolidPod() {
     fetch: fetchDocument,
     requests,
     set,
+    addFolder: (url: string) => {
+      folders.add(url);
+    },
     get: (url: string) => resources.get(url),
     loseNextWriteResponse: () => {
       loseWriteResponse = true;

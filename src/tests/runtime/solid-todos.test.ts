@@ -7,8 +7,27 @@ import { getPodUrlAll } from "@inrupt/solid-client";
 import { TodoDocument } from "../../modules/solid-todos/document";
 import { todosModel } from "../../modules/solid-todos/model";
 import { createSolidPod } from "../fixtures/solid-pod";
+import { folderPath, readDirectory } from "../../modules/solid-todos/directory";
 
 const url = "https://pod.example/documents/todos.json";
+test("the Solid SDK lists container metadata without filtering files or reading their contents", async () => {
+  const pod = createSolidPod();
+  const root = "https://pod.example/documents/";
+  pod.addFolder(`${root}Weekend%20plans/`);
+  pod.set(`${root}image.png`, new TextEncoder().encode("not read"));
+  pod.set(`${root}todos.json`, new TextEncoder().encode("not read"));
+  expect(await readDirectory(root, pod.fetch)).toEqual([
+    { url: `${root}Weekend%20plans/`, name: "Weekend plans", folder: true },
+    { url: `${root}image.png`, name: "image.png", folder: false },
+    { url: `${root}todos.json`, name: "todos.json", folder: false },
+  ]);
+  expect(pod.requests).toEqual([{ method: "GET", url: root }]);
+  expect(folderPath(root, `${root}Weekend%20plans/`)).toEqual([
+    { url: root, name: "My Pod" },
+    { url: `${root}Weekend%20plans/`, name: "Weekend plans" },
+  ]);
+  expect(() => folderPath(root, "https://pod.example/documents-other/")).toThrow("inside");
+});
 test("the published Solid SDK discovers storage through public WebID and authenticated extended-profile reads", async () => {
   const webId = "https://id.example/alice";
   const root = "https://storage.example/opaque-pod-id/";

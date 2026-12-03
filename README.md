@@ -89,14 +89,21 @@ Solid provider's login SDK. Documents contain plaintext signed history. Solid ow
 resource access and sharing; the app changes no access policies, profiles or folders.
 The app discovers storage from the signed-in WebID's profile with Inrupt's
 `getPodUrlAll`. A single Pod is selected automatically; multiple Pods require a choice.
-Enter a filename to create or open a list in that Pod's root. The app adds `.json`
-when needed. Open by URL also supports existing/shared files when no storage is
-discovered. Discovery failures can retry without clearing the filename.
+The directory shows folders and all files advertised by Solid container metadata.
+Click a folder to browse it, use breadcrumbs to go back, and click a file to open it.
+Listing reads metadata only; document contents are fetched and verified on opening.
+Unsupported or invalid files leave the accepted list unchanged.
+Enter a new filename to create a list in the current folder; `.json` is added when
+needed. Open by URL also supports existing/shared files when no storage is discovered.
+Discovery and folder-read failures can retry without clearing the filename.
 The adapter needs a readable strong ETag and server-enforced conditional writes.
 
-The list name, New list and Open list controls stay visible together. The connection
-header is compact once signed in, and the active list shows its filename and location.
-Open by URL supports shared links without changing the filename-based flow.
+The directory sits beside the list editor and stacks above it on narrow screens.
+The connection header is compact once signed in, and the active list shows its
+filename and location. Folder browsing only changes the destination for new lists;
+Push saves the open document at its existing location. After a successful Push the
+directory refreshes so a newly saved file appears. Opening a listed file does not
+depend on the new-filename field being filled in.
 
 Create list starts a signed document in memory. Add, edit, complete and remove commit
 locally; Push explicitly saves committed bytes. Pull verifies original bytes and
@@ -106,24 +113,27 @@ confirmation before replacing local work. Download exports committed local histo
 unfinished form edits are excluded. Inspect hands the same bytes to the standalone
 Inspector in memory.
 
-Only connection/location preferences (provider, Pod, filename and document URL) are
+Only connection/location preferences (provider, Pod, folder, filename and document URL) are
 remembered in session storage. The encrypted identity remains in its existing
 browser store. Document contents and
 unfinished edits remain in memory until pushed or downloaded. Refresh and provider
 redirects lose unpushed work; the page asks before unloading with local changes.
-After refresh, reconnect, unlock the identity, and Open list with the remembered filename.
+After refresh, reconnect, unlock the identity, and click the saved file in the
+remembered folder.
 
 Manual browser review:
 
 1. Connect with a real Solid provider. Check restoring, redirect, failed sign-in and
    retry. Unlock with the existing password/authenticator flow, and check create and
    recovery modes on a separate test identity.
-2. Check automatic Pod discovery and create with a filename, add/edit/complete/remove
-   to-dos, then Push. Refresh, reconnect, unlock and Open list. Confirm the saved list
+2. Check automatic Pod discovery, browse a folder and create with a filename,
+   add/edit/complete/remove to-dos, then Push. Confirm the file appears in the
+   directory. Refresh, reconnect, unlock and click that file. Confirm the saved list
    returns. Check that blank
    additions, blank edits and unchanged edits stay disabled.
-   With multiple Pods, choose one explicitly. Check empty/failed discovery, retry,
-   and opening a shared document through Open by URL.
+   With multiple Pods, choose one explicitly. Check empty folders, breadcrumbs,
+   refresh, denied folder reads, failed discovery, retries, and Open by URL.
+   Clear the new-filename field and confirm existing files can still be clicked.
 3. Open the same saved document in two tabs. Make and save different changes. The
    stale Push must fail without losing local work; Pull must report divergence.
    Download the local copy. Decline Load Pod copy and check it remains; confirm it

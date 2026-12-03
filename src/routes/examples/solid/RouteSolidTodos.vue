@@ -14,12 +14,13 @@ import { restoreIdentity, type Identity } from "@ternent/identity";
 import { createSolidAdapter } from "@ternent/adapter/solid";
 import ToolPage from "@/components/ToolPage.vue";
 import HelpTip from "@/components/HelpTip.vue";
+import SolidDirectory from "@/modules/solid-todos/SolidDirectory.vue";
 import DemoIdentityDialog from "@/modules/demo-identity/components/DemoIdentityDialog.vue";
 import { useDemoIdentityApi } from "@/modules/demo-identity";
 import { TodoDocument } from "@/modules/solid-todos/document";
 import type { Todo } from "@/modules/solid-todos/model";
 import { useSolidConnection } from "@/modules/solid-todos/connection";
-import { listName, listUrl } from "@/modules/solid-todos/location";
+import { folderUrl, listName, listUrl, withinPod } from "@/modules/solid-todos/location";
 import { sendToInspector } from "@/modules/inspector/handoff";
 import "@/modules/demo-identity/identity.css";
 import "@/modules/solid-todos/todos.css";
@@ -42,6 +43,8 @@ const issuer = ref("");
 const url = ref("");
 const selectedPod = ref("");
 const filename = ref("todos.json");
+const folder = ref("");
+const directoryVersion = ref(0);
 const newTodo = ref<HTMLInputElement | null>(null);
 const document = shallowRef<TodoDocument | null>(null);
 const busy = ref<string | null>("Restoring connection");
@@ -53,6 +56,9 @@ const task = ref("");
 const editing = ref<string | null>(null);
 const editTitle = ref("");
 const working = computed(() => Boolean(busy.value || identityBusy.value));
+const canBrowse = computed(
+  () => pods.value.includes(selectedPod.value) && withinPod(selectedPod.value, folder.value),
+);
 const hasDraft = computed(() => Boolean(task.value.trim() || editing.value));
 const todos = computed(() => document.value?.state.todos ?? []);
 const title = computed(() => (document.value ? listName(document.value.url) : "To-dos"));
@@ -78,6 +84,29 @@ watch(pods, (locations) => {
   if (!locations.includes(selectedPod.value))
     selectedPod.value = locations.length === 1 ? locations[0]! : "";
 });
+watch(selectedPod, (root) => {
+  if (!root) {
+    folder.value = "";
+    return;
+  }
+  if (!withinPod(root, folder.value)) {
+    try {
+      folder.value = folderUrl(root);
+    } catch {
+      folder.value = "";
+    }
+  }
+});
+
+function navigateFolder(target: string) {
+  if (!withinPod(selectedPod.value, target)) {
+    failed.value = true;
+    notice.value = "Choose a folder inside the selected Pod.";
+    return;
+  }
+  folder.value = folderUrl(target);
+  remember();
+}
 
 function remember() {
   try {
@@ -88,6 +117,7 @@ function remember() {
         url: url.value,
         pod: selectedPod.value,
         filename: filename.value,
+        folder: folder.value,
       }),
     );
   } catch {
@@ -136,11 +166,13 @@ function confirmReplacement() {
     )
   );
 }
-async function openList(options: { create?: boolean; filename?: boolean } = {}) {
+async function openList(options: { create?: boolean; url?: string } = {}) {
   if (!confirmReplacement()) return;
   const create = options.create === true;
   const opened = await run(create ? "Creating list" : "Opening list", async () => {
-    const target = options.filename ? listUrl(selectedPod.value, filename.value) : url.value.trim();
+    const target = create
+      ? listUrl(folder.value, filename.value)
+      : (options.url ?? url.value.trim());
     const next = await withIdentity((identity) =>
       create
         ? TodoDocument.create(target, identity)
@@ -150,6 +182,9 @@ async function openList(options: { create?: boolean; filename?: boolean } = {}) 
     task.value = "";
     editing.value = null;
     url.value = next.url;
+    const parent = new URL("./", next.url).href;
+    if (pods.value.includes(selectedPod.value) && withinPod(selectedPod.value, parent))
+      folder.value = parent;
     remember();
     notice.value = create
       ? "Your list is ready. Add a to-do, then Push to save it to your Pod."
@@ -190,6 +225,7 @@ async function remove(id: string) {
 async function push() {
   await run("Pushing list", async () => {
     await document.value!.push(storage.value);
+    directoryVersion.value++;
     notice.value = document.value!.needsPull
       ? "Saved. Pull to check the Pod’s current revision."
       : "Committed changes saved to your Pod.";
@@ -231,6 +267,7 @@ onMounted(async () => {
     if (typeof saved?.url === "string") url.value = saved.url;
     if (typeof saved?.pod === "string") selectedPod.value = saved.pod;
     if (typeof saved?.filename === "string") filename.value = saved.filename;
+    if (typeof saved?.folder === "string") folder.value = saved.folder;
   } catch {
     /* Ignore unavailable or malformed connection preferences. */
   }
@@ -328,174 +365,198 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
         <DemoIdentityDialog :route-mode="identityMode" @busy="identityBusy = $event" />
       </section>
 
-      <section v-if="connected && activeIdentity" class="todos-location" aria-label="Choose a list">
-        <form
-          class="todos-form"
-          @submit.prevent="openList({ filename: true })"
-          :aria-busy="discovering"
+      <div
+        v-if="document || (connected && activeIdentity)"
+        class="todos-content"
+        :class="{ 'with-files': connected && activeIdentity }"
+      >
+        <aside
+          v-if="connected && activeIdentity"
+          class="todos-location todos-files"
+          aria-label="Open and save lists"
         >
-          <label v-if="pods.length > 1" for="solid-pod"
+          <label v-if="pods.length > 1" class="pod-picker" for="solid-pod"
             >Pod<select id="solid-pod" v-model="selectedPod" :disabled="working || discovering">
               <option value="" disabled>Choose a Pod</option>
               <option v-for="pod in pods" :key="pod" :value="pod">{{ pod }}</option>
             </select></label
           >
-          <label for="solid-filename"
-            >List name
-            <HelpTip label="About saving a new list"
-              >Saved as a JSON file in your Pod. Creating a list starts locally; Push writes the
-              file.</HelpTip
-            ><input
-              id="solid-filename"
-              v-model="filename"
-              placeholder="Weekend plans"
-              :disabled="working || discovering"
-              required
-          /></label>
-          <button
-            type="button"
-            class="button primary"
-            :disabled="working || discovering || !selectedPod || !filename.trim()"
-            @click="openList({ create: true, filename: true })"
-          >
-            {{ busy === "Creating list" ? "Creating…" : "New list" }}
-          </button>
-          <button
-            class="button"
-            :disabled="working || discovering || !selectedPod || !filename.trim()"
-          >
-            {{ busy === "Opening list" ? "Opening…" : "Open list" }}
-          </button>
-        </form>
-        <p v-if="discovering" class="small muted todos-storage" role="status">Finding your Pod…</p>
-        <div
-          v-else-if="discoveryError || !pods.length"
-          class="todos-storage"
-          :role="discoveryError ? 'alert' : 'status'"
-        >
-          <p>
-            {{
-              discoveryError
-                ? `Couldn’t discover your storage: ${discoveryError}`
-                : "No Pod storage was found. You can still open a list by URL."
-            }}
+          <p v-if="discovering" class="small muted todos-storage" role="status">
+            Finding your Pod…
           </p>
-          <button class="button quiet" :disabled="working" @click="discoverPods">
-            Retry discovery
-          </button>
-        </div>
-        <p v-else-if="selectedPod" class="small muted todos-storage">Pod: {{ selectedPod }}</p>
-        <details class="todos-open">
-          <summary>Open by URL</summary>
-          <form class="todos-form" aria-label="Open document by URL" @submit.prevent="openList()">
-            <label for="solid-document"
-              >Document URL
-              <HelpTip label="About the document location"
-                >Open an existing or shared list by its full file URL. This also works when your
-                profile does not advertise a Pod. Sharing stays with Solid.</HelpTip
+          <div
+            v-else-if="discoveryError || !pods.length"
+            class="todos-storage"
+            :role="discoveryError ? 'alert' : 'status'"
+          >
+            <p>
+              {{
+                discoveryError
+                  ? `Couldn’t discover your storage: ${discoveryError}`
+                  : "No Pod storage was found. You can still open a list by URL."
+              }}
+            </p>
+            <button class="button quiet" :disabled="working" @click="discoverPods">
+              Retry discovery
+            </button>
+          </div>
+          <p v-else-if="!selectedPod" class="small muted todos-storage">
+            Choose a Pod to browse your files.
+          </p>
+          <SolidDirectory
+            v-if="canBrowse && session"
+            :root="selectedPod"
+            :folder="folder"
+            :fetch="session.fetch"
+            :disabled="working"
+            :active-url="document?.url"
+            :version="directoryVersion"
+            @navigate="navigateFolder"
+            @open="openList({ url: $event })"
+          />
+          <form
+            class="todos-form new-list-form"
+            @submit.prevent="openList({ create: true })"
+            :aria-busy="discovering"
+          >
+            <label for="solid-filename"
+              >New filename<HelpTip label="About saving a new list"
+                >Creates a list in the folder above. Push saves it there; .json is added if needed.
+                The open list always saves to its shown file location.</HelpTip
               ><input
-                id="solid-document"
-                v-model="url"
-                type="url"
-                placeholder="https://your-pod.example/documents/todos.json"
-                :disabled="working"
+                id="solid-filename"
+                v-model="filename"
+                placeholder="Weekend plans"
+                :disabled="working || discovering"
                 required
             /></label>
-            <button class="button" :disabled="working || !url.trim()">
-              {{ busy === "Opening list" ? "Opening…" : "Open list" }}
+            <button
+              class="button primary"
+              :disabled="working || discovering || !canBrowse || !filename.trim()"
+            >
+              {{ busy === "Creating list" ? "Creating…" : "New list" }}
             </button>
           </form>
-        </details>
-      </section>
-
-      <section v-if="document" class="todos-list" aria-label="To-do list">
-        <div class="section-heading">
-          <div>
-            <h2>{{ title }}</h2>
-            <p class="small muted todo-location" :title="document.url">{{ document.url }}</p>
-            <p class="small muted">{{ complete }} of {{ todos.length }} complete</p>
-          </div>
-          <HelpTip label="About saving your list"
-            >Edits stay in this tab until you Push to your Pod. Pull checks for changes from
-            elsewhere.</HelpTip
-          >
-        </div>
-        <p v-if="!activeIdentity" class="todos-lock">Unlock your identity to edit this list.</p>
-        <form class="todos-form todos-add" @submit.prevent="add">
-          <label class="sr-only" for="new-todo">New to-do</label
-          ><input
-            id="new-todo"
-            ref="newTodo"
-            v-model="task"
-            placeholder="What needs doing?"
-            maxlength="240"
-            :disabled="working || !activeIdentity"
-          /><button class="button primary" :disabled="working || !activeIdentity || !task.trim()">
-            Add to-do
-          </button>
-        </form>
-        <ul v-if="todos.length" class="todo-items">
-          <li v-for="todo in todos" :key="todo.id" :class="{ done: todo.done }">
-            <label class="todo-check"
-              ><input
-                type="checkbox"
-                :checked="todo.done"
-                :aria-label="`Mark ${todo.title} ${todo.done ? 'incomplete' : 'complete'}`"
-                :disabled="working || !activeIdentity || editing === todo.id"
-                @change="update({ ...todo, done: !todo.done })"
-            /></label>
-            <form v-if="editing === todo.id" class="todo-edit" @submit.prevent="saveEdit(todo)">
-              <label class="sr-only" :for="`edit-${todo.id}`">Edit to-do</label
-              ><input
-                :id="`edit-${todo.id}`"
-                v-model="editTitle"
-                maxlength="240"
-                :disabled="working || !activeIdentity"
-              /><button
-                class="button"
-                :disabled="
-                  working || !activeIdentity || !editTitle.trim() || editTitle.trim() === todo.title
-                "
-              >
-                Save</button
-              ><button
-                type="button"
-                class="button quiet"
-                :disabled="working"
-                @click="editing = null"
-              >
-                Cancel
+          <details class="todos-open">
+            <summary>Open by URL</summary>
+            <form class="todos-form" aria-label="Open document by URL" @submit.prevent="openList()">
+              <label for="solid-document"
+                >Document URL
+                <HelpTip label="About the document location"
+                  >Open an existing or shared list by its full file URL. This also works when your
+                  profile does not advertise a Pod. Sharing stays with Solid.</HelpTip
+                ><input
+                  id="solid-document"
+                  v-model="url"
+                  type="url"
+                  placeholder="https://your-pod.example/documents/todos.json"
+                  :disabled="working"
+                  required
+              /></label>
+              <button class="button" :disabled="working || !url.trim()">
+                {{ busy === "Opening list" ? "Opening…" : "Open list" }}
               </button>
             </form>
-            <template v-else
-              ><span class="todo-title">{{ todo.title }}</span
-              ><button
-                class="button quiet"
-                :aria-label="`Edit ${todo.title}`"
-                :disabled="working || !activeIdentity"
-                @click="
-                  editing = todo.id;
-                  editTitle = todo.title;
-                "
-              >
-                Edit</button
-              ><button
-                class="button quiet"
-                :aria-label="`Remove ${todo.title}`"
-                :disabled="working || !activeIdentity"
-                @click="remove(todo.id)"
-              >
-                Remove
-              </button></template
+          </details>
+        </aside>
+
+        <section v-if="document" class="todos-list" aria-label="To-do list">
+          <div class="section-heading">
+            <div>
+              <h2>{{ title }}</h2>
+              <p class="small muted todo-location" :title="document.url">{{ document.url }}</p>
+              <p class="small muted">{{ complete }} of {{ todos.length }} complete</p>
+            </div>
+            <HelpTip label="About saving your list"
+              >Edits stay in this tab until you Push to your Pod. Pull checks for changes from
+              elsewhere.</HelpTip
             >
-          </li>
-        </ul>
-        <div v-else class="todos-empty">
-          <span aria-hidden="true">✓</span>
-          <h3>What’s first?</h3>
-          <p class="muted">Add your first to-do.</p>
-        </div>
-      </section>
+          </div>
+          <p v-if="!activeIdentity" class="todos-lock">Unlock your identity to edit this list.</p>
+          <form class="todos-form todos-add" @submit.prevent="add">
+            <label class="sr-only" for="new-todo">New to-do</label
+            ><input
+              id="new-todo"
+              ref="newTodo"
+              v-model="task"
+              placeholder="What needs doing?"
+              maxlength="240"
+              :disabled="working || !activeIdentity"
+            /><button class="button primary" :disabled="working || !activeIdentity || !task.trim()">
+              Add to-do
+            </button>
+          </form>
+          <ul v-if="todos.length" class="todo-items">
+            <li v-for="todo in todos" :key="todo.id" :class="{ done: todo.done }">
+              <label class="todo-check"
+                ><input
+                  type="checkbox"
+                  :checked="todo.done"
+                  :aria-label="`Mark ${todo.title} ${todo.done ? 'incomplete' : 'complete'}`"
+                  :disabled="working || !activeIdentity || editing === todo.id"
+                  @change="update({ ...todo, done: !todo.done })"
+              /></label>
+              <form v-if="editing === todo.id" class="todo-edit" @submit.prevent="saveEdit(todo)">
+                <label class="sr-only" :for="`edit-${todo.id}`">Edit to-do</label
+                ><input
+                  :id="`edit-${todo.id}`"
+                  v-model="editTitle"
+                  maxlength="240"
+                  :disabled="working || !activeIdentity"
+                /><button
+                  class="button"
+                  :disabled="
+                    working ||
+                    !activeIdentity ||
+                    !editTitle.trim() ||
+                    editTitle.trim() === todo.title
+                  "
+                >
+                  Save</button
+                ><button
+                  type="button"
+                  class="button quiet"
+                  :disabled="working"
+                  @click="editing = null"
+                >
+                  Cancel
+                </button>
+              </form>
+              <template v-else
+                ><span class="todo-title">{{ todo.title }}</span
+                ><button
+                  class="button quiet"
+                  :aria-label="`Edit ${todo.title}`"
+                  :disabled="working || !activeIdentity"
+                  @click="
+                    editing = todo.id;
+                    editTitle = todo.title;
+                  "
+                >
+                  Edit</button
+                ><button
+                  class="button quiet"
+                  :aria-label="`Remove ${todo.title}`"
+                  :disabled="working || !activeIdentity"
+                  @click="remove(todo.id)"
+                >
+                  Remove
+                </button></template
+              >
+            </li>
+          </ul>
+          <div v-else class="todos-empty">
+            <span aria-hidden="true">✓</span>
+            <h3>What’s first?</h3>
+            <p class="muted">Add your first to-do.</p>
+          </div>
+        </section>
+
+        <section v-else class="todos-empty todos-start">
+          <h2>Open a list</h2>
+          <p class="muted">Choose a file, or create a new list in this folder.</p>
+        </section>
+      </div>
 
       <div
         v-if="notice || busy"

@@ -21,7 +21,10 @@ import { createSolidPod } from "../fixtures/solid-pod";
 
 vi.mock("@/modules/demo-identity", () => ({ useDemoIdentityApi: vi.fn() }));
 vi.mock("@inrupt/solid-client-authn-browser", () => ({ getDefaultSession: () => session }));
-vi.mock("@inrupt/solid-client", () => ({ getPodUrlAll: vi.fn() }));
+vi.mock("@inrupt/solid-client", async (original) => ({
+  ...(await original<typeof import("@inrupt/solid-client")>()),
+  getPodUrlAll: vi.fn(),
+}));
 let identity: Identity;
 let active: ActiveIdentity;
 let api: DemoIdentityApi;
@@ -107,14 +110,27 @@ async function open(waitForDiscovery = true) {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/examples/solid");
   await router.isReady();
-  const wrapper = mount(App, { global: { plugins: [router], stubs: { ThemeModeToggle: true } } });
-  cleanups.push(() => wrapper.unmount());
+  const host = document.createElement("div");
+  document.body.append(host);
+  const wrapper = mount(App, {
+    attachTo: host,
+    global: { plugins: [router], stubs: { ThemeModeToggle: true } },
+  });
+  cleanups.push(() => {
+    wrapper.unmount();
+    host.remove();
+  });
   await vi.waitFor(() =>
     expect(wrapper.get(".todos-workbench").attributes("aria-busy")).toBe("false"),
   );
   if (waitForDiscovery && wrapper.find(".todos-location > form").exists()) {
     await vi.waitFor(() =>
       expect(wrapper.get(".todos-location > form").attributes("aria-busy")).toBe("false"),
+    );
+  }
+  if (waitForDiscovery && wrapper.find(".solid-directory").exists()) {
+    await vi.waitFor(() =>
+      expect(wrapper.get(".solid-directory").attributes("aria-busy")).toBe("false"),
     );
   }
   return { wrapper, router };
@@ -135,6 +151,35 @@ async function add(wrapper: VueWrapper, title: string) {
   await wrapper.get(".todos-add").trigger("submit");
   await idle(wrapper);
 }
+
+test("clicking a listed file opens it even when the new filename is empty", async () => {
+  const saved = await TodoDocument.create(url, identity);
+  await saved.add("Open this saved list", identity);
+  await saved.push(createSolidAdapter({ fetch: pod.fetch }));
+  const { wrapper } = await open();
+  expect(
+    pod.requests.filter((request) => request.method === "GET" && request.url === url),
+  ).toHaveLength(0);
+  await wrapper.get("#solid-filename").setValue("");
+  expect(button(wrapper, "New list").attributes("disabled")).toBeDefined();
+  expect(wrapper.get('[aria-label="Open todos.json"]').attributes("disabled")).toBeUndefined();
+  await wrapper.get('[aria-label="Open todos.json"]').trigger("click");
+  await vi.waitFor(() => expect(wrapper.get(".todo-title").text()).toBe("Open this saved list"));
+  expect(pod.requests).toContainEqual({ method: "GET", url });
+});
+
+test("clicking Open list in the URL form opens its supplied document", async () => {
+  const target = "https://pod.example/shared/team.json";
+  const saved = await TodoDocument.create(target, identity);
+  await saved.add("Open a shared list", identity);
+  await saved.push(createSolidAdapter({ fetch: pod.fetch }));
+  const { wrapper } = await open();
+  wrapper.get<HTMLDetailsElement>(".todos-open").element.open = true;
+  await wrapper.get("#solid-document").setValue(target);
+  await wrapper.get('form[aria-label="Open document by URL"] > button').trigger("click");
+  await vi.waitFor(() => expect(wrapper.get(".todo-title").text()).toBe("Open a shared list"));
+  expect(pod.requests).toContainEqual({ method: "GET", url: target });
+});
 
 test("Solid sign-in uses the chosen provider and this route, and reports a failed connection", async () => {
   session.info.isLoggedIn = false;
@@ -160,6 +205,8 @@ test("Solid sign-in uses the chosen provider and this route, and reports a faile
 });
 
 test("the existing password and authenticator flow unlocks the real signing identity", async () => {
+  const saved = await TodoDocument.create(url, identity);
+  await saved.push(createSolidAdapter({ fetch: pod.fetch }));
   await api.identity.lock();
   const { wrapper } = await open();
   await wrapper.get("#identity-unlock-password").setValue("my-password");
@@ -171,7 +218,11 @@ test("the existing password and authenticator flow unlocks the real signing iden
     totpCode: "123456",
   });
   expect(wrapper.find("#solid-filename").exists()).toBe(true);
-  expect(pod.requests).toHaveLength(0);
+  expect(button(wrapper, "New list").attributes("disabled")).toBeUndefined();
+  await vi.waitFor(() =>
+    expect(wrapper.get('[aria-label="Open todos.json"]').attributes("disabled")).toBeUndefined(),
+  );
+  expect(pod.requests.filter((request) => request.method === "PUT")).toHaveLength(1);
 });
 
 test("CRUD stays local until Push and unfinished work survives in-app navigation", async () => {
@@ -180,7 +231,7 @@ test("CRUD stays local until Push and unfinished work survives in-app navigation
   expect(wrapper.get(".todos-empty").text()).toContain("Add your first");
   expect(button(wrapper, "Add to-do").attributes("disabled")).toBeDefined();
   await add(wrapper, "Ship a small example");
-  expect(pod.requests).toHaveLength(0);
+  expect(pod.requests.filter((request) => request.method === "PUT")).toHaveLength(0);
   expect(wrapper.get(".todo-title").text()).toBe("Ship a small example");
   await button(wrapper, "Push").trigger("click");
   await idle(wrapper);
@@ -293,10 +344,68 @@ test("one advertised Pod needs only a filename to create and push a list", async
   await idle(wrapper);
   const target = "https://pod.example/documents/Shopping%20list.json";
   expect(wrapper.get(".todo-location").text()).toBe(target);
-  expect(pod.requests).toHaveLength(0);
+  expect(pod.requests.filter((request) => request.method === "PUT")).toHaveLength(0);
   await button(wrapper, "Push").trigger("click");
   await idle(wrapper);
   expect(pod.get(target)).toBeDefined();
+  await vi.waitFor(() =>
+    expect(wrapper.get('[aria-label="Open Shopping list.json"]').attributes("aria-current")).toBe(
+      "true",
+    ),
+  );
+});
+
+test("folders can be browsed and a new list is saved in the selected folder", async () => {
+  pod.addFolder("https://pod.example/documents/Plans/");
+  const { wrapper } = await open();
+  await wrapper.get('[aria-label="Open folder Plans"]').trigger("click");
+  await vi.waitFor(() =>
+    expect(wrapper.get('[aria-label="Folder path"]').text()).toContain("Plans"),
+  );
+  await wrapper.get("#solid-filename").setValue("Friday");
+  await button(wrapper, "New list").trigger("click");
+  await idle(wrapper);
+  expect(wrapper.get(".todo-location").text()).toBe(
+    "https://pod.example/documents/Plans/Friday.json",
+  );
+  await add(wrapper, "Save in this folder");
+  await button(wrapper, "Push").trigger("click");
+  await idle(wrapper);
+  await vi.waitFor(() =>
+    expect(wrapper.get('[aria-label="Open Friday.json"]').attributes("disabled")).toBeUndefined(),
+  );
+  expect(pod.get("https://pod.example/documents/Plans/Friday.json")).toBeDefined();
+  expect(JSON.parse(sessionStorage.getItem("ternent/solid/location")!).folder).toBe(
+    "https://pod.example/documents/Plans/",
+  );
+  cleanups.pop()!();
+  const { wrapper: revisited } = await open();
+  await revisited.get('[aria-label="Open Friday.json"]').trigger("click");
+  await idle(revisited);
+  expect(revisited.get(".todo-title").text()).toBe("Save in this folder");
+  await revisited.get('[aria-label="Folder path"] button').trigger("click");
+  await vi.waitFor(() =>
+    expect(revisited.find('[aria-label="Open folder Plans"]').exists()).toBe(true),
+  );
+});
+
+test("clicking an unsupported listed file preserves the current list", async () => {
+  pod.set(
+    "https://pod.example/documents/photo.png",
+    new TextEncoder().encode("not a signed document"),
+  );
+  const { wrapper } = await open();
+  await newList(wrapper);
+  await add(wrapper, "Keep the accepted list");
+  await button(wrapper, "Push").trigger("click");
+  await idle(wrapper);
+  await vi.waitFor(() =>
+    expect(wrapper.get('[aria-label="Open photo.png"]').attributes("disabled")).toBeUndefined(),
+  );
+  await wrapper.get('[aria-label="Open photo.png"]').trigger("click");
+  await idle(wrapper);
+  expect(wrapper.find(".todos-notice[role='alert']").exists()).toBe(true);
+  expect(wrapper.get(".todo-title").text()).toBe("Keep the accepted list");
 });
 
 test("direct list controls and the active file location stay visible after opening a list", async () => {
@@ -304,7 +413,6 @@ test("direct list controls and the active file location stay visible after openi
   await newList(wrapper);
   expect(wrapper.get(".todos-list h2").text()).toBe("todos");
   expect(button(wrapper, "New list").isVisible()).toBe(true);
-  expect(button(wrapper, "Open list").isVisible()).toBe(true);
   expect(wrapper.get(".todo-location").isVisible()).toBe(true);
   expect(button(wrapper, "Push").attributes("disabled")).toBeUndefined();
   expect(wrapper.get(".todos-sync").text()).toContain("Not saved to Pod");
@@ -349,7 +457,7 @@ test("a fresh visit restores the chosen Pod and filename and opens its saved lis
     "https://pod.example/second/",
   );
   expect(wrapper.get<HTMLInputElement>("#solid-filename").element.value).toBe("Errands");
-  await wrapper.get(".todos-location > form").trigger("submit");
+  await wrapper.get('[aria-label="Open Errands.json"]').trigger("click");
   await idle(wrapper);
   expect(wrapper.get(".todo-title").text()).toBe("Find me after refresh");
   expect(wrapper.get(".todo-location").text()).toBe("https://pod.example/second/Errands.json");
@@ -398,10 +506,12 @@ test("a stale discovery response cannot select storage from a previous login", a
   expect(wrapper.get(".todos-storage").text()).toContain("Finding your Pod");
   session.info.webId = "https://pod.example/profile/another#me";
   session.events.emit("sessionRestore");
-  await vi.waitFor(() => expect(wrapper.get(".todos-storage").text()).toContain("new-account"));
+  await vi.waitFor(() =>
+    expect(button(wrapper, "New list").attributes("disabled")).toBeUndefined(),
+  );
   finish(["https://pod.example/old-account/"]);
   await flushPromises();
-  expect(wrapper.get(".todos-storage").text()).toContain("new-account");
+  expect(button(wrapper, "New list").attributes("disabled")).toBeUndefined();
   await button(wrapper, "New list").trigger("click");
   await idle(wrapper);
   expect(wrapper.get(".todo-location").text()).toBe("https://pod.example/new-account/todos.json");
