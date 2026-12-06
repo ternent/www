@@ -3,10 +3,11 @@ import { readDirectory } from "./directory";
 import { folderUrl } from "./location";
 
 export type SolidWorkspace = { url: string; name: string };
-export const markerFilename = ".ternent.json";
+export const markerFilenames = [".concord.json", ".ternent.json"] as const;
+export const markerFilename = markerFilenames[0];
 
 export function workspaceHome(pod: string): string {
-  return new URL("ternent/", folderUrl(pod)).href;
+  return new URL("concord/", folderUrl(pod)).href;
 }
 
 function workspaceName(value: string): string {
@@ -31,39 +32,44 @@ export async function readWorkspace(
   fetchDocument: typeof fetch,
 ): Promise<SolidWorkspace | null> {
   const root = folderUrl(url);
-  const response = await fetchDocument(new URL(markerFilename, root), { cache: "no-store" });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Could not read workspace details (${response.status}).`);
-  let marker;
-  try {
-    marker = await response.json();
-  } catch {
-    throw new Error("This workspace has invalid details.");
+  for (const filename of markerFilenames) {
+    const response = await fetchDocument(new URL(filename, root), { cache: "no-store" });
+    if (response.status === 404) continue;
+    if (!response.ok) throw new Error(`Could not read workspace details (${response.status}).`);
+    let marker;
+    try {
+      marker = await response.json();
+    } catch {
+      throw new Error("This workspace has invalid details.");
+    }
+    if (
+      !["concord-workspace", "ternent-workspace"].includes(marker?.format) ||
+      marker.version !== 1 ||
+      typeof marker.name !== "string"
+    )
+      throw new Error("This workspace format is not supported.");
+    return { url: root, name: workspaceName(marker.name) };
   }
-  if (
-    marker?.format !== "ternent-workspace" ||
-    marker.version !== 1 ||
-    typeof marker.name !== "string"
-  )
-    throw new Error("This workspace format is not supported.");
-  return { url: root, name: workspaceName(marker.name) };
+  return null;
 }
 
 export async function listWorkspaces(
   pod: string,
   fetchDocument: typeof fetch,
 ): Promise<SolidWorkspace[]> {
-  let entries;
-  try {
-    entries = await readDirectory(workspaceHome(pod), fetchDocument);
-  } catch (error) {
-    if (error instanceof FetchError && error.statusCode === 404) return [];
-    throw error;
-  }
   const workspaces: SolidWorkspace[] = [];
-  for (const entry of entries.filter((entry) => entry.folder)) {
-    const workspace = await readWorkspace(entry.url, fetchDocument);
-    if (workspace) workspaces.push(workspace);
+  for (const home of [workspaceHome(pod), new URL("ternent/", folderUrl(pod)).href]) {
+    let entries;
+    try {
+      entries = await readDirectory(home, fetchDocument);
+    } catch (error) {
+      if (error instanceof FetchError && error.statusCode === 404) continue;
+      throw error;
+    }
+    for (const entry of entries.filter((entry) => entry.folder)) {
+      const workspace = await readWorkspace(entry.url, fetchDocument);
+      if (workspace) workspaces.push(workspace);
+    }
   }
   return workspaces;
 }
@@ -90,7 +96,7 @@ export async function createWorkspace(
   const response = await fetchDocument(new URL(markerFilename, workspace.url), {
     method: "PUT",
     headers: { "Content-Type": "application/json", "If-None-Match": "*" },
-    body: JSON.stringify({ format: "ternent-workspace", version: 1, name: workspace.name }),
+    body: JSON.stringify({ format: "concord-workspace", version: 1, name: workspace.name }),
   });
   if (!response.ok && response.status !== 412)
     throw new Error(`Could not create workspace details (${response.status}).`);

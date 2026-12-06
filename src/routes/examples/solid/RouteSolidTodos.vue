@@ -16,7 +16,7 @@ import ToolPage from "@/components/ToolPage.vue";
 import HelpTip from "@/components/HelpTip.vue";
 import SolidDirectory from "@/modules/solid-workspace/SolidDirectory.vue";
 import SolidWorkspacePicker from "@/modules/solid-workspace/SolidWorkspacePicker.vue";
-import { markerFilename, type SolidWorkspace } from "@/modules/solid-workspace/workspace";
+import { markerFilenames, type SolidWorkspace } from "@/modules/solid-workspace/workspace";
 import DemoIdentityDialog from "@/modules/demo-identity/components/DemoIdentityDialog.vue";
 import { useDemoIdentityApi } from "@/modules/demo-identity";
 import { TodoDocument } from "@/modules/solid-todos/document";
@@ -71,7 +71,9 @@ const canBrowse = computed(
     ),
 );
 const workspaceMetadata = computed(() =>
-  workspace.value ? [new URL(markerFilename, workspace.value.url).href] : [],
+  workspace.value
+    ? markerFilenames.map((filename) => new URL(filename, workspace.value!.url).href)
+    : [],
 );
 const hasDraft = computed(() => Boolean(task.value.trim() || editing.value));
 const todos = computed(() => document.value?.state.todos ?? []);

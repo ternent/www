@@ -89,15 +89,20 @@ Solid provider's login SDK. Documents contain plaintext signed history. Solid ow
 resource access and sharing; the app changes no access policies or profiles.
 The app discovers storage from the signed-in WebID's profile with Inrupt's
 `getPodUrlAll`. A single Pod is selected automatically; multiple Pods require a choice.
-On first use, name a workspace. Setup creates `/ternent/<name-slug>/` in the selected
-Pod and writes `.ternent.json` immediately. The marker contains only
-`{"format":"ternent-workspace","version":1,"name":"My workspace"}`. This is generic
+On first use, name a workspace. Setup creates `/concord/<name-slug>/` in the selected
+Pod and writes `.concord.json` immediately. The marker contains only
+`{"format":"concord-workspace","version":1,"name":"My workspace"}`. This is generic
 workspace metadata; it contains no document index, to-do schema or identity material.
 Containers and the marker use create-only writes. Retrying setup reuses an existing
 valid marker; invalid or unsupported markers are reported and never overwritten.
 Setup failures retain the entered name and can retry.
 
-Reconnect discovers workspace folders under `/ternent/` and reads their markers.
+Reconnect discovers workspace folders under `/concord/` and reads their markers.
+Existing `/ternent/` workspaces with `.ternent.json` markers are also recognised,
+including remembered selections. They stay at their existing locations; discovery
+does not move files or rewrite metadata. Both marker filenames are reserved and
+hidden from the document picker. New markers use `concord-workspace`; the reader
+also accepts the existing `ternent-workspace` format at version 1.
 The remembered workspace, or the sole workspace, is selected automatically; multiple
 workspaces require a choice. Missing workspace storage offers creation, while denied
 or invalid metadata reads show an error. Workspace setup and directory helpers live
@@ -105,7 +110,7 @@ in `src/modules/solid-workspace`; the document adapter retains its pull/push int
 
 The directory stays inside the selected workspace, with breadcrumbs stopping at its
 root. It shows folders and all files advertised by Solid container metadata except
-the workspace's own `.ternent.json` marker, which is reserved for setup.
+the workspace's own `.concord.json` marker, which is reserved for setup.
 Click a folder to browse it, use breadcrumbs to go back, and click a file to open it.
 Listing reads metadata only; document contents are fetched and verified on opening.
 Unsupported or invalid files leave the accepted list unchanged.
@@ -145,7 +150,7 @@ Manual browser review:
    retry. Unlock with the existing password/authenticator flow, and check create and
    recovery modes on a separate test identity.
 2. With no existing workspace, check that connecting only reads metadata. Give the
-   workspace a name and create it; verify its folder and minimal `.ternent.json`
+   workspace a name and create it; verify its folder and minimal `.concord.json`
    marker in the Pod. Blank names stay disabled; denied reads and failed writes show
    errors and allow retry without losing the name. Check multiple workspaces and
    remembered selection after reconnect. Existing Pod files must remain untouched.

@@ -79,7 +79,7 @@ watch(() => [props.pod, props.fetch], load, { immediate: true, flush: "sync" });
         <h2>{{ selected?.name || "Your workspace" }}</h2>
       </div>
       <HelpTip label="About workspaces"
-        >A named folder in your Pod for any Ternent documents. Its .ternent.json file stores the
+        >A named folder in your Pod for any Ternent documents. Its .concord.json file stores the
         workspace format, version and name. Creating a workspace saves this setup immediately;
         document changes still use Push.</HelpTip
       >

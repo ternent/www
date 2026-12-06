@@ -40,13 +40,13 @@ let session: {
   logout: ReturnType<typeof vi.fn>;
 };
 const cleanups: (() => void)[] = [];
-const root = "https://pod.example/documents/ternent/personal/";
+const root = "https://pod.example/documents/concord/personal/";
 const url = `${root}todos.json`;
 function seedWorkspace(podRoot: string) {
   pod.set(
-    `${workspaceUrl(podRoot, "Personal")}.ternent.json`,
+    `${workspaceUrl(podRoot, "Personal")}.concord.json`,
     new TextEncoder().encode(
-      JSON.stringify({ format: "ternent-workspace", version: 1, name: "Personal" }),
+      JSON.stringify({ format: "concord-workspace", version: 1, name: "Personal" }),
     ),
   );
 }
@@ -209,10 +209,10 @@ test("first use asks for a workspace and saves new documents only inside it", as
   await vi.waitFor(() =>
     expect(wrapper.get(".solid-directory").attributes("aria-busy")).toBe("false"),
   );
-  const workspace = "https://pod.example/documents/ternent/weekend-plans/";
+  const workspace = "https://pod.example/documents/concord/weekend-plans/";
   expect(wrapper.get('[aria-label="Folder path"]').text()).toBe("Weekend plans");
   expect(wrapper.find('[aria-label="Open old.json"]').exists()).toBe(false);
-  expect(wrapper.find('[aria-label="Open .ternent.json"]').exists()).toBe(false);
+  expect(wrapper.find('[aria-label="Open .concord.json"]').exists()).toBe(false);
   expect(wrapper.get(".directory-message").text()).toBe("This folder is empty.");
   const setupWrites = pod.requests.filter((request) => request.method === "PUT").length;
   expect(setupWrites).toBe(3);
@@ -234,7 +234,7 @@ test("workspace metadata is reserved while older files remain reachable by URL",
   await saved.add("Older list", identity);
   await saved.push(createSolidAdapter({ fetch: pod.fetch }));
   const { wrapper } = await open();
-  await wrapper.get("#solid-filename").setValue(".ternent.json");
+  await wrapper.get("#solid-filename").setValue(".concord.json");
   await button(wrapper, "New list").trigger("click");
   await idle(wrapper);
   expect(wrapper.get(".todos-notice").text()).toContain("reserved");
@@ -247,12 +247,44 @@ test("workspace metadata is reserved while older files remain reachable by URL",
   expect(wrapper.get('[aria-label="Folder path"]').text()).toBe("Personal");
 });
 
+test("a remembered Ternent workspace reopens in place with its marker hidden", async () => {
+  pod = createSolidPod({ strictFolders: true });
+  session.fetch = pod.fetch;
+  const existingRoot = "https://pod.example/documents/ternent/existing/";
+  pod.set(
+    `${existingRoot}.ternent.json`,
+    new TextEncoder().encode(
+      JSON.stringify({ format: "ternent-workspace", version: 1, name: "Existing" }),
+    ),
+  );
+  const saved = await TodoDocument.create(`${existingRoot}todos.json`, identity);
+  await saved.add("Keep the existing workspace", identity);
+  await saved.push(createSolidAdapter({ fetch: pod.fetch }));
+  sessionStorage.setItem(
+    "ternent/solid/location",
+    JSON.stringify({
+      pod: "https://pod.example/documents/",
+      workspace: existingRoot,
+      folder: existingRoot,
+    }),
+  );
+  const { wrapper } = await open();
+  expect(wrapper.get('[aria-label="Folder path"]').text()).toBe("Existing");
+  expect(wrapper.find('[aria-label="Open .ternent.json"]').exists()).toBe(false);
+  await wrapper.get('[aria-label="Open todos.json"]').trigger("click");
+  await idle(wrapper);
+  expect(wrapper.get(".todo-title").text()).toBe("Keep the existing workspace");
+  expect(wrapper.get(".todo-location").text()).toBe(`${existingRoot}todos.json`);
+  expect(pod.get(`${existingRoot}.concord.json`)).toBeUndefined();
+  expect(pod.requests.filter((request) => request.method === "PUT")).toHaveLength(1);
+});
+
 test("choosing another workspace preserves the open document and unfinished edit", async () => {
   const work = workspaceUrl("https://pod.example/documents/", "Work");
   pod.set(
-    `${work}.ternent.json`,
+    `${work}.concord.json`,
     new TextEncoder().encode(
-      JSON.stringify({ format: "ternent-workspace", version: 1, name: "Work" }),
+      JSON.stringify({ format: "concord-workspace", version: 1, name: "Work" }),
     ),
   );
   sessionStorage.setItem("ternent/solid/location", JSON.stringify({ workspace: root }));
@@ -468,7 +500,7 @@ test("one advertised Pod needs only a filename to create and push a list", async
   await wrapper.get("#solid-filename").setValue("Shopping list");
   await button(wrapper, "New list").trigger("click");
   await idle(wrapper);
-  const target = "https://pod.example/documents/ternent/personal/Shopping%20list.json";
+  const target = "https://pod.example/documents/concord/personal/Shopping%20list.json";
   expect(wrapper.get(".todo-location").text()).toBe(target);
   expect(pod.requests.filter((request) => request.method === "PUT")).toHaveLength(0);
   await button(wrapper, "Push").trigger("click");
@@ -482,7 +514,7 @@ test("one advertised Pod needs only a filename to create and push a list", async
 });
 
 test("folders can be browsed and a new list is saved in the selected folder", async () => {
-  pod.addFolder("https://pod.example/documents/ternent/personal/Plans/");
+  pod.addFolder("https://pod.example/documents/concord/personal/Plans/");
   const { wrapper } = await open();
   await wrapper.get('[aria-label="Open folder Plans"]').trigger("click");
   await vi.waitFor(() =>
@@ -492,7 +524,7 @@ test("folders can be browsed and a new list is saved in the selected folder", as
   await button(wrapper, "New list").trigger("click");
   await idle(wrapper);
   expect(wrapper.get(".todo-location").text()).toBe(
-    "https://pod.example/documents/ternent/personal/Plans/Friday.json",
+    "https://pod.example/documents/concord/personal/Plans/Friday.json",
   );
   await add(wrapper, "Save in this folder");
   await button(wrapper, "Push").trigger("click");
@@ -500,9 +532,9 @@ test("folders can be browsed and a new list is saved in the selected folder", as
   await vi.waitFor(() =>
     expect(wrapper.get('[aria-label="Open Friday.json"]').attributes("disabled")).toBeUndefined(),
   );
-  expect(pod.get("https://pod.example/documents/ternent/personal/Plans/Friday.json")).toBeDefined();
+  expect(pod.get("https://pod.example/documents/concord/personal/Plans/Friday.json")).toBeDefined();
   expect(JSON.parse(sessionStorage.getItem("ternent/solid/location")!).folder).toBe(
-    "https://pod.example/documents/ternent/personal/Plans/",
+    "https://pod.example/documents/concord/personal/Plans/",
   );
   cleanups.pop()!();
   const { wrapper: revisited } = await open();
@@ -517,7 +549,7 @@ test("folders can be browsed and a new list is saved in the selected folder", as
 
 test("clicking an unsupported listed file preserves the current list", async () => {
   pod.set(
-    "https://pod.example/documents/ternent/personal/photo.png",
+    "https://pod.example/documents/concord/personal/photo.png",
     new TextEncoder().encode("not a signed document"),
   );
   const { wrapper } = await open();
@@ -566,7 +598,7 @@ test("multiple advertised Pods require a choice and use its workspace", async ()
   await button(wrapper, "New list").trigger("click");
   await idle(wrapper);
   expect(wrapper.get(".todo-location").text()).toBe(
-    "https://pod.example/second/ternent/personal/todos.json",
+    "https://pod.example/second/concord/personal/todos.json",
   );
 });
 
@@ -597,7 +629,7 @@ test("a fresh visit restores the chosen Pod and workspace and opens its saved li
   await idle(wrapper);
   expect(wrapper.get(".todo-title").text()).toBe("Find me after refresh");
   expect(wrapper.get(".todo-location").text()).toBe(
-    "https://pod.example/second/ternent/personal/Errands.json",
+    "https://pod.example/second/concord/personal/Errands.json",
   );
 });
 
@@ -654,6 +686,6 @@ test("a stale discovery response cannot select storage from a previous login", a
   await button(wrapper, "New list").trigger("click");
   await idle(wrapper);
   expect(wrapper.get(".todo-location").text()).toBe(
-    "https://pod.example/new-account/ternent/personal/todos.json",
+    "https://pod.example/new-account/concord/personal/todos.json",
   );
 });

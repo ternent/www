@@ -22,16 +22,16 @@ test("a generic workspace creates Solid containers and a minimal create-only mar
     return pod.fetch(input, init);
   };
   const workspace = await createWorkspace(root, "  My workspace  ", fetchDocument);
-  expect(workspace).toEqual({ url: `${root}ternent/my-workspace/`, name: "My workspace" });
+  expect(workspace).toEqual({ url: `${root}concord/my-workspace/`, name: "My workspace" });
   expect(writes.map((request) => request.url)).toEqual([
-    `${root}ternent/`,
+    `${root}concord/`,
     workspace.url,
-    `${workspace.url}.ternent.json`,
+    `${workspace.url}.concord.json`,
   ]);
   expect(writes.every((request) => request.headers.get("If-None-Match") === "*")).toBe(true);
   expect(
-    JSON.parse(new TextDecoder().decode(pod.get(`${workspace.url}.ternent.json`)!.bytes)),
-  ).toEqual({ format: "ternent-workspace", version: 1, name: "My workspace" });
+    JSON.parse(new TextDecoder().decode(pod.get(`${workspace.url}.concord.json`)!.bytes)),
+  ).toEqual({ format: "concord-workspace", version: 1, name: "My workspace" });
   expect(await listWorkspaces(root, pod.fetch)).toEqual([workspace]);
   const count = writes.length;
   expect(await createWorkspace(root, "My workspace", fetchDocument)).toEqual(workspace);
@@ -39,22 +39,47 @@ test("a generic workspace creates Solid containers and a minimal create-only mar
 });
 
 test("workspace names cannot escape the workspace home", () => {
-  expect(workspaceUrl(root, "Café & plans")).toBe(`${root}ternent/caf%C3%A9-plans/`);
+  expect(workspaceUrl(root, "Café & plans")).toBe(`${root}concord/caf%C3%A9-plans/`);
   for (const name of ["", " ", "../outside", "a/b", "a\\b", "bad\u0000name", "...", "x".repeat(81)])
     expect(() => workspaceUrl(root, name)).toThrow();
+});
+
+test("existing Ternent workspaces remain discoverable alongside new Concord workspaces without writes", async () => {
+  const pod = createSolidPod({ strictFolders: true });
+  const existing = { url: `${root}ternent/existing/`, name: "Existing" };
+  const marker = encode({ format: "ternent-workspace", version: 1, name: existing.name });
+  pod.set(`${existing.url}.ternent.json`, marker);
+  expect(await listWorkspaces(root, pod.fetch)).toEqual([existing]);
+  const created = await createWorkspace(root, "New", pod.fetch);
+  pod.requests.length = 0;
+  expect(await listWorkspaces(root, pod.fetch)).toEqual([created, existing]);
+  expect(pod.get(`${existing.url}.ternent.json`)!.bytes).toEqual(marker);
+  expect(pod.get(`${existing.url}.concord.json`)).toBeUndefined();
+  expect(pod.requests.every((request) => request.method === "GET")).toBe(true);
+});
+
+test("an unsupported Concord marker is reported even when an older marker is present", async () => {
+  const pod = createSolidPod();
+  const url = workspaceUrl(root, "Future");
+  pod.set(
+    `${url}.concord.json`,
+    encode({ format: "concord-workspace", version: 2, name: "Future" }),
+  );
+  pod.set(`${url}.ternent.json`, encode({ format: "ternent-workspace", version: 1, name: "Old" }));
+  await expect(readWorkspace(url, pod.fetch)).rejects.toThrow("not supported");
 });
 
 test("invalid or future workspace details are never overwritten", async () => {
   const pod = createSolidPod();
   const url = workspaceUrl(root, "Existing");
   for (const bytes of [
-    encode({ format: "ternent-workspace", version: 2, name: "Existing" }),
+    encode({ format: "concord-workspace", version: 2, name: "Existing" }),
     encode({ name: "Unrelated" }),
     new TextEncoder().encode("invalid"),
   ]) {
-    pod.set(`${url}.ternent.json`, bytes);
+    pod.set(`${url}.concord.json`, bytes);
     await expect(createWorkspace(root, "Existing", pod.fetch)).rejects.toThrow();
-    expect(pod.get(`${url}.ternent.json`)!.bytes).toEqual(bytes);
+    expect(pod.get(`${url}.concord.json`)!.bytes).toEqual(bytes);
   }
   expect(pod.requests.every((request) => request.method === "GET")).toBe(true);
 });
@@ -75,7 +100,7 @@ test("a failed marker write can retry without replacing existing folders or docu
   let fail = true;
   const fetchDocument: typeof fetch = (input, init) => {
     const request = new Request(input, init);
-    if (request.method === "PUT" && request.url.endsWith(".ternent.json") && fail) {
+    if (request.method === "PUT" && request.url.endsWith(".concord.json") && fail) {
       fail = false;
       return Promise.reject(new TypeError("Network interrupted"));
     }
@@ -93,10 +118,10 @@ test("a concurrent workspace creator wins without having its marker replaced", a
   const url = workspaceUrl(root, "Team");
   const fetchDocument: typeof fetch = (input, init) => {
     const request = new Request(input, init);
-    if (request.method === "PUT" && request.url.endsWith(".ternent.json"))
+    if (request.method === "PUT" && request.url.endsWith(".concord.json"))
       pod.set(
         request.url,
-        encode({ format: "ternent-workspace", version: 1, name: "Team workspace" }),
+        encode({ format: "concord-workspace", version: 1, name: "Team workspace" }),
       );
     return pod.fetch(input, init);
   };

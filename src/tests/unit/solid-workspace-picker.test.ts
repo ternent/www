@@ -22,8 +22,8 @@ async function idle(wrapper: VueWrapper) {
 function seed(pod: ReturnType<typeof createSolidPod>, podRoot: string, name: string) {
   const url = workspaceUrl(podRoot, name);
   pod.set(
-    `${url}.ternent.json`,
-    new TextEncoder().encode(JSON.stringify({ format: "ternent-workspace", version: 1, name })),
+    `${url}.concord.json`,
+    new TextEncoder().encode(JSON.stringify({ format: "concord-workspace", version: 1, name })),
   );
   return { url, name };
 }
@@ -84,7 +84,7 @@ test("a late response from another Pod cannot replace the selected workspace", a
   const other = seed(pod, otherRoot, "Current");
   let release!: () => void;
   const fetchDocument: typeof fetch = async (input, init) => {
-    if (String(input) === `${root}ternent/`)
+    if (String(input) === `${root}concord/`)
       await new Promise<void>((resolve) => {
         release = resolve;
       });
