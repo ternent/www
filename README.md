@@ -79,6 +79,11 @@ Earlier `/playground` URLs redirect to `/examples`. Former playground/examples i
 
 `/examples` shares the site header, footer, content width and tool-page heading with Inspector. Its contained notes app comes with readers, collections, an entry list and an editor. A compact bottom strip owns auto-commit, staged changes, Commit and Discard. JSON, history and verification live in the standalone Inspector. Inspect document transfers a committed snapshot and the selected reader's inspection in memory; unfinished editor text and drafts stay in Examples.
 
+The editor requires a nonblank title and content before saving or staging. Whitespace-only
+fields and unchanged edits keep the action disabled, including title-only whitespace changes.
+Existing signed histories remain readable; history review
+after a failed save stays available even if the editor fields are empty.
+
 `src/modules/examples/model.ts` owns event validation and a deterministic reducer. Note
 identifiers are scoped to their collection. The model accepts Alice and Bob as writers
 of plaintext/shared notes and Alice as the writer of her notebook. These are demo
@@ -202,6 +207,18 @@ open for ordinary JSON, so unsupported files remain immediately browsable. Ident
 the actual generated phrase length (12 words by default) and accepts valid 12- or 24-word
 recovery phrases. Authenticator QR codes retain a white backing for scannability in both themes.
 
+Tool buttons share one style across demos and build guides. Primary actions keep an
+opaque fill and the same foreground through hover and press; selected rows and navigation
+keep their accent on hover. Neutral controls use surface states. Tool panels share subtle
+shadows and rounded edges, with quieter toolbar and list surfaces. These refinements use
+the existing palettes and retain the established layouts and content.
+
+Library colours appear only on the existing menu icons and tiny package markers in
+build guides. Tool pages retain the neutral site palette. Guides have a short entrance
+transition; the Notes head ID briefly acknowledges a successfully verified commit.
+Initial loading, staging, failed saves and reader changes do not trigger that feedback.
+Both animations are disabled for reduced motion.
+
 Run `pnpm dev` or preview the production build. Check these flows in light and dark
 mode at desktop and narrow widths. Browser, visual and accessibility review remains
 manual; the automated checks do not establish these results.
@@ -209,6 +226,10 @@ manual; the automated checks do not establish these results.
 1. Open the homepage and use each package action and the Tools menu. Confirm section
    navigation, prepared Inspector focus, standard header/footer and keyboard focus.
 2. Open Examples while its document is generating, then try every reader and collection.
+   Start a new note: saving stays disabled for blank or whitespace-only title/content.
+   Fill both fields to enable it, then repeat with auto-commit off for Stage change.
+   Open an existing note: the action stays disabled until it changes. Clear either field
+   to block the edit, and undo the change to restore the saved content and disabled action.
    Check the visible note list, reader selector, collection tabs, protected empty states and
    read-only editor controls. Grant Bob Alice's notebook key: historical notes become readable while
    editing stays disabled. Stage a change with auto-commit off; reader/collection changes
@@ -242,6 +263,20 @@ manual; the automated checks do not establish these results.
    code and brief should become selectable with useful feedback. Keep a Notes draft,
    an Inspector file, edited Seal content and unfinished Identity setup while opening
    and closing each guide. Confirm each survives, with no current data in the brief.
+8. Check primary actions on the homepage and all tools at rest, hover, press and keyboard
+   focus in both themes. Purple fills must remain opaque and labels readable. Compare
+   neutral actions, quiet copy buttons, the expanded Build with this action, help and
+   close controls. Hover the selected note, history record, JSON node and navigation item:
+   each must retain its selection cue. Trigger disabled controls through an empty note
+   title, staged work and busy Identity forms; hovering must not show an enabled state.
+   At narrow widths, check wrapped controls and focus outlines near panel edges. With
+   reduced motion enabled, colour changes should happen without transition effects.
+9. Open the Tools menu and each build guide in both themes. Confirm library colours
+   stay on the small icons and package markers, with neutral page backgrounds. Open
+   and close a guide while keeping a draft. Save a note or commit staged work and watch
+   the head ID briefly acknowledge the new commit. Initial load, staging and changing
+   readers should not show that acknowledgement. Repeat with reduced motion enabled:
+   the feedback remains functional with no entrance or commit animation.
 
 ## Editing the website
 

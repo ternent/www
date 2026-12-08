@@ -16,6 +16,7 @@ function reference(key: PackageName) {
   const version = packageVersions[key];
   return {
     ...packages[key],
+    library: key,
     package: `@ternent/${key}`,
     version,
     api: `https://cdn.jsdelivr.net/npm/@ternent/${key}@${version}/llms.txt`,

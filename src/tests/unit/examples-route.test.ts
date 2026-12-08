@@ -90,6 +90,7 @@ test("a failed save retains editor content and offers committed history without 
   expect(wrapper.get('.note-editor button[type="submit"]').text()).toContain("Inspect history");
   expect(wrapper.get("#notes-reader").attributes("disabled")).toBeDefined();
   expect(save).toHaveBeenCalledTimes(1);
+  expect(wrapper.find(".head-label.just-committed").exists()).toBe(false);
   expect(wrapper.get<HTMLInputElement>("#note-title").element.value).toBe("Keep this failed save");
   await wrapper.get('[role="alert"] .text-button').trigger("click");
   await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/inspect/history"));
@@ -145,6 +146,7 @@ test("the Notes guide preserves the selected reader, unfinished editor and commi
 
 test("the compact commit strip stages in memory while Inspector receives only committed history", async () => {
   const { router, wrapper } = await open("/examples", true);
+  expect(wrapper.find(".head-label.just-committed").exists()).toBe(false);
   const head = wrapper.get(".head-label").attributes("title");
   await wrapper.get(".auto-commit input").setValue(false);
   await vi.waitFor(() =>
@@ -153,6 +155,7 @@ test("the compact commit strip stages in memory while Inspector receives only co
   await wrapper.get("#note-title").setValue("A staged edit");
   await wrapper.get(".note-editor").trigger("submit");
   await vi.waitFor(() => expect(wrapper.get(".commit-summary").text()).toContain("1 staged event"));
+  expect(wrapper.find(".head-label.just-committed").exists()).toBe(false);
   await wrapper.get('[data-test="inspect-document"]').trigger("click");
   await vi.waitFor(() => expect(wrapper.find(".file-summary").exists()).toBe(true));
   expect(wrapper.get(".file-facts").text()).toContain(head);
@@ -164,6 +167,7 @@ test("the compact commit strip stages in memory while Inspector receives only co
     .find((button) => button.text().includes("Commit changes"))!;
   await commit.trigger("click");
   await vi.waitFor(() => expect(wrapper.get(".head-label").attributes("title")).not.toBe(head));
+  expect(wrapper.find(".head-label.just-committed").exists()).toBe(true);
   expect(wrapper.get(".commit-summary").text()).toContain("Changes will be staged");
 }, 15_000);
 
@@ -181,11 +185,13 @@ test("granting Bob historical read access keeps notebook editing disabled and pl
     expect(wrapper.get(".group-access button").text()).toContain("recorded grant"),
   );
   expect(wrapper.get(".group-access button").attributes("disabled")).toBeDefined();
+  expect(wrapper.find(".head-label.just-committed").exists()).toBe(true);
   await reader("Bob");
   await vi.waitFor(() =>
     expect(wrapper.get<HTMLSelectElement>("#notes-reader").element.value).toBe("bob"),
   );
   expect(wrapper.get(".entry-list").text()).toContain("The quiet notebook");
+  expect(wrapper.find(".head-label.just-committed").exists()).toBe(false);
   expect(wrapper.get(".note-editor fieldset").attributes("disabled")).toBeDefined();
   await collection("Shared").trigger("click");
   expect(wrapper.get(".note-editor fieldset").attributes("disabled")).toBeUndefined();
