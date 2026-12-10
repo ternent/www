@@ -216,7 +216,7 @@
     height: 44px;
     margin-bottom: 16px;
     border: 1px solid var(--line);
-    border-radius: 50%;
+    border-radius: 2px;
     color: var(--muted);
     font-size: 23px;
   }

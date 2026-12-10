@@ -37,6 +37,33 @@
     margin: auto;
     padding: 32px 32px 36px;
   }
+  .identity-flow:has(.identity-phrase) {
+    max-width: none;
+    padding: 0;
+  }
+  .identity-flow:has(.identity-phrase) .identity-steps {
+    margin: 0;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--ui-border);
+    font-family: var(--font-mono);
+  }
+  .identity-phrase {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .identity-phrase-main {
+    min-width: 0;
+    padding: 32px;
+  }
+  .identity-phrase-confirmation {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 32px;
+    border-left: 1px solid var(--ui-border);
+    background: var(--ui-surface-low);
+  }
   .identity-heading {
     margin-bottom: 26px;
   }
@@ -73,7 +100,7 @@
   .identity-words {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    gap: 0;
     list-style: none;
     padding: 0;
     margin: 0 0 18px;
@@ -81,19 +108,23 @@
   .identity-words li {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 12px;
+    padding: 14px;
     border: 1px solid var(--ui-border);
-    border-radius: var(--tool-control-radius);
+    border-radius: 0;
     background: var(--ui-surface);
     min-width: 0;
+  }
+  .identity-words {
+    font-family: var(--font-mono);
   }
   .identity-words li span {
     font-size: 14px;
     color: var(--ui-fg-muted);
   }
   .identity-words strong {
-    font-size: 18px;
+    font-size: 15px;
+    line-height: 24px;
     overflow-wrap: anywhere;
   }
   .identity-phrase-actions {
@@ -188,7 +219,7 @@
     height: auto;
     background: white;
     padding: 10px;
-    border-radius: 7px;
+    border-radius: 2px;
   }
   .identity-secret {
     margin-top: 14px;
@@ -203,7 +234,7 @@
   .identity-panel {
     padding: 18px;
     border: 1px solid var(--ui-border);
-    border-radius: 9px;
+    border-radius: 2px;
     background: var(--ui-surface);
     margin-bottom: 26px;
   }
@@ -239,7 +270,18 @@
     line-height: 1.75;
     margin-top: 12px;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 767px) {
+    .identity-phrase {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .identity-phrase-main,
+    .identity-phrase-confirmation {
+      padding: 24px 20px;
+    }
+    .identity-phrase-confirmation {
+      border-left: 0;
+      border-top: 1px solid var(--ui-border);
+    }
     .identity-words {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }

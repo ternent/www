@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { nextTick, ref, useId } from "vue";
 import BuildGuidePanel from "./BuildGuidePanel.vue";
+import { useRoute } from "vue-router";
+import { toolLinks } from "@/app/config/tools";
 import type { BuildGuide } from "@/modules/build-guides/guides";
 defineProps<{ title: string; description: string; guide?: BuildGuide }>();
+const route = useRoute();
 const guideOpen = ref(false);
 const guideId = useId();
 const guideButton = ref<HTMLButtonElement | null>(null);
@@ -34,46 +37,108 @@ async function closeGuide() {
       </button>
     </header>
     <BuildGuidePanel v-if="guide && guideOpen" :id="guideId" :guide="guide" @close="closeGuide" />
-    <slot />
+    <nav class="tool-navigation" aria-label="Tools">
+      <RouterLink
+        v-for="tool in toolLinks"
+        :key="tool.id"
+        :to="tool.path"
+        :aria-current="
+          route.path === tool.path || (!tool.exact && route.path.startsWith(`${tool.path}/`))
+            ? 'page'
+            : undefined
+        "
+        >{{ tool.label }}</RouterLink
+      >
+    </nav>
+    <div class="tool-workspace"><slot /></div>
   </main>
 </template>
 
 <style scoped>
 .tool-page {
   min-width: 0;
-  padding-block: clamp(32px, 5vw, 56px) clamp(64px, 8vw, 104px);
+  padding: 0;
+  border-inline: 1px solid var(--ui-border);
+}
+.tool-workspace {
+  padding: 32px;
 }
 .tool-heading {
-  margin-bottom: 36px;
+  padding: 40px 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 22px;
+  gap: 24px;
   flex-wrap: wrap;
+  border-bottom: 1px solid var(--ui-border);
+  background-image:
+    linear-gradient(var(--grid-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-ink) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 .build-entry {
-  gap: 9px;
   flex-shrink: 0;
 }
-.tool-heading .build-entry[aria-expanded="true"] {
+.build-entry[aria-expanded="true"] {
   color: var(--ui-primary);
-  border-color: color-mix(in srgb, var(--ui-primary) 50%, var(--ui-border));
   background: var(--ui-primary-muted);
 }
-.tool-heading .build-entry[aria-expanded="true"]:hover {
-  background: color-mix(in srgb, var(--ui-primary) 12%, var(--ui-bg));
-}
 .tool-heading h1 {
-  font-size: clamp(30px, 4vw, 42px);
-  line-height: 1.15;
-  letter-spacing: -0.045em;
-  font-weight: 500;
+  font-size: 36px;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 600;
 }
 .tool-heading p {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   max-width: 46ch;
   font-size: 18px;
-  line-height: 1.7;
+  line-height: 1.6;
   color: var(--ui-fg-muted);
+}
+.tool-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--ui-border);
+  margin: 0;
+  background: var(--ui-surface-low);
+}
+.tool-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 20px;
+  text-decoration: none;
+  font: 12px/1.4 var(--font-mono);
+}
+.tool-navigation a:hover {
+  background: var(--ui-surface-hover);
+}
+.tool-navigation a[aria-current] {
+  color: var(--ui-primary);
+  background: var(--ui-surface);
+  border-bottom: 2px solid var(--ui-primary);
+  margin-bottom: -1px;
+}
+.tool-page > :deep(.build-guide) {
+  margin-top: 24px;
+}
+@media (max-width: 767px) {
+  .tool-page {
+    padding: 0;
+  }
+  .tool-workspace {
+    padding: 20px;
+  }
+  .tool-heading {
+    padding: 32px 20px;
+  }
+  .tool-heading h1 {
+    font-size: 26px;
+  }
+  .tool-navigation a {
+    padding-inline: 12px;
+    flex: 1 1 auto;
+  }
 }
 </style>

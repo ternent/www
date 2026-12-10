@@ -28,8 +28,8 @@ export const appSeoConfig = {
   shortName: "ternent.dev",
   description:
     "Open-source tools for local-first, encrypted, verifiable software. Build applications on portable keys and signed history.",
-  themeColor: "#67e8f9",
-  backgroundColor: "#0b1217",
+  themeColor: "#111214",
+  backgroundColor: "#111214",
   lang: "en",
 } as const satisfies AppSeoConfig;
 

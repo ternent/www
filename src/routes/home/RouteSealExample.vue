@@ -80,18 +80,20 @@ onMounted(start);
             class="raw-editor"
             spellcheck="false"
             :disabled="busy"
-          ></textarea
-          ><button class="button primary" :disabled="busy || !proof" @click="verify">
-            {{ busy ? "Checking…" : "Verify content" }}
-          </button>
+          ></textarea>
+          <div class="seal-actions">
+            <button class="button primary" :disabled="busy || !proof" @click="verify">
+              {{ busy ? "Checking…" : "Verify content" }}
+            </button>
+          </div>
         </section>
         <section
           class="seal-result"
-          :class="{ failed: error || (result && !result.valid) }"
+          :class="{ failed: error || (result && !result.valid), verified: result?.valid }"
           aria-label="Verification result"
         >
-          <div :role="error ? 'alert' : 'status'" aria-live="polite">
-            <span class="small muted">Verification</span>
+          <span class="small muted seal-verification-label">Verification</span>
+          <div class="seal-outcome" :role="error ? 'alert' : 'status'" aria-live="polite">
             <h2>
               {{
                 busy
@@ -185,7 +187,7 @@ onMounted(start);
 </template>
 <style scoped>
 .seal-example {
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-strong);
   border-radius: var(--tool-panel-radius);
   box-shadow: var(--tool-panel-shadow);
 }
@@ -195,7 +197,7 @@ onMounted(start);
 }
 .seal-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 }
 .seal-content-panel label {
   font-size: 18px;
@@ -203,24 +205,73 @@ onMounted(start);
 .seal-content-panel .raw-editor {
   height: 240px;
   min-height: 240px;
-  font: inherit;
-  font-size: 19px;
-  line-height: 1.85;
-  border: 0;
-  background: transparent;
-  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.6;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+  padding: 16px;
 }
 .seal-result {
-  padding: 30px;
+  padding: 32px;
   border-left: 1px solid var(--ui-border);
   background: color-mix(in srgb, var(--ui-surface) 30%, var(--ui-bg));
   min-width: 0;
 }
+.seal-content-panel {
+  padding: 32px;
+}
+.seal-content-panel label,
+.seal-verification-label {
+  font: 12px/1.4 var(--font-mono);
+  text-transform: uppercase;
+}
+.seal-body {
+  min-height: 384px;
+}
+.seal-actions {
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border);
+}
+.seal-verification-label {
+  display: block;
+  margin-bottom: 24px;
+}
+.seal-outcome {
+  padding: 20px;
+  border: 1px solid var(--ui-border);
+  border-left: 4px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+}
+.seal-result.verified .seal-outcome {
+  border-left-color: var(--ui-success);
+  background: var(--ui-success-bg);
+}
+.seal-result.failed .seal-outcome {
+  border-left-color: var(--ui-danger);
+  background: var(--ui-critical-bg);
+}
 .seal-result h2 {
-  margin: 12px 0;
+  margin: 0 0 4px;
+  font-size: 22px;
 }
 .seal-result .verification-list {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  font: 12px/1.4 var(--font-mono);
+}
+.seal-result .verification-list > div {
+  padding: 14px;
+}
+.seal-result .verification-list > div:last-child {
+  border-bottom: 0;
+}
+
+.seal-result .verification-list {
   margin-top: 24px;
+}
+.seal-result.verified h2 {
+  color: var(--ui-success);
 }
 .seal-result.failed h2 {
   color: var(--ui-danger);
@@ -243,7 +294,7 @@ onMounted(start);
   padding: 18px 24px;
   border-radius: 0 0 var(--tool-panel-radius) var(--tool-panel-radius);
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .seal-body {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -104,7 +104,7 @@ function toggle() {
   width: 32px;
   min-height: 32px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 2px;
   background: transparent;
   color: var(--ui-fg-muted);
   font: inherit;
@@ -122,10 +122,9 @@ function toggle() {
   max-width: min(280px, calc(100vw - 32px));
   padding: 12px 14px;
   border: 1px solid var(--ui-border);
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--ui-bg);
   color: var(--ui-fg);
-  box-shadow: 0 8px 24px #00000014;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.65;

@@ -212,10 +212,11 @@ function reset() {
     <section v-else class="main" aria-label="Example document">
       <header class="intro">
         <div class="document-title"><h2>Portable notes</h2></div>
-        <label class="reader-control" for="notes-reader"
-          >Read as
+        <div class="reader-control">
+          <label for="notes-reader">Read as</label>
           <select
             id="notes-reader"
+            class="mobile-reader"
             :value="app.reader"
             :disabled="busy || saveNeedsReview || !!draft || editorDirty"
             @change="switchReader(($event.target as HTMLSelectElement).value as ActorId)"
@@ -224,11 +225,23 @@ function reset() {
               {{ actor.name }}
             </option>
           </select>
+          <div class="reader-options" role="group" aria-label="Read as">
+            <button
+              v-for="actor in actors"
+              :key="actor.id"
+              type="button"
+              :aria-pressed="app.reader === actor.id"
+              :disabled="busy || saveNeedsReview || !!draft || editorDirty"
+              @click="switchReader(actor.id)"
+            >
+              {{ actor.name }}
+            </button>
+          </div>
           <HelpTip label="About readers"
             >Switch readers to see what their keys unlock. Keys do not grant writing
             authority.</HelpTip
           >
-        </label>
+        </div>
         <div class="document-actions">
           <button
             class="button subtle"
@@ -249,23 +262,24 @@ function reset() {
           </button>
         </div>
       </header>
-      <nav class="collections-nav" aria-label="Collections">
-        <button
-          v-for="group in groups"
-          :key="group.audience"
-          class="group-button"
-          :class="{ active: audience === group.audience }"
-          :aria-pressed="audience === group.audience"
-          :disabled="
-            busy || saveNeedsReview || !!draft || (editorDirty && audience !== group.audience)
-          "
-          @click="selectGroup(group.audience)"
-        >
-          {{ app.groupName(group.audience) }}
-        </button>
-      </nav>
+
       <div class="content-grid">
         <section class="notes-panel" aria-label="Readable notes">
+          <nav class="collections-nav" aria-label="Collections">
+            <button
+              v-for="group in groups"
+              :key="group.audience"
+              class="group-button"
+              :class="{ active: audience === group.audience }"
+              :aria-pressed="audience === group.audience"
+              :disabled="
+                busy || saveNeedsReview || !!draft || (editorDirty && audience !== group.audience)
+              "
+              @click="selectGroup(group.audience)"
+            >
+              {{ app.groupName(group.audience) }}
+            </button>
+          </nav>
           <div class="panel-heading">
             <h2>{{ app.groupName(audience) }}</h2>
             <button
@@ -458,13 +472,16 @@ function reset() {
         </div>
         <div v-else class="sr-only" role="status">{{ notice }}</div>
         <div class="status-strip">
-          <span class="status-label" :class="{ warning: !report || saveNeedsReview }">{{
-            saveNeedsReview
-              ? "Save status needs review"
-              : report
-                ? "History verified"
-                : "Inspection only"
-          }}</span
+          <span
+            class="status-label"
+            :class="{ warning: !report || saveNeedsReview, verified: !!report && !saveNeedsReview }"
+            >{{
+              saveNeedsReview
+                ? "Save status needs review"
+                : report
+                  ? "History verified"
+                  : "Inspection only"
+            }}</span
           ><span>{{ projection?.notes.length ?? "—" }} readable notes</span
           ><span>{{ report?.unreadable ?? "—" }} unreadable batches</span
           ><span

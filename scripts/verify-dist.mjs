@@ -49,8 +49,23 @@ for (const file of readdirSync(root, { recursive: true }).filter(
     const css = [...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)/g)]
       .map((match) => readFileSync(localFile(match[1]), "utf8"))
       .join("\n");
-    const base = css.indexOf(".story .document-workbench");
+    const base = css.search(/\.document-workbench\s*\{/);
     assert.ok(base >= 0, `${file} must include shared workbench styles`);
+    assert.ok(css.includes("--ink:var(--ui-fg)"), `${file} must include workbench theme bindings`);
+    for (const match of css.matchAll(/url\(["']?(\/fonts\/[^)"']+)["']?\)/g)) localFile(match[1]);
+    if (/^inspect(?:\/|\.html$)/.test(file)) {
+      assert.ok(html.includes("inspector-shell"), `${file} must render the standalone shell`);
+      assert.ok(html.includes("workbench-header"), `${file} must render compact tool chrome`);
+      assert.ok(!html.includes('class="site-header"'), `${file} must omit the marketing header`);
+      assert.ok(
+        css.includes("height:100dvh"),
+        `${file} must include the viewport height constraint`,
+      );
+      assert.ok(
+        css.includes("overscroll-behavior:contain"),
+        `${file} must contain independent panel scrolling`,
+      );
+    }
     const override = css.search(
       /\.(?:inspector-page \.inspector|examples-page \.examples)-workbench/,
     );

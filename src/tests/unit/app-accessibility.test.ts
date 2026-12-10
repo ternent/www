@@ -5,6 +5,7 @@ import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import App from "@/App.vue";
 import HeaderTools from "@/components/HeaderTools.vue";
+import RouteInspect from "@/routes/inspect/RouteInspect.vue";
 import { useThemeMode } from "@/modules/ui";
 import { appConfig } from "@/app/config/app.config";
 import { replaceVisibleSection, consumeSectionScroll } from "@/routes/home/navigation";
@@ -28,6 +29,7 @@ async function setup() {
       { path: "/", component: Story, meta: { storySection: "overview" } },
       { path: "/idea", component: Story, meta: { storySection: "idea" } },
       { path: "/examples", component: Examples },
+      { path: "/inspect/:pathMatch(.*)*", component: RouteInspect },
       { path: "/:pathMatch(.*)*", component: Story },
     ],
   });
@@ -122,6 +124,8 @@ describe("site keyboard navigation", () => {
       ["/inspect/verification", "/inspect"],
       ["/demo/identity/recover", "/demo/identity"],
     ]) {
+      await router.push("/");
+      await flushPromises();
       expect(wrapper.find(`.site-footer a[href="${destination}"]`).exists()).toBe(true);
       await router.push(path!);
       await flushPromises();

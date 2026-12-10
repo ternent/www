@@ -1,5 +1,5 @@
 .examples-page .examples-workbench {
-  border: 1px solid var(--line);
+  border: 1px solid var(--ui-border-strong);
   border-radius: var(--tool-panel-radius);
   box-shadow: var(--tool-panel-shadow);
   .intro {
@@ -12,6 +12,49 @@
     gap: 8px;
     color: var(--muted);
   }
+  .intro .document-title {
+    flex: 0 0 auto;
+    padding-right: 16px;
+    border-right: 1px solid var(--line);
+  }
+  .intro .document-title h2 {
+    font: 600 12px/1.4 var(--mono);
+    text-transform: uppercase;
+  }
+  .intro .document-actions {
+    margin-left: auto;
+  }
+  .intro {
+    padding: 14px 24px;
+    gap: 16px;
+  }
+  .reader-control {
+    font: 12px/1.4 var(--mono);
+  }
+  .reader-control .mobile-reader {
+    display: none;
+  }
+  .reader-options {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    background: var(--ui-surface);
+  }
+  .reader-options button {
+    min-height: 26px;
+    padding: 4px 12px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+    font: 12px/1.4 var(--mono);
+    background: transparent;
+  }
+  .reader-options button:last-child {
+    border-right: 0;
+  }
+  .reader-options button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--ui-on-primary);
+  }
   .reader-control select {
     background: var(--ui-surface);
     border: 1px solid var(--line);
@@ -23,16 +66,16 @@
     border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   }
   .collections-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 12px 22px;
+    display: grid;
+    gap: 0;
+    margin: -26px -14px 24px;
+    padding: 16px;
     border-bottom: 1px solid var(--line);
   }
   .group-button {
     background: transparent;
-    border: 0;
-    border-radius: var(--tool-control-radius);
+    border: 1px solid transparent;
+    border-radius: 0;
     padding: 10px 12px;
     min-height: 44px;
     text-align: left;
@@ -43,13 +86,14 @@
   .group-button.active {
     background: var(--accent-soft);
     color: var(--accent);
+    border-left: 2px solid var(--accent);
   }
   .group-button.active:hover:not(:disabled) {
     background: color-mix(in srgb, var(--accent) 12%, var(--paper));
   }
   .content-grid {
     display: grid;
-    grid-template-columns: minmax(210px, 0.6fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr);
   }
   .editor-toolbar {
     display: flex;
@@ -71,7 +115,7 @@
   }
   .access-content {
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 2px;
     background: var(--ui-surface);
     padding: 18px;
     margin-top: 16px;
@@ -126,8 +170,16 @@
     color: var(--muted);
     font-size: 14px;
   }
+  .group-button {
+    justify-content: flex-start;
+    font-family: var(--font-body);
+  }
+  .commit-strip,
+  .auto-commit {
+    font: 12px/1.6 var(--mono);
+  }
   .head-label.just-committed {
-    border-radius: 4px;
+    border-radius: 2px;
     animation: commit-acknowledge 500ms ease-out;
   }
   .example-help {
@@ -145,12 +197,19 @@
   .example-help .text-button {
     padding: 0;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 767px) {
+    .reader-options {
+      display: none;
+    }
+    .reader-control .mobile-reader {
+      display: block;
+    }
     .content-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-    .document-title {
+    .intro .document-title {
       flex-basis: 100%;
+      border-right: 0;
     }
   }
   @media (max-width: 450px) {
@@ -163,6 +222,14 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .group-button {
+      justify-content: flex-start;
+      font-family: var(--font-body);
+    }
+    .commit-strip,
+    .auto-commit {
+      font: 12px/1.6 var(--mono);
+    }
     .head-label.just-committed {
       animation: none;
     }
@@ -171,10 +238,8 @@
 @keyframes commit-acknowledge {
   from {
     background: var(--ui-primary-muted);
-    box-shadow: 0 0 0 4px var(--ui-primary-muted);
   }
   to {
     background: transparent;
-    box-shadow: 0 0 0 4px transparent;
   }
 }

@@ -133,11 +133,8 @@ summary svg {
   padding: 8px;
   list-style: none;
   border: 1px solid var(--ui-border);
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--ui-bg);
-  box-shadow:
-    0 4px 12px color-mix(in srgb, var(--ui-fg) 5%, transparent),
-    0 16px 40px color-mix(in srgb, var(--ui-fg) 8%, transparent);
 }
 .tool-links a {
   display: flex;
@@ -145,7 +142,7 @@ summary svg {
   align-items: flex-start;
   gap: 13px;
   padding: 13px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   white-space: normal;
   transition:
     color 150ms,
@@ -156,7 +153,7 @@ summary svg {
   height: 22px;
   margin-top: 3px;
   flex-shrink: 0;
-  color: color-mix(in srgb, var(--ui-primary) 55%, var(--ui-fg-muted));
+  color: color-mix(in srgb, var(--library-accent) 85%, var(--ui-fg-muted));
 }
 .tool-copy {
   display: grid;
@@ -188,7 +185,7 @@ summary:focus-visible,
   outline: 2px solid var(--ui-primary);
   outline-offset: 3px;
 }
-@media (max-width: 750px) {
+@media (max-width: 767px) {
   .header-tools {
     grid-column: 1 / -1;
   }

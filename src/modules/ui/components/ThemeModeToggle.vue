@@ -6,7 +6,7 @@ const { mode, toggleTheme } = useThemeMode();
 <template>
   <button
     type="button"
-    class="theme-mode-toggle w-10 h-10 p-2 inline-flex items-center justify-center rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-fg)] transition hover:bg-[var(--ui-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-ring)]"
+    class="theme-mode-toggle w-10 h-10 p-2 inline-flex items-center justify-center rounded-sm border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-fg)] transition hover:bg-[var(--ui-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-ring)]"
     :aria-label="mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
     @click="toggleTheme"
   >
@@ -48,7 +48,7 @@ const { mode, toggleTheme } = useThemeMode();
   height: 44px;
   padding: 10px;
   flex: 0 0 44px;
-  border-radius: 50%;
+  border-radius: 2px;
 }
 .theme-mode-toggle svg {
   display: block;

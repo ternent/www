@@ -89,6 +89,11 @@ test("a failed save retains editor content and offers committed history without 
   );
   expect(wrapper.get('.note-editor button[type="submit"]').text()).toContain("Inspect history");
   expect(wrapper.get("#notes-reader").attributes("disabled")).toBeDefined();
+  expect(
+    wrapper
+      .findAll(".reader-options button")
+      .every((button) => button.attributes("disabled") !== undefined),
+  ).toBe(true);
   expect(save).toHaveBeenCalledTimes(1);
   expect(wrapper.find(".head-label.just-committed").exists()).toBe(false);
   expect(wrapper.get<HTMLInputElement>("#note-title").element.value).toBe("Keep this failed save");
@@ -121,7 +126,10 @@ test("unfinished editor text survives the standalone inspector hand-off without 
 
 test("the Notes guide preserves the selected reader, unfinished editor and committed history", async () => {
   const { wrapper } = await open("/examples", true);
-  await wrapper.get("#notes-reader").setValue("bob");
+  await wrapper
+    .findAll(".reader-options button")
+    .find((item) => item.text() === "Bob")!
+    .trigger("click");
   await vi.waitFor(() =>
     expect(wrapper.get<HTMLSelectElement>("#notes-reader").element.value).toBe("bob"),
   );

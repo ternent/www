@@ -4,6 +4,9 @@ import { computed, nextTick, onActivated, onMounted, ref, shallowRef, watch } fr
 import { useRoute, useRouter } from "vue-router";
 import { inspectDocument, MAX_FILE_BYTES, type OpenedDocument } from "./document";
 import InspectorPanel from "./InspectorPanel.vue";
+import InspectorChrome from "./InspectorChrome.vue";
+import InspectorAbout from "./InspectorAbout.vue";
+import InspectorDiagnostics from "./InspectorDiagnostics.vue";
 import JsonBrowser from "./JsonBrowser.vue";
 import { short, entryLabel } from "./types";
 import HelpTip from "@/components/HelpTip.vue";
@@ -304,6 +307,46 @@ async function recheck() {
     @dragleave.prevent="dragDepth = Math.max(0, dragDepth - 1)"
     @drop.prevent="drop"
   >
+    <InspectorChrome>
+      <template v-if="opened" #default>
+        <div class="document-title file-summary">
+          <span class="document-glyph" aria-hidden="true">{ }</span>
+          <div>
+            <h2 ref="documentTitle" tabindex="-1" :title="opened.name">{{ opened.name }}</h2>
+            <span class="viewer-caption">{{
+              opened.contextLabel ?? "Read-only · public inspection"
+            }}</span>
+          </div>
+        </div>
+      </template>
+      <template v-if="opened" #actions>
+        <div class="document-actions">
+          <button
+            v-if="!loadExample"
+            class="button subtle"
+            :disabled="busy"
+            @click="fileInput?.click()"
+          >
+            Open file</button
+          ><button
+            class="button subtle download-original"
+            aria-label="Download original file"
+            title="Download original file"
+            @click="download"
+          >
+            <span class="download-label">Download original</span
+            ><span aria-hidden="true">↗</span></button
+          ><button
+            class="close-document"
+            :aria-label="loadExample ? 'Return to your files' : 'Close document'"
+            :title="loadExample ? 'Return to your files' : 'Close document'"
+            @click="close"
+          >
+            ×
+          </button>
+        </div>
+      </template>
+    </InspectorChrome>
     <input
       ref="fileInput"
       class="sr-only"
@@ -329,77 +372,50 @@ async function recheck() {
       <button v-if="error" class="button subtle" @click="prepareExample()">Try again</button>
     </section>
     <section v-else-if="!opened" class="inspector-welcome">
-      <div class="file-drop">
-        <div class="file-glyph" aria-hidden="true">{ }</div>
-        <h2>Drop a JSON file.</h2>
-        <button
-          ref="chooseFile"
-          class="button primary"
-          :disabled="busy"
-          @click="fileInput?.click()"
-        >
-          {{ busy ? "Opening…" : "Choose a file" }} <span aria-hidden="true">↗</span>
-        </button>
-        <span class="file-limit">UTF-8 JSON · up to 16 MiB · processed locally</span>
+      <div class="inspector-upload">
+        <div class="file-drop">
+          <div class="file-glyph" aria-hidden="true">{ }</div>
+          <h2>Drop a JSON file.</h2>
+          <button
+            ref="chooseFile"
+            class="button primary"
+            :disabled="busy"
+            @click="fileInput?.click()"
+          >
+            {{ busy ? "Opening…" : "Choose a file" }} <span aria-hidden="true">↗</span>
+          </button>
+          <span class="file-limit">UTF-8 JSON · up to 16 MiB · processed locally</span>
+        </div>
+        <details class="paste-json">
+          <summary>Or paste JSON</summary>
+          <label class="sr-only" for="pasted-json">JSON to inspect</label
+          ><textarea
+            id="pasted-json"
+            v-model="pasted"
+            spellcheck="false"
+            placeholder='{"hello": "world"}'
+          ></textarea
+          ><button class="button subtle" :disabled="busy || !pasted.trim()" @click="open(pasted)">
+            Inspect JSON
+          </button>
+        </details>
+
+        <p v-if="error" class="file-error" role="alert">{{ error }}</p>
+        <p v-else-if="busy || notice" class="small muted" role="status">
+          {{ busy ? "Reading and checking your document…" : notice }}
+        </p>
       </div>
-      <details class="paste-json">
-        <summary>Or paste JSON</summary>
-        <label class="sr-only" for="pasted-json">JSON to inspect</label
-        ><textarea
-          id="pasted-json"
-          v-model="pasted"
-          spellcheck="false"
-          placeholder='{"hello": "world"}'
-        ></textarea
-        ><button class="button subtle" :disabled="busy || !pasted.trim()" @click="open(pasted)">
-          Inspect JSON
-        </button>
-      </details>
-      <p class="welcome-footnote">
-        Files stay in memory until you close them or reload.
-        <RouterLink to="/examples">Try an example ↗</RouterLink>
-      </p>
-      <p v-if="error" class="file-error" role="alert">{{ error }}</p>
-      <p v-else-if="busy || notice" class="small muted" role="status">
-        {{ busy ? "Reading and checking your document…" : notice }}
-      </p>
+      <aside class="inspector-empty-information">
+        <p class="welcome-footnote">
+          Files stay in memory until you close them or reload.
+          <RouterLink to="/examples">Try an example ↗</RouterLink>
+        </p>
+        <InspectorAbout open />
+      </aside>
     </section>
 
     <template v-else>
       <section class="main" aria-label="Document inspection">
-        <div class="intro">
-          <div class="document-title file-summary">
-            <span class="document-glyph" aria-hidden="true">{ }</span>
-            <div>
-              <h2 ref="documentTitle" tabindex="-1" :title="opened.name">{{ opened.name }}</h2>
-            </div>
-          </div>
-          <div class="document-actions">
-            <button
-              v-if="!loadExample"
-              class="button subtle"
-              :disabled="busy"
-              @click="fileInput?.click()"
-            >
-              Open file</button
-            ><button
-              class="button subtle download-original"
-              aria-label="Download original file"
-              title="Download original file"
-              @click="download"
-            >
-              <span class="download-label">Download original</span
-              ><span aria-hidden="true">↗</span></button
-            ><button
-              class="close-document"
-              :aria-label="loadExample ? 'Return to your files' : 'Close document'"
-              :title="loadExample ? 'Return to your files' : 'Close document'"
-              @click="close"
-            >
-              ×
-            </button>
-          </div>
-        </div>
         <div class="view-bar">
           <nav aria-label="Inspector views">
             <RouterLink
@@ -408,95 +424,108 @@ async function recheck() {
               :to="viewLocation(tab.path)"
               :class="{ active: view === tab.id }"
               :aria-current="view === tab.id ? 'page' : undefined"
-              >{{ tab.label }}</RouterLink
+              >{{ tab.label
+              }}<span v-if="tab.id === 'entries' || tab.id === 'history'" class="tab-count">{{
+                tab.id === "entries"
+                  ? inspection?.snapshot.entries.length
+                  : inspection?.history.length
+              }}</span></RouterLink
             >
           </nav>
-          <span class="viewer-caption">{{
-            opened.contextLabel ?? "Read-only · public inspection"
-          }}</span>
+          <span
+            class="view-status"
+            :class="{
+              valid: report?.integrity === 'valid',
+              failed: report?.integrity === 'invalid',
+            }"
+            >{{ status }}</span
+          >
         </div>
 
         <section v-if="view === 'overview'" class="inspection-overview">
-          <div
-            class="inspection-summary"
-            :class="{ failed: !opened.parsed.ok || report?.integrity === 'invalid' }"
-          >
-            <span class="summary-mark" aria-hidden="true">{{
-              report?.integrity === "valid"
-                ? "✓"
-                : !opened.parsed.ok || report?.integrity === "invalid"
-                  ? "!"
-                  : "{ }"
-            }}</span>
-            <div>
-              <h2>{{ status }}</h2>
-              <p>
-                {{
-                  report
-                    ? inspection?.concord
-                      ? "Matching reader result supplied."
-                      : "Application replay has not run."
-                    : opened.parsed.ok
-                      ? "Browse this JSON below. No supported signed container was detected."
-                      : opened.parsed.error
-                }}
-              </p>
-            </div>
-            <RouterLink v-if="report" :to="viewLocation('/inspect/verification')"
-              >View checks ↗</RouterLink
+          <div class="overview-information">
+            <div
+              class="inspection-summary"
+              :data-integrity="report?.integrity"
+              :class="{ failed: !opened.parsed.ok || report?.integrity === 'invalid' }"
             >
-          </div>
-          <section class="document-details" aria-label="Document information">
-            <h2>File details</h2>
-            <dl class="file-facts">
+              <span class="summary-mark" aria-hidden="true">{{
+                report?.integrity === "valid"
+                  ? "✓"
+                  : !opened.parsed.ok || report?.integrity === "invalid"
+                    ? "!"
+                    : "{ }"
+              }}</span>
               <div>
-                <dt>Format</dt>
-                <dd>
+                <h2>{{ status }}</h2>
+                <p>
                   {{
-                    opened.kind === "concord"
-                      ? "Concord document"
-                      : opened.kind === "ledger"
-                        ? "Ledger document"
-                        : "JSON document"
+                    report
+                      ? inspection?.concord
+                        ? "Matching reader result supplied."
+                        : "Application replay has not run."
+                      : opened.parsed.ok
+                        ? "Browse this JSON below. No supported signed container was detected."
+                        : opened.parsed.error
                   }}
-                </dd>
+                </p>
               </div>
-              <div>
-                <dt>Size</dt>
-                <dd>{{ size }}</dd>
-              </div>
-              <template v-if="report">
-                <div>
-                  <dt>Document ID</dt>
-                  <dd class="mono">{{ report.documentId ?? "Unavailable" }}</dd>
-                </div>
-                <div>
-                  <dt>Head</dt>
-                  <dd class="mono">{{ report.head ?? "Unavailable" }}</dd>
-                </div>
-                <div>
-                  <dt>Commits checked</dt>
-                  <dd>{{ report.checkedCommits ?? "Not reported" }}</dd>
-                </div>
-                <div>
-                  <dt>Entries checked</dt>
-                  <dd>{{ report.checkedEntries ?? "Not reported" }}</dd>
-                </div>
-              </template>
-            </dl>
-            <div v-if="inspection?.declaration" class="file-models">
-              <h3>Declared application model</h3>
-              <code>{{ inspection.declaration.model ?? "Unknown" }}</code>
-              <p>
-                As recorded in the file.
-                <HelpTip label="About declared models"
-                  >Opening a file does not run its application model. Reader state is accepted only
-                  for a matching verified document, head and model.</HelpTip
-                >
-              </p>
+              <RouterLink v-if="report" :to="viewLocation('/inspect/verification')"
+                >View checks ↗</RouterLink
+              >
             </div>
-          </section>
-          <details v-if="opened.parsed.ok" class="structure-disclosure" :open="!report">
+            <section class="document-details" aria-label="Document information">
+              <h2>File details</h2>
+              <dl class="file-facts">
+                <div>
+                  <dt>Format</dt>
+                  <dd>
+                    {{
+                      opened.kind === "concord"
+                        ? "Concord document"
+                        : opened.kind === "ledger"
+                          ? "Ledger document"
+                          : "JSON document"
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Size</dt>
+                  <dd>{{ size }}</dd>
+                </div>
+                <template v-if="report">
+                  <div>
+                    <dt>Document ID</dt>
+                    <dd class="mono">{{ report.documentId ?? "Unavailable" }}</dd>
+                  </div>
+                  <div>
+                    <dt>Head</dt>
+                    <dd class="mono">{{ report.head ?? "Unavailable" }}</dd>
+                  </div>
+                  <div>
+                    <dt>Commits checked</dt>
+                    <dd>{{ report.checkedCommits ?? "Not reported" }}</dd>
+                  </div>
+                  <div>
+                    <dt>Entries checked</dt>
+                    <dd>{{ report.checkedEntries ?? "Not reported" }}</dd>
+                  </div>
+                </template>
+              </dl>
+              <div v-if="inspection?.declaration" class="file-models">
+                <h3>Declared application model</h3>
+                <code>{{ inspection.declaration.model ?? "Unknown" }}</code>
+                <p>
+                  As recorded in the file.
+                  <HelpTip label="About declared models"
+                    >Opening a file does not run its application model. Reader state is accepted
+                    only for a matching verified document, head and model.</HelpTip
+                  >
+                </p>
+              </div>
+            </section>
+          </div>
+          <details v-if="opened.parsed.ok" class="structure-disclosure" open>
             <summary>Document structure</summary>
             <JsonBrowser :value="opened.parsed.value" />
           </details>
@@ -506,30 +535,6 @@ async function recheck() {
               >Open source</RouterLink
             >
           </div>
-          <details class="demo-help inspection-help">
-            <summary>About inspection <span aria-hidden="true">?</span></summary>
-            <p>
-              Verification uses public keys in the file. It checks signed history, not who you
-              should trust or whether this is the newest copy.
-            </p>
-            <p>
-              Opening a file never loads an application model or private key from its contents.
-              Declared Concord records stay inspectable. They are not evaluated by Concord here.
-              Encrypted contents stay protected.
-            </p>
-            <p v-if="opened.contextLabel">
-              This snapshot includes the selected example reader's inspection. Opening a file
-              separately uses public inspection and does not import that context.
-            </p>
-            <p v-if="loadExample">
-              This generated example stays in memory until you reload. Your own file is kept
-              separately.
-            </p>
-            <p v-else>
-              Your file stays in this tab, including when switching tools. Close it or reload to
-              clear it.
-            </p>
-          </details>
         </section>
 
         <div v-else-if="view === 'entries' && inspection" class="inspection-entries">
@@ -600,7 +605,7 @@ async function recheck() {
           @verify="recheck"
         />
 
-        <section v-else-if="view === 'json'" class="document-panel">
+        <section v-else-if="view === 'json'" class="document-panel source-panel">
           <div class="panel-heading">
             <h2>Original source</h2>
             <button class="button subtle" @click="copy">Copy source</button>
@@ -631,6 +636,11 @@ async function recheck() {
         </section>
 
         <div class="workspace-status">
+          <InspectorDiagnostics
+            :inspection="inspection"
+            :context-label="opened.contextLabel"
+            :example="!!loadExample"
+          />
           <div v-if="error" class="notice error" role="alert">{{ error }}</div>
           <div v-else class="notice" role="status">
             {{ busy ? "Reading and checking…" : notice }}
@@ -640,6 +650,7 @@ async function recheck() {
               class="status-label"
               :class="{
                 warning: report?.integrity === 'invalid',
+                verified: report?.integrity === 'valid',
                 muted: !report || report.integrity === 'unsupported',
               }"
               >{{ status }}</span

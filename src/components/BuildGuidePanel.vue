@@ -223,7 +223,7 @@ onBeforeUnmount(() => copyRequest++);
   width: 26px;
   height: 26px;
   border: 1px solid var(--ui-border);
-  border-radius: 50%;
+  border-radius: 2px;
   font-size: 14px;
   flex-shrink: 0;
 }
@@ -232,7 +232,7 @@ onBeforeUnmount(() => copyRequest++);
   align-items: center;
   gap: 8px;
   border: 1px solid var(--ui-border);
-  border-radius: 7px;
+  border-radius: 2px;
   background: var(--ui-surface);
   padding: 10px 12px;
   margin-bottom: 10px;
@@ -240,7 +240,7 @@ onBeforeUnmount(() => copyRequest++);
 }
 .build-guide code,
 .build-guide pre {
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -309,7 +309,7 @@ onBeforeUnmount(() => copyRequest++);
   max-height: 380px;
   overflow: auto;
   border: 1px solid var(--ui-border);
-  border-radius: 7px;
+  border-radius: 2px;
   background: var(--ui-surface);
   padding: 16px;
   margin: 12px 0 0;
@@ -349,7 +349,7 @@ onBeforeUnmount(() => copyRequest++);
   width: 5px;
   height: 5px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--ui-primary);
 }
 .guide-package code {

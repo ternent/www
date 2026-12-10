@@ -1,5 +1,6 @@
-import { mount, flushPromises } from "@vue/test-utils";
+import { mount, flushPromises, RouterLinkStub } from "@vue/test-utils";
 import { afterEach, expect, test, vi } from "vitest";
+import { routeLocationKey } from "vue-router";
 import ToolPage from "@/components/ToolPage.vue";
 import { buildBrief, buildGuides, installCommand } from "@/modules/build-guides/guides";
 import { useThemeMode } from "@/modules/ui";
@@ -17,6 +18,10 @@ function setup(writeText?: (text: string) => Promise<void>) {
   document.body.append(host);
   const wrapper = mount(ToolPage, {
     attachTo: host,
+    global: {
+      provide: { [routeLocationKey as symbol]: { path: "/examples" } },
+      stubs: { RouterLink: RouterLinkStub },
+    },
     props: { title: "Notes", description: "Try a note.", guide: buildGuides.notes },
     slots: { default: '<input aria-label="Draft" value="Keep my draft" />' },
   });

@@ -180,7 +180,7 @@ Manual browser review:
 
 ## Examples ownership and review
 
-`/examples` shares the site header, footer, content width and tool-page heading with Inspector. Its contained notes app comes with readers, collections, an entry list and an editor. A compact bottom strip owns auto-commit, staged changes, Commit and Discard. JSON, history and verification live in the standalone Inspector. Inspect document transfers a committed snapshot and the selected reader's inspection in memory; unfinished editor text and drafts stay in Examples.
+`/examples` uses the site header, footer, content width and tool-page heading. The Notes app comes with readers, collections, an entry list and an editor. Inspector has a standalone viewport shell. A compact bottom strip owns auto-commit, staged changes, Commit and Discard. JSON, history and verification live in the standalone Inspector. Inspect document transfers a committed snapshot and the selected reader's inspection in memory; unfinished editor text and drafts stay in Examples.
 
 The editor requires a nonblank title and content before saving or staging. Whitespace-only
 fields and unchanged edits keep the action disabled, including title-only whitespace changes.
@@ -252,10 +252,11 @@ Seal proof import/verification to the Ledger document inspector.
 
 ## Standalone document inspector
 
-Open `/inspect` to drag in a JSON file, choose a file or paste JSON. It shares the
-site header, footer and content width. Once opened, the document has a compact
-file toolbar and view navigation. File details live in Overview; document views
-use normal page scrolling with bounded source previews. The tool accepts
+Open `/inspect` to drag in a JSON file, choose a file or paste JSON. Its standalone
+viewport shell has a compact header, file controls and linkable view navigation.
+File details live in Overview. Tree/value, entries/detail, history/detail and
+verification/evidence panels scroll independently. Findings, trust explanations and
+inspection help live in a collapsible diagnostics region above the status bar. The tool accepts
 UTF-8 text up to 16 MiB and keeps it in memory. Navigation between tools retains the
 opened file; Close or reload clears the session. File contents are not uploaded,
 stored in browser storage or executed. Download original returns the original bytes.
@@ -285,8 +286,8 @@ not expose keys, unfinished drafts or reconstructed guesses about encrypted even
 
 `src/modules/inspector` owns shared record, history, source and verification presentation.
 The host route owns the separate notes preset. Files and reader context stay in memory;
-original downloads contain only the original bytes. Both tools share ToolPage, standard
-navigation and the existing light/dark palettes. Tests cover signed and tampered files,
+original downloads contain only the original bytes. Non-Inspector tools share ToolPage;
+all tools use the same theme tokens and retain tool navigation. Tests cover signed and tampered files,
 foreign models, duplicate keys, byte preservation, malformed records, escaped content,
 file-open races, route navigation and preservation of unfinished work.
 
@@ -303,21 +304,23 @@ writes use `age`. No identity material is sent to a server.
 
 ## Manual browser review
 
-Tools use the site's font, header, footer and palette tokens for a consistent public
-interface. Notes keeps the list visible and offers an editable blank note in an empty
-collection. Inspector places raw records behind disclosures and starts document structure
-open for ordinary JSON, so unsupported files remain immediately browsable. Identity shows
+Tools use the Swiss Obsidian light/dark tokens, locally hosted Space Grotesk, Inter
+and JetBrains Mono fonts, sharp borders and restrained state transitions. Marketing
+and demonstration pages retain the site header/footer; Inspector fills the viewport
+with independently scrolling panes. Notes keeps the list visible and offers an editable
+blank note in an empty collection. Inspector places raw records behind disclosures
+and starts document structure open, so supported and ordinary JSON remain browsable. Identity shows
 the actual generated phrase length (12 words by default) and accepts valid 12- or 24-word
 recovery phrases. Authenticator QR codes retain a white backing for scannability in both themes.
 
 Tool buttons share one style across demos and build guides. Primary actions keep an
 opaque fill and the same foreground through hover and press; selected rows and navigation
-keep their accent on hover. Neutral controls use surface states. Tool panels share subtle
-shadows and rounded edges, with quieter toolbar and list surfaces. These refinements use
-the existing palettes and retain the established layouts and content.
+keep their accent on hover. Neutral controls use surface states. Tool panels use 1px structural borders, 0–2px corners and tonal surface tiers. Existing
+copy, labels, warnings and tool behavior remain the source of truth; the homepage
+technical specification is the approved copy addition.
 
-Library colours appear only on the existing menu icons and tiny package markers in
-build guides. Tool pages retain the neutral site palette. Guides have a short entrance
+Library colours identify architecture blocks, package sections, menu icons and package
+markers in build guides. Tool pages retain the neutral site palette. Guides have a short entrance
 transition; the Notes head ID briefly acknowledges a successfully verified commit.
 Initial loading, staging, failed saves and reader changes do not trigger that feedback.
 Both animations are disabled for reduced motion.
@@ -327,7 +330,7 @@ mode at desktop and narrow widths. Browser, visual and accessibility review rema
 manual; the automated checks do not establish these results.
 
 1. Open the homepage and use each package action and the Tools menu. Confirm section
-   navigation, prepared Inspector focus, standard header/footer and keyboard focus.
+   navigation, prepared Inspector focus, standalone tool chrome and keyboard focus.
 2. Open Examples while its document is generating, then try every reader and collection.
    Start a new note: saving stays disabled for blank or whitespace-only title/content.
    Fill both fields to enable it, then repeat with auto-commit off for Stage change.
@@ -356,10 +359,12 @@ manual; the automated checks do not establish these results.
 6. Open help with hover, keyboard focus and a tap. Check Escape and moving focus away,
    readable placement near screen edges, and that help never hides a required result or warning.
    Open the document structure, raw entry, commit and Seal proof disclosures. Document
-   structure starts open for ordinary JSON and collapsed for signed files. Confirm that long source previews
-   scroll within the normal scrolling page. Leave Identity partway through password setup,
+   structure starts open for both ordinary JSON and signed files. Confirm each Inspector
+   panel scrolls independently while header, view navigation, diagnostics and status stay
+   in the viewport. Switch diagnostics between findings, trust and inspection help;
+   collapse and reopen it. Check narrow widths and short viewport heights. Leave Identity partway through password setup,
    visit another tool and return: the setup and phrase must remain intact.
-7. Open Tools with mouse, keyboard and touch. Check all four descriptions, one current
+7. Open Tools with mouse, keyboard and touch. Check all five descriptions, one current
    tool highlight, Escape focus return and the narrow-screen menu. On each tool, open
    Build with this, expand its code and brief, copy each action, follow its API links and
    close with Escape or Back to the demo. Try clipboard permission denied/unavailable:
