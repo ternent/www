@@ -16,6 +16,7 @@ const route = useRoute();
 const isExamples = computed(
   () => route.path === "/examples" || route.path.startsWith("/examples/"),
 );
+const isHomepage = computed(() => typeof route.meta.storySection === "string");
 const isInspector = computed(() => route.path === "/inspect" || route.path.startsWith("/inspect/"));
 const router = useRouter();
 const sections = [
@@ -148,7 +149,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div class="app-shell" :class="{ 'inspector-shell': isInspector }">
+  <div class="app-shell" :class="{ 'inspector-shell': isInspector, 'homepage-shell': isHomepage }">
     <a class="skip-link" href="#main-content" @click.prevent="skipToContent">Skip to content</a>
     <header v-if="!isInspector" class="site-header">
       <div class="header-inner">

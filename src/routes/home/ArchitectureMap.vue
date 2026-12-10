@@ -65,10 +65,10 @@ defineProps<{ mode: ThemeMode }>();
 .architecture-map {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 24px;
+  column-gap: var(--home-diagram-gap, 24px);
   width: 100%;
-  max-width: 768px;
-  padding: 40px;
+  max-width: var(--home-content-width, 768px);
+  padding: var(--home-diagram-padding, 40px);
   border: 1px solid var(--ui-border-strong);
   background: var(--ui-surface);
 }
@@ -76,7 +76,7 @@ defineProps<{ mode: ThemeMode }>();
   position: relative;
   display: grid;
   gap: 0;
-  padding: 16px;
+  padding: clamp(16px, 1.25vw, 24px);
   border: 1px solid var(--ui-border);
   border-left: 4px solid var(--library-accent);
   background: var(--library-bg);
@@ -89,18 +89,18 @@ defineProps<{ mode: ThemeMode }>();
 }
 .architecture-node strong {
   color: var(--ui-fg);
-  font: 500 22px/1.25 var(--font-heading);
+  font: 500 var(--home-title-size, 22px)/1.25 var(--font-heading);
   letter-spacing: -0.015em;
 }
 .node-role {
   color: var(--library-accent);
-  font: 500 12px/1.4 var(--font-mono);
+  font: 500 var(--home-label-size, 12px)/1.4 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .node-description {
-  font-size: 15px;
-  line-height: 24px;
+  font-size: var(--home-detail-size, 15px);
+  line-height: 1.6;
   color: var(--ui-fg-muted);
 }
 .node-detail {
@@ -112,16 +112,16 @@ defineProps<{ mode: ThemeMode }>();
 }
 .architecture-node-wide {
   grid-column: 1 / -1;
-  width: 320px;
+  width: var(--home-diagram-node-width, 320px);
   max-width: 100%;
   justify-self: center;
 }
 [data-node="ledger"] {
-  width: 384px;
+  width: var(--home-diagram-ledger-width, 384px);
 }
 .architecture-node:not(.architecture-node-wide) {
   width: 100%;
-  max-width: 276px;
+  max-width: var(--home-diagram-branch-width, 276px);
   justify-self: end;
 }
 [data-node="armour"] {
@@ -131,11 +131,11 @@ defineProps<{ mode: ThemeMode }>();
 .architecture-branch {
   grid-column: 1 / -1;
   position: relative;
-  height: 28px;
+  height: var(--home-diagram-line, 28px);
   color: var(--ui-border-strong);
 }
 .architecture-branch {
-  height: 40px;
+  height: var(--home-diagram-branch, 40px);
 }
 .architecture-line::after,
 .architecture-branch::after {
@@ -155,8 +155,8 @@ defineProps<{ mode: ThemeMode }>();
   position: absolute;
   top: 50%;
   bottom: 0;
-  left: calc(50% - 128px);
-  right: calc(50% - 128px);
+  left: calc(50% - var(--home-diagram-connector, 128px));
+  right: calc(50% - var(--home-diagram-connector, 128px));
   border: 1px solid currentColor;
   border-bottom: 0;
 }

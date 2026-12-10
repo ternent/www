@@ -305,7 +305,10 @@ writes use `age`. No identity material is sent to a server.
 ## Manual browser review
 
 Tools use the Swiss Obsidian light/dark tokens, locally hosted Space Grotesk, Inter
-and JetBrains Mono fonts, sharp borders and restrained state transitions. Marketing
+and JetBrains Mono fonts, sharp borders and restrained state transitions. Homepage
+grids use the available viewport width with fluid padding, capped CSS typography
+and paragraph measures up to 65ch; these sizing tokens apply only to story
+routes. Marketing
 and demonstration pages retain the site header/footer; Inspector fills the viewport
 with independently scrolling panes. Notes keeps the list visible and offers an editable
 blank note in an empty collection. Inspector places raw records behind disclosures
@@ -331,6 +334,11 @@ manual; the automated checks do not establish these results.
 
 1. Open the homepage and use each package action and the Tools menu. Confirm section
    navigation, prepared Inspector focus, standalone tool chrome and keyboard focus.
+   Resize the homepage around 1280, 1920 and 2560 pixels: header, hero, section grids,
+   flow, architecture frame and footer should use the available width with growing
+   padding and bounded text sizes. Paragraphs should stay readable. Navigate to a
+   tool and confirm its content remains bounded; return to the homepage and check
+   both themes and the narrow-screen menu.
 2. Open Examples while its document is generating, then try every reader and collection.
    Start a new note: saving stays disabled for blank or whitespace-only title/content.
    Fill both fields to enable it, then repeat with auto-commit off for Stage change.

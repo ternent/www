@@ -113,6 +113,28 @@ input[type="checkbox"] {
   width: 100%;
   min-height: 100vh;
 }
+.homepage-shell {
+  --home-content-width: none;
+  --home-gutter: clamp(20px, 3.75vw, 96px);
+  --home-section-padding: clamp(32px, 3.75vw, 96px);
+  --home-hero-padding: clamp(48px, 7.5vw, 160px);
+  --home-flow-padding: clamp(24px, 2.5vw, 64px);
+  --home-header-height: clamp(64px, 5vw, 80px);
+  --home-display-size: clamp(32px, min(5.3125vw, calc(44px + 1.875vw)), 92px);
+  --home-headline-size: clamp(26px, calc(24px + 0.9375vw), 48px);
+  --home-title-size: clamp(22px, calc(14px + 0.625vw), 30px);
+  --home-body-size: clamp(15px, calc(14px + 0.3125vw), 22px);
+  --home-detail-size: clamp(15px, calc(11px + 0.3125vw), 18px);
+  --home-label-size: clamp(12px, calc(10px + 0.15625vw), 14px);
+  --home-diagram-node-width: clamp(320px, calc(160px + 12.5vw), 480px);
+  --home-diagram-ledger-width: clamp(384px, calc(192px + 15vw), 576px);
+  --home-diagram-branch-width: clamp(276px, calc(138px + 10.78125vw), 414px);
+  --home-diagram-gap: clamp(24px, calc(12px + 0.9375vw), 36px);
+  --home-diagram-padding: clamp(20px, 3.125vw, 80px);
+  --home-diagram-connector: clamp(128px, calc(64px + 5vw), 192px);
+  --home-diagram-line: clamp(28px, calc(14px + 1.09375vw), 42px);
+  --home-diagram-branch: clamp(40px, calc(20px + 1.5625vw), 60px);
+}
 .site-header {
   position: sticky;
   top: 0;
@@ -121,14 +143,14 @@ input[type="checkbox"] {
   background: var(--ui-bg);
 }
 .header-inner {
-  max-width: 1280px;
+  max-width: var(--home-content-width, 1280px);
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 32px;
-  height: 64px;
-  padding: 0 32px;
+  height: var(--home-header-height, 64px);
+  padding: 0 var(--home-gutter, 32px);
 }
 .brand-mark {
   display: inline-flex;
@@ -151,7 +173,7 @@ input[type="checkbox"] {
   align-items: center;
   min-height: 44px;
   text-decoration: none;
-  font-size: 15px;
+  font-size: var(--home-detail-size, 15px);
   color: var(--ui-fg-muted);
 }
 .site-header nav a:hover,
@@ -186,31 +208,31 @@ input[type="checkbox"] {
 .story-hero::before {
   content: "";
   position: absolute;
-  inset: 0 0 0 calc(50% + min(16.666667%, 213.333333px));
+  inset: 0 0 0 66.666667%;
   background: var(--ui-surface-low);
 }
 .hero-frame {
   position: relative;
-  max-width: 1280px;
+  max-width: var(--home-content-width, 1280px);
   margin: auto;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 .hero-main {
-  padding: 96px 48px;
+  padding: var(--home-hero-padding, 96px) var(--home-gutter, 48px);
   display: flex;
   flex-direction: column;
   gap: 32px;
 }
 .eyebrow {
-  font: 500 12px/1.4 var(--font-mono);
+  font: 500 var(--home-label-size, 12px)/1.4 var(--font-mono);
   color: var(--ui-fg-muted);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   margin: 0;
 }
 .story h1 {
-  font-size: clamp(32px, 5.3125vw, 68px);
+  font-size: var(--home-display-size, clamp(32px, 5.3125vw, 68px));
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 0.98;
@@ -224,10 +246,10 @@ input[type="checkbox"] {
   display: block;
 }
 .hero-description {
-  font-size: 18px;
+  font-size: var(--home-body-size, 18px);
   line-height: 1.6;
   margin: 0;
-  max-width: 576px;
+  max-width: 60ch;
   color: var(--ui-fg-muted);
 }
 .hero-actions {
@@ -240,7 +262,7 @@ input[type="checkbox"] {
 .hero-actions a {
   min-height: 44px;
   padding: 14px 24px;
-  font: 500 12px/1.4 var(--font-mono);
+  font: 500 var(--home-label-size, 12px)/1.4 var(--font-mono);
   text-transform: uppercase;
   text-decoration: none;
 }
@@ -251,7 +273,7 @@ input[type="checkbox"] {
 }
 .hero-specification {
   border-left: 1px solid var(--ui-border);
-  padding: 96px 48px;
+  padding: var(--home-hero-padding, 96px) var(--home-gutter, 48px);
   align-self: stretch;
   background: var(--ui-surface-low);
   display: flex;
@@ -260,10 +282,11 @@ input[type="checkbox"] {
   gap: 32px;
 }
 .hero-footnote {
+  max-width: 40ch;
   margin: 0;
   color: var(--ui-fg);
   font-weight: 500;
-  font-size: 15px;
+  font-size: var(--home-detail-size, 15px);
   line-height: 1.6;
 }
 .hero-specification dl {
@@ -280,36 +303,36 @@ input[type="checkbox"] {
 }
 .hero-specification dt {
   text-transform: uppercase;
-  font: 12px/1.4 var(--font-mono);
+  font: var(--home-label-size, 12px)/1.4 var(--font-mono);
   letter-spacing: 0.06em;
   color: var(--ui-fg-subtle);
   margin: 0;
 }
 .hero-specification dd {
   margin: 0;
-  font: 12px/1.4 var(--font-mono);
+  font: var(--home-label-size, 12px)/1.4 var(--font-mono);
   text-align: right;
 }
 .story-section {
   border-top: 1px solid var(--ui-border);
-  scroll-margin-top: 72px;
+  scroll-margin-top: var(--home-header-height, 64px);
 }
 .story h2 {
-  font-size: 36px;
+  font-size: var(--home-headline-size, 36px);
   line-height: 1.12;
   letter-spacing: -0.025em;
   font-weight: 500;
   margin: 0;
 }
 .story h3 {
-  font-size: 22px;
+  font-size: var(--home-title-size, 22px);
   line-height: 1.25;
   letter-spacing: -0.015em;
   font-weight: 500;
   margin: 0 0 16px;
 }
 .section-frame {
-  max-width: 1280px;
+  max-width: var(--home-content-width, 1280px);
   margin: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -317,7 +340,7 @@ input[type="checkbox"] {
   align-items: stretch;
 }
 .section-frame > div:first-child {
-  padding: 48px;
+  padding: var(--home-section-padding, 48px) var(--home-gutter, 48px);
   border-right: 1px solid var(--ui-border);
   display: flex;
   flex-direction: column;
@@ -327,23 +350,24 @@ input[type="checkbox"] {
   gap: 16px;
 }
 .section-frame > .prose {
-  max-width: 65ch;
-  padding: 48px;
+  padding: var(--home-section-padding, 48px) var(--home-gutter, 48px);
 }
 .prose {
-  font-size: 18px;
+  font-size: var(--home-body-size, 18px);
   line-height: 1.6;
   color: var(--ui-fg-muted);
 }
 .prose p {
+  max-width: 65ch;
   margin: 0 0 20px;
 }
 .prose > :last-child {
   margin-bottom: 0;
 }
 .prose details {
+  max-width: 65ch;
   margin-top: 20px;
-  font-size: 15px;
+  font-size: var(--home-detail-size, 15px);
   border-top: 1px solid var(--ui-border);
   padding-top: 16px;
 }
@@ -363,7 +387,7 @@ input[type="checkbox"] {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font: 12px/1.6 var(--font-mono);
+  font: var(--home-label-size, 12px)/1.6 var(--font-mono);
   color: var(--ui-primary);
 }
 .concept-section[data-theme] .eyebrow,
@@ -378,7 +402,7 @@ input[type="checkbox"] {
   background: var(--ui-surface);
 }
 .flow {
-  max-width: 1280px;
+  max-width: var(--home-content-width, 1280px);
   margin-inline: auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -389,7 +413,7 @@ input[type="checkbox"] {
 }
 .flow li {
   counter-increment: step;
-  padding: 32px;
+  padding: var(--home-flow-padding, 32px) var(--home-gutter, 32px);
   border-right: 1px solid var(--ui-border);
   background: var(--ui-surface);
 }
@@ -400,19 +424,20 @@ input[type="checkbox"] {
   content: counter(step, decimal-leading-zero);
   display: block;
   margin-bottom: 12px;
-  font: 12px var(--font-mono);
+  font: var(--home-label-size, 12px) var(--font-mono);
   color: var(--ui-primary);
 }
 .flow strong {
-  font: 500 22px/1.25 var(--font-heading);
+  font: 500 var(--home-title-size, 22px)/1.25 var(--font-heading);
 }
 .flow p {
-  font-size: 15px;
+  max-width: 40ch;
+  font-size: var(--home-detail-size, 15px);
   color: var(--ui-fg-muted);
   margin: 12px 0 0;
 }
 .foundation-diagram {
-  padding: 80px 48px;
+  padding: clamp(48px, 6.25vw, 128px) var(--home-gutter, 48px);
   border-top: 1px solid var(--ui-border);
   background: var(--ui-surface-low);
   display: flex;
@@ -421,19 +446,19 @@ input[type="checkbox"] {
   align-items: center;
 }
 .architecture-introduction {
-  max-width: 672px;
+  max-width: 65ch;
   display: grid;
   gap: 12px;
   text-align: center;
 }
 .architecture-introduction p {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--home-detail-size, 15px);
   color: var(--ui-fg-muted);
 }
 .architecture-introduction > h3 {
   margin: 0;
-  font-size: 36px;
+  font-size: var(--home-headline-size, 36px);
   line-height: 1.12;
   text-align: center;
 }
@@ -467,25 +492,30 @@ input[type="checkbox"] {
   background: var(--ui-surface-low);
 }
 .about-content {
-  max-width: 1280px;
+  max-width: var(--home-content-width, 1280px);
   margin: auto;
-  padding: 64px 48px;
+  padding: clamp(48px, 5vw, 112px) var(--home-gutter, 48px);
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
+.about-content > h2 {
+  max-width: 28ch;
+}
 .about-content > p:not(.eyebrow) {
+  max-width: 65ch;
+  font-size: var(--home-body-size, 15px);
   color: var(--ui-fg-muted);
   margin: 0;
 }
 .site-footer {
-  padding: 48px;
+  padding: var(--home-section-padding, 48px) var(--home-gutter, 48px);
   border-top: 1px solid var(--ui-border);
   color: var(--ui-fg-muted);
   background: var(--ui-surface-low);
 }
 .footer-inner {
-  max-width: 1184px;
+  max-width: var(--home-content-width, 1184px);
   margin: auto;
 }
 .footer-intro {
@@ -502,7 +532,7 @@ input[type="checkbox"] {
   gap: 12px;
   min-height: 44px;
   text-decoration: none;
-  font: 500 22px var(--font-heading);
+  font: 500 var(--home-title-size, 22px) var(--font-heading);
   color: var(--ui-fg);
 }
 .footer-brand svg {
@@ -510,12 +540,13 @@ input[type="checkbox"] {
   height: 28px;
 }
 .footer-intro p {
-  font-size: 14px;
+  max-width: 60ch;
+  font-size: var(--home-detail-size, 14px);
   margin: 16px 0 0;
 }
 .footer-contact {
   color: var(--ui-primary);
-  font: 12px/1.6 var(--font-mono);
+  font: var(--home-label-size, 12px)/1.6 var(--font-mono);
   padding-top: 12px;
 }
 .footer-links {
@@ -525,7 +556,7 @@ input[type="checkbox"] {
 }
 .footer-group h2 {
   margin: 0 0 12px;
-  font: 500 12px/1.4 var(--font-mono);
+  font: 500 var(--home-label-size, 12px)/1.4 var(--font-mono);
   color: var(--ui-fg);
 }
 .footer-group ul {
@@ -538,8 +569,8 @@ input[type="checkbox"] {
 .footer-group a {
   display: inline-flex;
   align-items: center;
-  font-size: 15px;
-  line-height: 24px;
+  font-size: var(--home-detail-size, 15px);
+  line-height: 1.6;
   text-decoration: none;
 }
 .footer-group a:hover {
@@ -555,7 +586,7 @@ input[type="checkbox"] {
   border-top: 1px solid var(--ui-border);
   margin-top: 48px;
   padding-top: 24px;
-  font: 12px/1.6 var(--font-mono);
+  font: var(--home-label-size, 12px)/1.6 var(--font-mono);
 }
 .footer-appearance {
   display: flex;
@@ -573,6 +604,18 @@ input[type="checkbox"] {
   }
 }
 @media (max-width: 767px) {
+  .homepage-shell {
+    --home-gutter: 20px;
+    --home-section-padding: 32px;
+    --home-hero-padding: 48px;
+    --home-flow-padding: 24px;
+    --home-display-size: 32px;
+    --home-headline-size: 26px;
+    --home-title-size: 22px;
+    --home-body-size: 15px;
+    --home-detail-size: 15px;
+    --home-label-size: 12px;
+  }
   .header-inner {
     height: auto;
     min-height: 72px;

@@ -149,14 +149,21 @@ describe("site keyboard navigation", () => {
 
   it("focuses the destination on navigation without stealing focus during scroll updates", async () => {
     const { wrapper, router } = await setup();
+    expect(wrapper.get(".app-shell").classes()).toContain("homepage-shell");
     const menu = wrapper.get(".mobile-menu").element as HTMLButtonElement;
     menu.focus();
     await replaceVisibleSection(router, "idea");
     await flushPromises();
     expect(document.activeElement).toBe(menu);
+    expect(wrapper.get(".app-shell").classes()).toContain("homepage-shell");
     consumeSectionScroll("/idea");
     await router.push("/examples");
     await flushPromises();
     expect(document.activeElement).toBe(wrapper.get("main h1").element);
+    expect(wrapper.get(".app-shell").classes()).not.toContain("homepage-shell");
+    await router.push("/inspect");
+    await flushPromises();
+    expect(wrapper.get(".app-shell").classes()).toContain("inspector-shell");
+    expect(wrapper.get(".app-shell").classes()).not.toContain("homepage-shell");
   });
 });
