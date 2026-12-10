@@ -14,6 +14,7 @@ const packages = [
   {
     id: "identity",
     name: "Identity",
+    code: "ID-01",
     theme: "aurora",
     pkg: "@ternent/identity",
     title: "An identity you can take with you.",
@@ -27,6 +28,7 @@ const packages = [
   {
     id: "encryption",
     name: "Armour",
+    code: "AR-02",
     theme: "armour",
     pkg: "@ternent/armour",
     title: "Private before it leaves your device.",
@@ -40,6 +42,7 @@ const packages = [
   {
     id: "verification",
     name: "Seal",
+    code: "SL-03",
     theme: "proof",
     pkg: "@ternent/seal",
     title: "Proof that travels with the file.",
@@ -53,6 +56,7 @@ const packages = [
   {
     id: "history",
     name: "Ledger",
+    code: "LD-04",
     theme: "ledger",
     pkg: "@ternent/ledger",
     title: "Keep the changes. Rebuild the view.",
@@ -70,7 +74,7 @@ const packages = [
     <section id="overview" class="story-hero" tabindex="-1">
       <div class="hero-frame">
         <div class="hero-main">
-          <p class="eyebrow">ternent.dev</p>
+          <p class="eyebrow">Spec / ternent</p>
           <h1 tabindex="-1">
             <span class="hero-line">Software built on </span
             ><em class="hero-line">signed history.</em>
@@ -84,34 +88,40 @@ const packages = [
           </div>
         </div>
         <aside class="hero-specification">
-          <p class="hero-footnote">
-            Open-source tools for local-first, encrypted, verifiable software.
-          </p>
-          <dl>
-            <div>
-              <dt>History</dt>
-              <dd>Signed, append-only</dd>
-            </div>
-            <div>
-              <dt>Signatures</dt>
-              <dd>Ed25519</dd>
-            </div>
-            <div>
-              <dt>Encryption</dt>
-              <dd>age · X25519 recipients</dd>
-            </div>
-            <div>
-              <dt>Content hashing</dt>
-              <dd>SHA-256</dd>
-            </div>
-          </dl>
+          <div class="hero-abstract">
+            <p class="eyebrow">Abstract</p>
+            <p class="hero-footnote">
+              Open-source tools for local-first, encrypted, verifiable software.
+            </p>
+          </div>
+          <div class="hero-cryptography">
+            <p class="eyebrow">Cryptography</p>
+            <dl>
+              <div>
+                <dt>History</dt>
+                <dd>Signed, append-only</dd>
+              </div>
+              <div>
+                <dt>Signatures</dt>
+                <dd>Ed25519</dd>
+              </div>
+              <div>
+                <dt>Encryption</dt>
+                <dd>age · X25519 recipients</dd>
+              </div>
+              <div>
+                <dt>Content hashing</dt>
+                <dd>SHA-256</dd>
+              </div>
+            </dl>
+          </div>
         </aside>
       </div>
     </section>
     <section id="idea" class="story-section idea-section">
       <div class="section-frame">
         <div>
-          <p class="eyebrow">The idea</p>
+          <p class="eyebrow">01 — The idea</p>
           <h2>Using an app shouldn't mean handing over everything.</h2>
         </div>
         <div class="prose">
@@ -125,8 +135,10 @@ const packages = [
             copy that another application can verify and rebuild.
           </p>
           <p>
-            Services can still help store and move that data. They need much less access to what's
-            inside it.
+            <strong
+              >Services can still help store and move that data. They need much less access to
+              what's inside it.</strong
+            >
           </p>
         </div>
       </div>
@@ -135,7 +147,7 @@ const packages = [
       <header class="foundation-intro">
         <div class="section-frame">
           <div>
-            <p class="eyebrow">Under the surface</p>
+            <p class="eyebrow">02 — Under the surface</p>
             <h2>The history comes first.</h2>
           </div>
           <div class="prose">
@@ -173,6 +185,7 @@ const packages = [
       </div>
       <div class="foundation-diagram">
         <div class="architecture-introduction">
+          <p class="eyebrow">03 — Architecture</p>
           <h3>A small set of building blocks.</h3>
           <p id="architecture-map-description">
             Concord reconstructs application state from readable Ledger history. Seal supplies
@@ -192,7 +205,7 @@ const packages = [
     >
       <div class="section-frame">
         <div>
-          <p class="eyebrow">{{ item.name }}</p>
+          <p class="eyebrow">{{ item.code }} / {{ item.name }}</p>
           <h2>{{ item.title }}</h2>
           <RouterLink class="text-link" :to="item.target">{{ item.action }} ↗</RouterLink>
         </div>
@@ -223,8 +236,9 @@ const packages = [
     >
       <div class="section-frame">
         <div>
-          <p class="eyebrow">Concord</p>
+          <p class="eyebrow">CN-05 / Concord</p>
           <h2>Bring the pieces into an application.</h2>
+          <RouterLink class="text-link" to="/examples">Try the notes example ↗</RouterLink>
         </div>
         <div class="prose">
           <p>
@@ -239,11 +253,27 @@ const packages = [
             Plaintext is the default. Optional record encryption uses reusable permission keys and
             append-only grants. Applications own document access, authoring rules, storage and sync.
           </p>
-          <RouterLink class="text-link" to="/examples">Try the notes example ↗</RouterLink>
+          <details>
+            <summary>Developer details</summary>
+            <p>
+              <code>@ternent/concord</code> reconstructs application state from signed Ledger
+              history using your model. Plaintext is the default; permissions optionally encrypt
+              records and grants distribute their keys. Your application owns storage, access and
+              synchronization.
+            </p>
+            <div class="actions">
+              <a href="https://www.npmjs.com/package/@ternent/concord?activeTab=readme"
+                >Published package ↗</a
+              >
+              <a href="https://github.com/ternent/core/tree/main/packages/concord"
+                >Source on GitHub ↗</a
+              >
+            </div>
+          </details>
         </div>
       </div>
     </section>
-    <section id="open-source" class="story-section concept-section">
+    <section id="open-source" class="story-section concept-section source-section">
       <div class="section-frame">
         <div>
           <p class="eyebrow">Built in the open</p>
@@ -260,9 +290,6 @@ const packages = [
               ><strong>ternent/core ↗</strong><span>The five core libraries</span></a
             ><a href="https://github.com/ternent/www"
               ><strong>ternent/www ↗</strong><span>This website and examples</span></a
-            ><a href="https://github.com/samternent/home"
-              ><strong>samternent/home ↗</strong
-              ><span>Earlier applications, experiments and implementations</span></a
             >
           </div>
         </div>
@@ -270,10 +297,16 @@ const packages = [
     </section>
     <section id="about" class="story-section about-section">
       <div class="about-content">
-        <p class="eyebrow">Work with the architecture</p>
-        <h2>Build software around<br />data people can own.</h2>
-        <p>Discuss an integration, explore the libraries or contribute to the open-source stack.</p>
-        <a class="text-link" href="mailto:sam@ternent.dev">sam@ternent.dev ↗</a>
+        <div class="about-copy">
+          <p class="eyebrow">Work with the architecture</p>
+          <h2>Build software around data people can own.</h2>
+          <p>
+            Discuss an integration, explore the libraries or contribute to the open-source stack.
+          </p>
+        </div>
+        <a class="button primary contact-button" href="mailto:sam@ternent.dev"
+          >sam@ternent.dev <span aria-hidden="true">↗</span></a
+        >
       </div>
     </section>
   </main>

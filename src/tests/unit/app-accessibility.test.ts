@@ -99,6 +99,12 @@ describe("site keyboard navigation", () => {
 
   it("exposes all tools in both navigation surfaces and highlights only the current tool", async () => {
     const { wrapper, router } = await setup();
+    expect(wrapper.get(".brand-mark").attributes("aria-label")).toBe("ternent home");
+    expect(wrapper.find(".site-footer .footer-brand").exists()).toBe(false);
+    expect(wrapper.find('.site-footer a[href="https://github.com/samternent/home"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.get(".footer-bottom").text()).not.toContain("ternent.dev");
     expect(wrapper.findAll(".header-tools strong").map((item) => item.text())).toEqual([
       "Notes",
       "Solid to-dos",

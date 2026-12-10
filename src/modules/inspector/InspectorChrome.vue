@@ -17,7 +17,7 @@ async function closeGuide() {
 <template>
   <header class="workbench-header">
     <div class="inspector-brand">
-      <RouterLink to="/" aria-label="ternent.dev home"><BrandLogo aria-hidden="true" /></RouterLink>
+      <RouterLink to="/" aria-label="ternent home"><BrandLogo aria-hidden="true" /></RouterLink>
       <h1 tabindex="-1">Inspector</h1>
       <slot><p>Your file. A closer look.</p></slot>
     </div>

@@ -82,8 +82,29 @@ describe("RouteHome", () => {
         verification: "/examples/seal",
         history: "/inspect/history?example=notes&focus=latest-commit",
         concord: "/examples",
-      }))
-        expect(wrapper.get(`#${section} .text-link`).attributes("href")).toBe(target);
+      })) {
+        expect(
+          wrapper.get(`#${section} .section-frame > div:first-child .text-link`).attributes("href"),
+        ).toBe(target);
+        expect(wrapper.get(`#${section} details`).text()).toContain("Developer details");
+      }
+      expect(
+        wrapper
+          .find(
+            '#concord details a[href="https://www.npmjs.com/package/@ternent/concord?activeTab=readme"]',
+          )
+          .exists(),
+      ).toBe(true);
+      expect(wrapper.get("#idea .prose strong").text()).toContain(
+        "Services can still help store and move that data.",
+      );
+      expect(wrapper.get(".hero-main .eyebrow").text()).toBe("Spec / ternent");
+      expect(wrapper.get(".hero-cryptography .eyebrow").text()).toBe("Cryptography");
+      expect(wrapper.get("#open-source").classes()).toContain("source-section");
+      expect(wrapper.find('a[href="https://github.com/samternent/home"]').exists()).toBe(false);
+      expect(wrapper.get("#about .contact-button").attributes("href")).toBe(
+        "mailto:sam@ternent.dev",
+      );
       const diagramLinks = wrapper.get('nav[aria-label="Runtime building blocks"]').findAll("a");
       expect(diagramLinks).toHaveLength(5);
       for (const link of diagramLinks) {

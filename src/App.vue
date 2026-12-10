@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
     <a class="skip-link" href="#main-content" @click.prevent="skipToContent">Skip to content</a>
     <header v-if="!isInspector" class="site-header">
       <div class="header-inner">
-        <RouterLink class="brand-mark" to="/" aria-label="ternent.dev home"
+        <RouterLink class="brand-mark" to="/" aria-label="ternent home"
           ><Logo aria-hidden="true"
         /></RouterLink>
         <button
@@ -208,9 +208,6 @@ onBeforeUnmount(() => {
       <div class="footer-inner">
         <div class="footer-intro">
           <div>
-            <RouterLink class="footer-brand" to="/">
-              <Logo aria-hidden="true" /> <span>ternent.dev</span>
-            </RouterLink>
             <p>Open-source tools for local-first,<br />encrypted, verifiable software.</p>
           </div>
           <a class="footer-contact" href="mailto:sam@ternent.dev">sam@ternent.dev ↗</a>
@@ -230,12 +227,11 @@ onBeforeUnmount(() => {
               <li><a href="https://github.com/ternent">GitHub ↗</a></li>
               <li><a href="https://github.com/ternent/core">Core libraries ↗</a></li>
               <li><a href="https://github.com/ternent/www">Website & examples ↗</a></li>
-              <li><a href="https://github.com/samternent/home">Earlier work ↗</a></li>
             </ul>
           </div>
         </nav>
         <div class="footer-bottom">
-          <span>© {{ new Date().getFullYear() }} ternent.dev</span>
+          <span>© {{ new Date().getFullYear() }} ternent</span>
           <div class="footer-appearance"><ThemeModeToggle /></div>
         </div>
       </div>

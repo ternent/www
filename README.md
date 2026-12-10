@@ -1,4 +1,4 @@
-# ternent.dev
+# ternent
 
 The project landing page, document inspector and public demos for Ternent's five libraries. The website
 consumes published npm packages and exercises their current contracts; core source
@@ -321,8 +321,10 @@ recovery phrases. Authenticator QR codes retain a white backing for scannability
 Tool buttons share one style across demos and build guides. Primary actions keep an
 opaque fill and the same foreground through hover and press; selected rows and navigation
 keep their accent on hover. Neutral controls use surface states. Tool panels use 1px structural borders, 0–2px corners and tonal surface tiers. Existing
-copy, labels, warnings and tool behavior remain the source of truth; the homepage
-technical specification is the approved copy addition.
+copy, labels, warnings and tool behavior remain the source of truth. Design labels
+and the hero technical specification describe the stack without changing its contracts;
+Concord developer details link to its published package and source. Branding uses
+`ternent`; domain names and email addresses remain unchanged.
 
 Library colours identify architecture blocks, package sections, menu icons and package
 markers in build guides. Tool pages retain the neutral site palette. Guides have a short entrance

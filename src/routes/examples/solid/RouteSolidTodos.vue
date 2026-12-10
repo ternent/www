@@ -311,6 +311,7 @@ onBeforeUnmount(() => window.removeEventListener("beforeunload", beforeUnload));
   <ToolPage
     class="solid-todos-page"
     title="Your to-dos"
+    eyebrow="Tool / Solid to-dos · Concord"
     description="A simple list. Saved in your Solid Pod."
   >
     <div class="document-workbench todos-workbench" :aria-busy="working">

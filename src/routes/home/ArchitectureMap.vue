@@ -67,7 +67,10 @@ defineProps<{ mode: ThemeMode }>();
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--home-diagram-gap, 24px);
   width: 100%;
-  max-width: var(--home-content-width, 768px);
+  max-width: calc(
+    2 * var(--home-diagram-branch-width, 276px) + var(--home-diagram-gap, 24px) + 2 *
+      var(--home-diagram-padding, 40px) + 2px
+  );
   padding: var(--home-diagram-padding, 40px);
   border: 1px solid var(--ui-border-strong);
   background: var(--ui-surface);
@@ -83,8 +86,8 @@ defineProps<{ mode: ThemeMode }>();
   text-decoration: none;
   transition: border-color 100ms ease-out;
 }
-.architecture-node:hover {
-  border-color: var(--ui-fg);
+.architecture-node:is(:hover, :focus-visible) {
+  border-color: var(--library-accent);
   border-left-color: var(--library-accent);
 }
 .architecture-node strong {
@@ -155,8 +158,8 @@ defineProps<{ mode: ThemeMode }>();
   position: absolute;
   top: 50%;
   bottom: 0;
-  left: calc(50% - var(--home-diagram-connector, 128px));
-  right: calc(50% - var(--home-diagram-connector, 128px));
+  left: calc((100% - var(--home-diagram-gap, 24px)) / 4);
+  right: calc((100% - var(--home-diagram-gap, 24px)) / 4);
   border: 1px solid currentColor;
   border-bottom: 0;
 }

@@ -56,6 +56,7 @@ onMounted(start);
   <ToolPage
     class="seal-example-page"
     title="Verify a signed file"
+    eyebrow="Tool / Detached proof · Seal"
     description="Change the content. Check the proof."
     :guide="buildGuides.seal"
   >

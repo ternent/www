@@ -4,7 +4,7 @@ import BuildGuidePanel from "./BuildGuidePanel.vue";
 import { useRoute } from "vue-router";
 import { toolLinks } from "@/app/config/tools";
 import type { BuildGuide } from "@/modules/build-guides/guides";
-defineProps<{ title: string; description: string; guide?: BuildGuide }>();
+defineProps<{ title: string; description: string; eyebrow?: string; guide?: BuildGuide }>();
 const route = useRoute();
 const guideOpen = ref(false);
 const guideId = useId();
@@ -20,6 +20,7 @@ async function closeGuide() {
   <main id="main-content" class="story tool-page" tabindex="-1">
     <header class="tool-heading">
       <div>
+        <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
         <h1 tabindex="-1">{{ title }}</h1>
         <p>{{ description }}</p>
       </div>
@@ -96,6 +97,11 @@ async function closeGuide() {
   font-size: var(--tool-intro-size, 18px);
   line-height: 1.6;
   color: var(--ui-fg-muted);
+}
+.tool-heading .eyebrow {
+  margin: 0 0 8px;
+  color: var(--ui-primary);
+  font: 600 var(--tool-label-size, 12px)/1.4 var(--font-mono);
 }
 .tool-navigation {
   display: flex;

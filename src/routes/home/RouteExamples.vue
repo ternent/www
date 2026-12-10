@@ -8,6 +8,7 @@ import { buildGuides } from "@/modules/build-guides/guides";
   <ToolPage
     class="examples-page"
     title="Notes"
+    eyebrow="Tool / Portable notes · Concord + Ledger"
     description="Write. Share. Keep your history."
     :guide="buildGuides.notes"
   >

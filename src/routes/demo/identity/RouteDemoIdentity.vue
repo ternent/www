@@ -13,6 +13,7 @@ const flowBusy = ref(false);
   <ToolPage
     class="identity-page"
     title="Identity"
+    eyebrow="Tool / Portable keys · Identity"
     description="Your keys. Your identity."
     :guide="buildGuides.identity"
   >
