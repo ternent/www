@@ -27,6 +27,7 @@ describe("routes", () => {
     expect(paths).toContain("/identity");
     expect(paths).toContain("/ledger");
     expect(paths).toContain("/seal");
+    expect(paths).toContain("/examples/solid");
   });
 
   it("serves examples separately and redirects earlier inline inspector URLs to the standalone tool", () => {

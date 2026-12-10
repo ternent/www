@@ -24,6 +24,10 @@ manifest links, icons, initial navigation scripts and service-worker precache as
 Browser interaction and accessibility walkthroughs are Sam's; `pnpm test:e2e` provides
 Playwright checks for the current routes and production preview.
 
+The Solid example imports `@ternent/concord/adapters/solid` from the exact published
+Concord version below. A standalone checkout installs its storage adapter from npm
+with the other libraries.
+
 Vue, Vue Router, Tailwind and Vite SSG provide the site. Vite+ supplies the shared
 Vite/Vitest, formatter and linter. The Vite/Vitest package overrides match Vite+'s
 bundled versions; Vue SFC checks use `vue-tsc` with the maintained TypeScript 6 API.
@@ -37,7 +41,7 @@ or theme generator is required.
 | `@ternent/identity` | `0.7.0`          |
 | `@ternent/armour`   | `0.4.0`          |
 | `@ternent/ledger`   | `0.3.0`          |
-| `@ternent/concord`  | `0.4.0`          |
+| `@ternent/concord`  | `0.5.0`          |
 | `@ternent/seal`     | `0.6.0`          |
 
 These are exact pins with a committed lockfile. `renovate.json` follows the `next`
@@ -56,6 +60,7 @@ release is accepted. No npm access token is needed to install these public packa
 | `/examples`                                                                      | Signed document, readers, plaintext and encrypted notes |
 | `/examples/json`, `/examples/history`, `/examples/verification`                  | Legacy redirects to standalone Inspector                |
 | `/examples/seal`                                                                 | Sign-once Seal proof verification example               |
+| `/examples/solid`                                                                | Signed to-dos with manual Solid document storage        |
 | `/inspect`                                                                       | Standalone JSON document inspector                      |
 | `/inspect/entries`, `/inspect/history`, `/inspect/json`, `/inspect/verification` | Read-only document views                                |
 | `/demo/identity`                                                                 | Local identity demo                                     |
@@ -65,8 +70,9 @@ Story routes share one page and navigate to its sections. Scrolling replaces the
 without accumulating history entries. Legacy hashes resolve to clean paths. Unknown
 routes return to `/`. Tool navigation retains the current example session and unfinished work.
 
-The Tools menu and footer link directly to Notes, Inspector, Seal content verification
-and Identity. Each tool has a closed-by-default **Build with this** guide above its demo.
+The Tools menu and footer link directly to Notes, Solid to-dos, Inspector, Seal content
+verification and Identity. Notes, Inspector, Seal and Identity have a closed-by-default
+**Build with this** guide above their demos.
 It includes exact package pins from the manifest, a tested minimal TypeScript example,
 matching versioned API references and a static agent brief. Clipboard failure reveals
 selectable code or brief text. Guides render example source as text and do not execute it.
@@ -74,6 +80,102 @@ Opening or closing a guide keeps the demo mounted; copying never reads the curre
 file, reader context, draft, recovery phrase or credentials.
 
 Earlier `/playground` URLs redirect to `/examples`. Former playground/examples inspector paths and hashes redirect to the standalone `/inspect` views.
+
+## Solid to-dos
+
+`/examples/solid` uses the existing local password/authenticator identity flow and the
+Solid provider's login SDK. Documents contain plaintext signed history. Solid owns
+resource access and sharing; the app changes no access policies or profiles.
+The app discovers storage from the signed-in WebID's profile with Inrupt's
+`getPodUrlAll`. A single Pod is selected automatically; multiple Pods require a choice.
+On first use, name a workspace. Setup creates `/concord/<name-slug>/` in the selected
+Pod and writes `.concord.json` immediately. The marker contains only
+`{"format":"concord-workspace","version":1,"name":"My workspace"}`. This is generic
+workspace metadata; it contains no document index, to-do schema or identity material.
+Containers and the marker use create-only writes. Retrying setup reuses an existing
+valid marker; invalid or unsupported markers are reported and never overwritten.
+Setup failures retain the entered name and can retry.
+
+Reconnect discovers workspace folders under `/concord/` and reads their markers.
+Existing `/ternent/` workspaces with `.ternent.json` markers are also recognised,
+including remembered selections. They stay at their existing locations; discovery
+does not move files or rewrite metadata. Both marker filenames are reserved and
+hidden from the document picker. New markers use `concord-workspace`; the reader
+also accepts the existing `ternent-workspace` format at version 1.
+The remembered workspace, or the sole workspace, is selected automatically; multiple
+workspaces require a choice. Missing workspace storage offers creation, while denied
+or invalid metadata reads show an error. Workspace setup and directory helpers live
+in `src/modules/solid-workspace`; the document adapter retains its pull/push interface.
+
+The directory stays inside the selected workspace, with breadcrumbs stopping at its
+root. It shows folders and all files advertised by Solid container metadata except
+the workspace's own `.concord.json` marker, which is reserved for setup.
+Click a folder to browse it, use breadcrumbs to go back, and click a file to open it.
+Listing reads metadata only; document contents are fetched and verified on opening.
+Unsupported or invalid files leave the accepted list unchanged.
+Enter a new filename to create a list in the current folder; `.json` is added when
+needed. Existing files elsewhere in the Pod are left in place. Open by URL supports
+those files and shared files, including when no storage is discovered. Opening an
+outside file keeps the workspace browser scoped and displays the actual file location.
+Discovery and folder-read failures can retry without clearing the filename.
+The adapter needs a readable strong ETag and server-enforced conditional writes.
+
+The directory sits beside the list editor and stacks above it on narrow screens.
+The connection header is compact once signed in, and the active list shows its
+filename and location. Folder or workspace selection only changes the destination for new lists;
+Push saves the open document at its existing location. After a successful Push the
+directory refreshes so a newly saved file appears. Opening a listed file does not
+depend on the new-filename field being filled in.
+
+Create list starts a signed document in memory. Add, edit, complete and remove commit
+locally; Push explicitly saves committed bytes. Pull verifies original bytes and
+the to-do replay before adopting remote history. Local work survives stale writes,
+invalid files and divergent pulls. Loading the Pod copy after a conflict requires
+confirmation before replacing local work. Download exports committed local history;
+unfinished form edits are excluded. Inspect hands the same bytes to the standalone
+Inspector in memory.
+
+Only connection/location preferences (provider, Pod, workspace URL, folder, filename and document URL) are
+remembered in session storage. The encrypted identity remains in its existing
+browser store. Document contents and
+unfinished edits remain in memory until pushed or downloaded. Refresh and provider
+redirects lose unpushed work; the page asks before unloading with local changes.
+After refresh, reconnect, unlock the identity, and click the saved file in the
+remembered folder.
+
+Manual browser review:
+
+1. Connect with a real Solid provider. Check restoring, redirect, failed sign-in and
+   retry. Unlock with the existing password/authenticator flow, and check create and
+   recovery modes on a separate test identity.
+2. With no existing workspace, check that connecting only reads metadata. Give the
+   workspace a name and create it; verify its folder and minimal `.concord.json`
+   marker in the Pod. Blank names stay disabled; denied reads and failed writes show
+   errors and allow retry without losing the name. Check multiple workspaces and
+   remembered selection after reconnect. Existing Pod files must remain untouched.
+   Check automatic Pod discovery, browse a folder and create with a filename,
+   add/edit/complete/remove to-dos, then Push. Confirm the file appears in the
+   directory. Refresh, reconnect, unlock and click that file. Confirm the saved list
+   returns. Check that blank
+   additions, blank edits and unchanged edits stay disabled.
+   With multiple Pods, choose one explicitly. Check empty folders, breadcrumbs that
+   stop at the workspace root, the hidden/reserved marker,
+   refresh, denied folder reads, failed discovery, retries, and Open by URL.
+   Clear the new-filename field and confirm existing files can still be clicked.
+   Open an older file outside the workspace by URL; its shown location must stay
+   accurate and the directory must stay inside the workspace. Switch workspaces
+   with an unfinished edit and check the open document and draft remain intact.
+3. Open the same saved document in two tabs. Make and save different changes. The
+   stale Push must fail without losing local work; Pull must report divergence.
+   Download the local copy. Decline Load Pod copy and check it remains; confirm it
+   only when ready to replace the local list.
+4. Check denied access, an invalid document, a missing ETag, a failed push and expired
+   sign-in. Accepted local data must remain visible and recoverable. Verify a Pod URL
+   under `/v1/` is not put in the site's API cache.
+5. In light/dark and narrow layouts, check keyboard focus, tooltip placement, the
+   empty list, pending/disabled controls and errors. Navigate to Notes, Identity and
+   Inspector and back with an unfinished edit; it must remain. Check the unload
+   warning, and confirm unlocking is needed again after locking the identity.
 
 ## Examples ownership and review
 

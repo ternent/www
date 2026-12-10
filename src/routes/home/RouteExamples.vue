@@ -12,5 +12,15 @@ import { buildGuides } from "@/modules/build-guides/guides";
     :guide="buildGuides.notes"
   >
     <Examples />
+    <p class="next-example">
+      <RouterLink to="/examples/solid">Try a real list in your Solid Pod →</RouterLink>
+    </p>
   </ToolPage>
 </template>
+
+<style scoped>
+.next-example {
+  margin-top: 24px;
+  font-size: 16px;
+}
+</style>

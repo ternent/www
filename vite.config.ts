@@ -137,7 +137,8 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.startsWith("/v1/"),
+            // Pod documents can also use /v1/ paths and must not enter this cache.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/v1/"),
             handler: "NetworkFirst",
             options: {
               cacheName: "app-api",

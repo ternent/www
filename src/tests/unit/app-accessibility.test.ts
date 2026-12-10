@@ -99,12 +99,14 @@ describe("site keyboard navigation", () => {
     const { wrapper, router } = await setup();
     expect(wrapper.findAll(".header-tools strong").map((item) => item.text())).toEqual([
       "Notes",
+      "Solid to-dos",
       "Inspect a document",
       "Verify content",
       "Identity",
     ]);
     for (const [path, palette] of [
       ["/examples", "concord"],
+      ["/examples/solid", "concord"],
       ["/inspect", "ledger"],
       ["/examples/seal", "proof"],
       ["/demo/identity", "aurora"],
@@ -115,6 +117,7 @@ describe("site keyboard navigation", () => {
     }
     for (const [path, destination] of [
       ["/examples", "/examples"],
+      ["/examples/solid", "/examples/solid"],
       ["/examples/seal", "/examples/seal"],
       ["/inspect/verification", "/inspect"],
       ["/demo/identity/recover", "/demo/identity"],
