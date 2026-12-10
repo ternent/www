@@ -2,7 +2,7 @@ import { expect, test, vi } from "vite-plus/test";
 import { createIdentity } from "@ternent/identity";
 import { createDocument } from "@ternent/concord";
 import { openLedger } from "@ternent/ledger";
-import { createSolidAdapter } from "@ternent/adapter/solid";
+import { createSolidAdapter } from "@ternent/concord/adapters/solid";
 import { getPodUrlAll } from "@inrupt/solid-client";
 import { TodoDocument } from "../../modules/solid-todos/document";
 import { todosModel } from "../../modules/solid-todos/model";

@@ -10,7 +10,7 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { createIdentity, type Identity } from "@ternent/identity";
-import { createSolidAdapter } from "@ternent/adapter/solid";
+import { createSolidAdapter } from "@ternent/concord/adapters/solid";
 import { getPodUrlAll } from "@inrupt/solid-client";
 import App from "@/App.vue";
 import { routes } from "@/routes";

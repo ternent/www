@@ -185,15 +185,12 @@ importers:
       '@inrupt/solid-client-authn-browser':
         specifier: 5.0.3
         version: 5.0.3
-      '@ternent/adapter':
-        specifier: link:../adapter
-        version: link:../adapter
       '@ternent/armour':
         specifier: 0.4.0
         version: 0.4.0
       '@ternent/concord':
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.5.0
+        version: 0.5.0
       '@ternent/identity':
         specifier: 0.7.0
         version: 0.7.0
@@ -1531,8 +1528,8 @@ packages:
     resolution: {integrity: sha512-0rD7UsD8TOb6ABIKxLpdMKQnzkRRHIPoFPsmVqE0+Fek8S1CtCXqrLp9epSaLNyE87lREy/hVsVQZ4leZzvjWw==}
     engines: {node: '>=22.18.0'}
 
-  '@ternent/concord@0.4.0':
-    resolution: {integrity: sha512-BlyF+Zfg1fkmuUmvlLx5lH97ceaTGwFKBN3pMbH253kZfF5hF/pjtHiaDzrWer9FCttbpFij9/i1ucH/NTPmGA==}
+  '@ternent/concord@0.5.0':
+    resolution: {integrity: sha512-kDsbPpKt3yLlkPuZWaiiMdrTK2sh+ztxhWv9OQ6FQZTxFPC+IAzlFHY3lUcYDZ4E0NjJWdCb1cnhOYsKSxC7Ng==}
     engines: {node: '>=22.18.0'}
 
   '@ternent/identity@0.7.0':
@@ -5007,7 +5004,7 @@ snapshots:
       '@ternent/identity': 0.7.0
       age-encryption: 0.3.1
 
-  '@ternent/concord@0.4.0':
+  '@ternent/concord@0.5.0':
     dependencies:
       '@scure/base': 2.4.0
       '@ternent/armour': 0.4.0
