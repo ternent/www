@@ -11,7 +11,7 @@ import {
 } from "vue";
 import { useRouter } from "vue-router";
 import { restoreIdentity, type Identity } from "@ternent/identity";
-import { createSolidAdapter } from "@ternent/adapter/solid";
+import { createSolidAdapter } from "@ternent/concord/adapters/solid";
 import ToolPage from "@/components/ToolPage.vue";
 import HelpTip from "@/components/HelpTip.vue";
 import SolidDirectory from "@/modules/solid-workspace/SolidDirectory.vue";

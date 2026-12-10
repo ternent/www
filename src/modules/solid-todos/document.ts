@@ -1,7 +1,7 @@
 import { createDocument, openDocument, type Document, type Event } from "@ternent/concord";
 import { openLedger } from "@ternent/ledger";
 import type { Identity } from "@ternent/identity";
-import type { SolidAdapter } from "@ternent/adapter/solid";
+import type { SolidAdapter } from "@ternent/concord/adapters/solid";
 import { todosModel, type Todo, type TodosState } from "./model";
 
 async function verifiedDocument(bytes: Uint8Array, identity: Identity) {

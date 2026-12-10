@@ -24,10 +24,9 @@ manifest links, icons, initial navigation scripts and service-worker precache as
 Browser interaction and accessibility walkthroughs are Sam's; `pnpm test:e2e` provides
 Playwright checks for the current routes and production preview.
 
-The Solid example temporarily links `@ternent/adapter` from `../adapter` during
-development. Place the adapter checkout beside this repository before installing.
-The link must become an exact published version before release; a standalone checkout
-of this branch cannot install that sibling dependency.
+The Solid example imports `@ternent/concord/adapters/solid` from the exact published
+Concord version below. A standalone checkout installs its storage adapter from npm
+with the other libraries.
 
 Vue, Vue Router, Tailwind and Vite SSG provide the site. Vite+ supplies the shared
 Vite/Vitest, formatter and linter. The Vite/Vitest package overrides match Vite+'s
@@ -42,7 +41,7 @@ or theme generator is required.
 | `@ternent/identity` | `0.7.0`          |
 | `@ternent/armour`   | `0.4.0`          |
 | `@ternent/ledger`   | `0.3.0`          |
-| `@ternent/concord`  | `0.4.0`          |
+| `@ternent/concord`  | `0.5.0`          |
 | `@ternent/seal`     | `0.6.0`          |
 
 These are exact pins with a committed lockfile. `renovate.json` follows the `next`
