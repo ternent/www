@@ -105,7 +105,7 @@ summary {
   padding-block: 12px;
   list-style: none;
   cursor: pointer;
-  font-size: var(--home-detail-size, 15px);
+  font-size: var(--site-detail-size, 15px);
   font-weight: 500;
 }
 summary::-webkit-details-marker {

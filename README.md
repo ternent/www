@@ -307,8 +307,10 @@ writes use `age`. No identity material is sent to a server.
 Tools use the Swiss Obsidian light/dark tokens, locally hosted Space Grotesk, Inter
 and JetBrains Mono fonts, sharp borders and restrained state transitions. Homepage
 grids use the available viewport width with fluid padding, capped CSS typography
-and paragraph measures up to 65ch; these sizing tokens apply only to story
-routes. Marketing
+and paragraph measures up to 65ch. Notes, Seal, Identity and Solid to-dos use the
+same full-width site chrome and tool workspace gutters with a more compact type
+scale. Notes and Solid sidebars have independent width limits; Identity forms keep
+readable measures within the full-width workbench. Marketing
 and demonstration pages retain the site header/footer; Inspector fills the viewport
 with independently scrolling panes. Notes keeps the list visible and offers an editable
 blank note in an empty collection. Inspector places raw records behind disclosures
@@ -337,8 +339,10 @@ manual; the automated checks do not establish these results.
    Resize the homepage around 1280, 1920 and 2560 pixels: header, hero, section grids,
    flow, architecture frame and footer should use the available width with growing
    padding and bounded text sizes. Paragraphs should stay readable. Navigate to a
-   tool and confirm its content remains bounded; return to the homepage and check
-   both themes and the narrow-screen menu.
+   tool and confirm the workspace also uses the available width with fluid gutters.
+   Check Notes and Solid sidebar widths, Identity create/recover/unlock forms, and
+   Seal's editor/result split. Return to the homepage and check both themes and the
+   narrow-screen menu. Inspector keeps its own compact viewport sizing throughout.
 2. Open Examples while its document is generating, then try every reader and collection.
    Start a new note: saving stays disabled for blank or whitespace-only title/content.
    Fill both fields to enable it, then repeat with auto-commit off for Stage change.

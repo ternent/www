@@ -114,6 +114,13 @@ input[type="checkbox"] {
   min-height: 100vh;
 }
 .homepage-shell {
+  --site-content-width: none;
+  --site-gutter: var(--home-gutter);
+  --site-section-padding: var(--home-section-padding);
+  --site-header-height: var(--home-header-height);
+  --site-title-size: var(--home-title-size);
+  --site-detail-size: var(--home-detail-size);
+  --site-label-size: var(--home-label-size);
   --home-content-width: none;
   --home-gutter: clamp(20px, 3.75vw, 96px);
   --home-section-padding: clamp(32px, 3.75vw, 96px);
@@ -135,6 +142,30 @@ input[type="checkbox"] {
   --home-diagram-line: clamp(28px, calc(14px + 1.09375vw), 42px);
   --home-diagram-branch: clamp(40px, calc(20px + 1.5625vw), 60px);
 }
+.tools-shell {
+  --site-content-width: none;
+  --site-gutter: clamp(20px, 3.75vw, 96px);
+  --site-section-padding: clamp(32px, 3.75vw, 96px);
+  --site-header-height: clamp(64px, 5vw, 80px);
+  --site-title-size: clamp(22px, calc(14px + 0.625vw), 30px);
+  --site-detail-size: clamp(15px, calc(11px + 0.3125vw), 18px);
+  --site-label-size: clamp(12px, calc(10px + 0.15625vw), 14px);
+  --tool-gutter: var(--site-gutter);
+  --tool-heading-space: clamp(32px, 3.125vw, 64px);
+  --tool-space: clamp(20px, 2.5vw, 56px);
+  --tool-panel-space: clamp(20px, 2.5vw, 48px);
+  --tool-toolbar-space: clamp(16px, 1.875vw, 40px);
+  --tool-heading-size: clamp(26px, calc(24px + 0.9375vw), 48px);
+  --tool-intro-size: clamp(18px, calc(14px + 0.3125vw), 22px);
+  --tool-body-size: clamp(15px, calc(13px + 0.15625vw), 17px);
+  --tool-detail-size: clamp(14px, calc(12px + 0.15625vw), 16px);
+  --tool-control-size: clamp(13px, calc(11px + 0.15625vw), 15px);
+  --tool-label-size: var(--site-label-size);
+  --tool-section-size: clamp(22px, calc(18px + 0.3125vw), 26px);
+  --tool-subheading-size: clamp(18px, calc(14px + 0.3125vw), 22px);
+  --tool-editor-size: var(--tool-intro-size);
+  --tool-sidebar-width: clamp(260px, 25vw, 400px);
+}
 .site-header {
   position: sticky;
   top: 0;
@@ -143,14 +174,14 @@ input[type="checkbox"] {
   background: var(--ui-bg);
 }
 .header-inner {
-  max-width: var(--home-content-width, 1280px);
+  max-width: var(--site-content-width, 1280px);
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 32px;
-  height: var(--home-header-height, 64px);
-  padding: 0 var(--home-gutter, 32px);
+  height: var(--site-header-height, 64px);
+  padding: 0 var(--site-gutter, 32px);
 }
 .brand-mark {
   display: inline-flex;
@@ -173,7 +204,7 @@ input[type="checkbox"] {
   align-items: center;
   min-height: 44px;
   text-decoration: none;
-  font-size: var(--home-detail-size, 15px);
+  font-size: var(--site-detail-size, 15px);
   color: var(--ui-fg-muted);
 }
 .site-header nav a:hover,
@@ -509,13 +540,13 @@ input[type="checkbox"] {
   margin: 0;
 }
 .site-footer {
-  padding: var(--home-section-padding, 48px) var(--home-gutter, 48px);
+  padding: var(--site-section-padding, 48px) var(--site-gutter, 48px);
   border-top: 1px solid var(--ui-border);
   color: var(--ui-fg-muted);
   background: var(--ui-surface-low);
 }
 .footer-inner {
-  max-width: var(--home-content-width, 1184px);
+  max-width: var(--site-content-width, 1184px);
   margin: auto;
 }
 .footer-intro {
@@ -532,7 +563,7 @@ input[type="checkbox"] {
   gap: 12px;
   min-height: 44px;
   text-decoration: none;
-  font: 500 var(--home-title-size, 22px) var(--font-heading);
+  font: 500 var(--site-title-size, 22px) var(--font-heading);
   color: var(--ui-fg);
 }
 .footer-brand svg {
@@ -541,12 +572,12 @@ input[type="checkbox"] {
 }
 .footer-intro p {
   max-width: 60ch;
-  font-size: var(--home-detail-size, 14px);
+  font-size: var(--site-detail-size, 14px);
   margin: 16px 0 0;
 }
 .footer-contact {
   color: var(--ui-primary);
-  font: var(--home-label-size, 12px)/1.6 var(--font-mono);
+  font: var(--site-label-size, 12px)/1.6 var(--font-mono);
   padding-top: 12px;
 }
 .footer-links {
@@ -556,7 +587,7 @@ input[type="checkbox"] {
 }
 .footer-group h2 {
   margin: 0 0 12px;
-  font: 500 var(--home-label-size, 12px)/1.4 var(--font-mono);
+  font: 500 var(--site-label-size, 12px)/1.4 var(--font-mono);
   color: var(--ui-fg);
 }
 .footer-group ul {
@@ -569,7 +600,7 @@ input[type="checkbox"] {
 .footer-group a {
   display: inline-flex;
   align-items: center;
-  font-size: var(--home-detail-size, 15px);
+  font-size: var(--site-detail-size, 15px);
   line-height: 1.6;
   text-decoration: none;
 }
@@ -586,7 +617,7 @@ input[type="checkbox"] {
   border-top: 1px solid var(--ui-border);
   margin-top: 48px;
   padding-top: 24px;
-  font: var(--home-label-size, 12px)/1.6 var(--font-mono);
+  font: var(--site-label-size, 12px)/1.6 var(--font-mono);
 }
 .footer-appearance {
   display: flex;
@@ -604,6 +635,26 @@ input[type="checkbox"] {
   }
 }
 @media (max-width: 767px) {
+  .tools-shell {
+    --site-gutter: 20px;
+    --site-section-padding: 32px;
+    --site-title-size: 22px;
+    --site-detail-size: 15px;
+    --site-label-size: 12px;
+    --tool-gutter: 20px;
+    --tool-heading-space: 32px;
+    --tool-space: 20px;
+    --tool-panel-space: 20px;
+    --tool-toolbar-space: 16px;
+    --tool-heading-size: 26px;
+    --tool-intro-size: 18px;
+    --tool-body-size: 15px;
+    --tool-detail-size: 14px;
+    --tool-control-size: 13px;
+    --tool-label-size: 12px;
+    --tool-section-size: 22px;
+    --tool-subheading-size: 18px;
+  }
   .homepage-shell {
     --home-gutter: 20px;
     --home-section-padding: 32px;

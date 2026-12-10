@@ -57,14 +57,15 @@ async function closeGuide() {
 <style scoped>
 .tool-page {
   min-width: 0;
+  width: 100%;
+  max-width: none;
   padding: 0;
-  border-inline: 1px solid var(--ui-border);
 }
 .tool-workspace {
-  padding: 32px;
+  padding: var(--tool-gutter, 32px);
 }
 .tool-heading {
-  padding: 40px 32px;
+  padding: var(--tool-heading-space, 40px) var(--tool-gutter, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -84,7 +85,7 @@ async function closeGuide() {
   background: var(--ui-primary-muted);
 }
 .tool-heading h1 {
-  font-size: 36px;
+  font-size: var(--tool-heading-size, 36px);
   line-height: 1.12;
   letter-spacing: -0.025em;
   font-weight: 600;
@@ -92,7 +93,7 @@ async function closeGuide() {
 .tool-heading p {
   margin: 8px 0 0;
   max-width: 46ch;
-  font-size: 18px;
+  font-size: var(--tool-intro-size, 18px);
   line-height: 1.6;
   color: var(--ui-fg-muted);
 }
@@ -101,6 +102,7 @@ async function closeGuide() {
   flex-wrap: wrap;
   border-bottom: 1px solid var(--ui-border);
   margin: 0;
+  padding-inline: var(--tool-gutter, 32px);
   background: var(--ui-surface-low);
 }
 .tool-navigation a {
@@ -109,7 +111,11 @@ async function closeGuide() {
   min-height: 44px;
   padding: 12px 20px;
   text-decoration: none;
-  font: 12px/1.4 var(--font-mono);
+  font: var(--tool-label-size, 12px)/1.4 var(--font-mono);
+  border-right: 1px solid var(--ui-border);
+}
+.tool-navigation a:first-child {
+  border-left: 1px solid var(--ui-border);
 }
 .tool-navigation a:hover {
   background: var(--ui-surface-hover);
@@ -121,7 +127,7 @@ async function closeGuide() {
   margin-bottom: -1px;
 }
 .tool-page > :deep(.build-guide) {
-  margin-top: 24px;
+  margin: var(--tool-space, 24px) var(--tool-gutter, 32px) 0;
 }
 @media (max-width: 767px) {
   .tool-page {
@@ -139,6 +145,9 @@ async function closeGuide() {
   .tool-navigation a {
     padding-inline: 12px;
     flex: 1 1 auto;
+  }
+  .tool-navigation {
+    padding-inline: 20px;
   }
 }
 </style>

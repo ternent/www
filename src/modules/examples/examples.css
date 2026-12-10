@@ -18,18 +18,18 @@
     border-right: 1px solid var(--line);
   }
   .intro .document-title h2 {
-    font: 600 12px/1.4 var(--mono);
+    font: 600 var(--tool-label-size, 12px)/1.4 var(--mono);
     text-transform: uppercase;
   }
   .intro .document-actions {
     margin-left: auto;
   }
   .intro {
-    padding: 14px 24px;
+    padding: 14px var(--tool-toolbar-space, 24px);
     gap: 16px;
   }
   .reader-control {
-    font: 12px/1.4 var(--mono);
+    font: var(--tool-label-size, 12px)/1.4 var(--mono);
   }
   .reader-control .mobile-reader {
     display: none;
@@ -45,7 +45,7 @@
     border: 0;
     border-right: 1px solid var(--line);
     border-radius: 0;
-    font: 12px/1.4 var(--mono);
+    font: var(--tool-label-size, 12px)/1.4 var(--mono);
     background: transparent;
   }
   .reader-options button:last-child {
@@ -68,8 +68,9 @@
   .collections-nav {
     display: grid;
     gap: 0;
-    margin: -26px -14px 24px;
-    padding: 16px;
+    margin: calc(-1 * var(--tool-panel-space, 26px)) calc(-1 * var(--tool-toolbar-space, 14px))
+      var(--tool-space, 24px);
+    padding: var(--tool-toolbar-space, 16px);
     border-bottom: 1px solid var(--line);
   }
   .group-button {
@@ -93,7 +94,23 @@
   }
   .content-grid {
     display: grid;
-    grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr);
+    grid-template-columns: var(--tool-sidebar-width, 320px) minmax(0, 1fr);
+    min-height: clamp(384px, 36vw, 640px);
+  }
+  .notes-panel {
+    padding: var(--tool-panel-space, 26px) var(--tool-toolbar-space, 14px);
+  }
+  .notes-panel .panel-heading {
+    margin-inline: 0;
+  }
+  .entry-copy strong {
+    font-size: clamp(16px, calc(14px + 0.15625vw), 18px);
+  }
+  .entry-copy > span {
+    font-size: var(--tool-detail-size, 14px);
+  }
+  .editor-panel {
+    padding: var(--tool-panel-space, 32px);
   }
   .editor-toolbar {
     display: flex;
@@ -150,7 +167,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 14px 24px;
+    padding: 14px var(--tool-toolbar-space, 24px);
     border-top: 1px solid var(--line);
   }
   .auto-commit {
@@ -176,7 +193,7 @@
   }
   .commit-strip,
   .auto-commit {
-    font: 12px/1.6 var(--mono);
+    font: var(--tool-label-size, 12px)/1.6 var(--mono);
   }
   .head-label.just-committed {
     border-radius: 2px;
@@ -187,23 +204,25 @@
     align-items: start;
     gap: 18px;
     flex-wrap: wrap;
-    padding: 18px 24px;
+    padding: 18px var(--tool-toolbar-space, 24px);
     border-top: 1px solid var(--line);
   }
   .example-help .demo-help {
     margin-left: auto;
-    max-width: 440px;
+    max-width: 65ch;
   }
   .example-help .text-button {
     padding: 0;
   }
-  @media (max-width: 767px) {
+  @media (max-width: 1050px) {
     .reader-options {
       display: none;
     }
     .reader-control .mobile-reader {
       display: block;
     }
+  }
+  @media (max-width: 767px) {
     .content-grid {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -222,14 +241,6 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .group-button {
-      justify-content: flex-start;
-      font-family: var(--font-body);
-    }
-    .commit-strip,
-    .auto-commit {
-      font: 12px/1.6 var(--mono);
-    }
     .head-label.just-committed {
       animation: none;
     }

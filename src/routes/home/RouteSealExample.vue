@@ -195,6 +195,9 @@ onMounted(start);
   border-bottom: 1px solid var(--ui-border);
   border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
 }
+.seal-example .document-title h2 {
+  font: 500 var(--tool-label-size, 12px)/1.6 var(--font-mono);
+}
 .seal-body {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -203,27 +206,27 @@ onMounted(start);
   font-size: 18px;
 }
 .seal-content-panel .raw-editor {
-  height: 240px;
+  height: clamp(240px, 22vw, 480px);
   min-height: 240px;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: var(--tool-body-size, 15px);
   line-height: 1.6;
   border: 1px solid var(--ui-border);
   background: var(--ui-bg);
   padding: 16px;
 }
 .seal-result {
-  padding: 32px;
+  padding: var(--tool-panel-space, 32px);
   border-left: 1px solid var(--ui-border);
   background: color-mix(in srgb, var(--ui-surface) 30%, var(--ui-bg));
   min-width: 0;
 }
 .seal-content-panel {
-  padding: 32px;
+  padding: var(--tool-panel-space, 32px);
 }
 .seal-content-panel label,
 .seal-verification-label {
-  font: 12px/1.4 var(--font-mono);
+  font: var(--tool-label-size, 12px)/1.4 var(--font-mono);
   text-transform: uppercase;
 }
 .seal-body {
@@ -253,12 +256,12 @@ onMounted(start);
 }
 .seal-result h2 {
   margin: 0 0 4px;
-  font-size: 22px;
+  font-size: var(--tool-section-size, 22px);
 }
 .seal-result .verification-list {
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);
-  font: 12px/1.4 var(--font-mono);
+  font: var(--tool-label-size, 12px)/1.4 var(--font-mono);
 }
 .seal-result .verification-list > div {
   padding: 14px;
@@ -280,7 +283,7 @@ onMounted(start);
   margin-top: 16px;
 }
 .seal-proof {
-  padding: 20px 24px;
+  padding: 20px var(--tool-toolbar-space, 24px);
   border-top: 1px solid var(--ui-border);
 }
 .seal-proof pre {
@@ -291,7 +294,7 @@ onMounted(start);
 }
 .seal-help {
   border-top: 1px solid var(--ui-border);
-  padding: 18px 24px;
+  padding: 18px var(--tool-toolbar-space, 24px);
   border-radius: 0 0 var(--tool-panel-radius) var(--tool-panel-radius);
 }
 @media (max-width: 767px) {
@@ -301,12 +304,13 @@ onMounted(start);
   .seal-result {
     border-left: 0;
     border-top: 1px solid var(--ui-border);
-    padding: 26px 22px;
+    padding: var(--tool-panel-space, 20px);
   }
 }
 @media (max-width: 450px) {
-  .seal-result {
-    padding: 22px 16px;
+  .seal-result,
+  .seal-content-panel {
+    padding: 20px 16px;
   }
 }
 </style>

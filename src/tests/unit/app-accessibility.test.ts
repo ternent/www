@@ -129,6 +129,9 @@ describe("site keyboard navigation", () => {
       expect(wrapper.find(`.site-footer a[href="${destination}"]`).exists()).toBe(true);
       await router.push(path!);
       await flushPromises();
+      expect(wrapper.get(".app-shell").classes().includes("tools-shell")).toBe(
+        !path!.startsWith("/inspect"),
+      );
       const current = wrapper.findAll('.header-tools a[aria-current="page"]');
       expect(current).toHaveLength(1);
       expect(current[0]!.attributes("href")).toBe(destination);
@@ -161,9 +164,11 @@ describe("site keyboard navigation", () => {
     await flushPromises();
     expect(document.activeElement).toBe(wrapper.get("main h1").element);
     expect(wrapper.get(".app-shell").classes()).not.toContain("homepage-shell");
+    expect(wrapper.get(".app-shell").classes()).toContain("tools-shell");
     await router.push("/inspect");
     await flushPromises();
     expect(wrapper.get(".app-shell").classes()).toContain("inspector-shell");
+    expect(wrapper.get(".app-shell").classes()).not.toContain("tools-shell");
     expect(wrapper.get(".app-shell").classes()).not.toContain("homepage-shell");
   });
 });

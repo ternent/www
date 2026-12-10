@@ -3,7 +3,7 @@
   border-radius: var(--tool-panel-radius);
   box-shadow: var(--tool-panel-shadow);
   .todos-connection {
-    padding: 24px 28px;
+    padding: 24px var(--tool-toolbar-space, 28px);
     border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
   }
   .todos-connection.connected {
@@ -21,11 +21,11 @@
   }
   .todos-setup,
   .todos-list {
-    padding: 28px;
+    padding: var(--tool-panel-space, 28px);
     border-top: 1px solid var(--line);
   }
   .todos-setup .identity-flow {
-    max-width: 620px;
+    max-width: 70ch;
     margin-inline: auto;
   }
   .todos-content {
@@ -34,10 +34,10 @@
     border-top: 1px solid var(--line);
   }
   .todos-content.with-files {
-    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-columns: clamp(280px, 22vw, 400px) minmax(0, 1fr);
   }
   .todos-files {
-    padding: 20px 16px;
+    padding: var(--tool-panel-space, 20px) var(--tool-toolbar-space, 16px);
     border-right: 1px solid var(--line);
     min-width: 0;
     background: color-mix(in srgb, var(--ui-surface) 25%, var(--paper));
@@ -88,7 +88,7 @@
   }
   .todos-form label {
     flex: 1 1 320px;
-    font-size: 15px;
+    font-size: var(--tool-body-size, 15px);
     color: var(--muted);
   }
   input:not([type="checkbox"]) {
@@ -99,7 +99,7 @@
     border-radius: var(--tool-control-radius);
     background: var(--paper);
     padding: 12px 14px;
-    font-size: 17px;
+    font-size: clamp(16px, calc(14px + 0.15625vw), 18px);
     line-height: 1.5;
   }
   select {
@@ -183,7 +183,7 @@
   .todo-title {
     flex: 1;
     min-width: 0;
-    font-size: 19px;
+    font-size: clamp(19px, calc(15px + 0.3125vw), 23px);
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
@@ -206,7 +206,7 @@
     flex: 1;
   }
   .todos-empty {
-    padding: 48px 28px;
+    padding: 48px var(--tool-panel-space, 28px);
     text-align: center;
   }
   .todos-empty > span {
@@ -224,7 +224,7 @@
     margin-top: 10px;
   }
   .todos-notice {
-    padding: 16px 28px;
+    padding: 16px var(--tool-toolbar-space, 28px);
     border-top: 1px solid var(--line);
     font-size: 15px;
     overflow-wrap: anywhere;
@@ -243,7 +243,7 @@
   .todos-sync {
     justify-content: space-between;
     flex-wrap: wrap;
-    padding: 18px 28px;
+    padding: 18px var(--tool-toolbar-space, 28px);
     border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: 14px;

@@ -18,6 +18,13 @@ const isExamples = computed(
 );
 const isHomepage = computed(() => typeof route.meta.storySection === "string");
 const isInspector = computed(() => route.path === "/inspect" || route.path.startsWith("/inspect/"));
+const isTool = computed(
+  () =>
+    !isInspector.value &&
+    toolLinks.some(
+      (tool) => route.path === tool.path || (!tool.exact && route.path.startsWith(`${tool.path}/`)),
+    ),
+);
 const router = useRouter();
 const sections = [
   ["idea", "The idea"],
@@ -149,7 +156,10 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div class="app-shell" :class="{ 'inspector-shell': isInspector, 'homepage-shell': isHomepage }">
+  <div
+    class="app-shell"
+    :class="{ 'inspector-shell': isInspector, 'homepage-shell': isHomepage, 'tools-shell': isTool }"
+  >
     <a class="skip-link" href="#main-content" @click.prevent="skipToContent">Skip to content</a>
     <header v-if="!isInspector" class="site-header">
       <div class="header-inner">
