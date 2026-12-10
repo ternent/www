@@ -143,15 +143,13 @@ input[type="checkbox"] {
   --site-content-width: none;
   --site-gutter: clamp(20px, 3.75vw, 96px);
   --site-section-padding: clamp(32px, 3.75vw, 96px);
-  --site-header-height: clamp(64px, 5vw, 80px);
-  --site-detail-size: clamp(15px, calc(11px + 0.3125vw), 18px);
+  --site-header-height: 64px;
+  --site-detail-size: 15px;
   --site-label-size: clamp(12px, calc(10px + 0.15625vw), 14px);
   --tool-gutter: var(--site-gutter);
-  --tool-heading-space: clamp(32px, 3.125vw, 64px);
   --tool-space: clamp(20px, 2.5vw, 56px);
   --tool-panel-space: clamp(20px, 2.5vw, 48px);
   --tool-toolbar-space: clamp(16px, 1.875vw, 40px);
-  --tool-heading-size: clamp(26px, calc(24px + 0.9375vw), 48px);
   --tool-intro-size: clamp(18px, calc(14px + 0.3125vw), 22px);
   --tool-body-size: clamp(15px, calc(13px + 0.15625vw), 17px);
   --tool-detail-size: clamp(14px, calc(12px + 0.15625vw), 16px);
@@ -168,6 +166,9 @@ input[type="checkbox"] {
   z-index: 50;
   border-bottom: 1px solid var(--ui-border-strong);
   background: var(--ui-bg);
+}
+.tools-shell .site-header {
+  border-bottom-color: var(--ui-border);
 }
 .header-inner {
   max-width: var(--site-content-width, 1280px);
@@ -473,20 +474,20 @@ input[type="checkbox"] {
 }
 .foundation-diagram {
   padding: clamp(48px, 6.25vw, 128px) var(--home-gutter, 48px);
-  border-top: 1px solid var(--ui-border-strong);
-  background-color: var(--architecture-canvas);
+  border-top: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
+  background-color: var(--ui-bg);
   background-image:
-    linear-gradient(color-mix(in srgb, var(--ui-border) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--ui-border) 55%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 24px 24px;
+    linear-gradient(var(--grid-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-ink) 1px, transparent 1px);
+  background-size: 64px 64px;
   display: flex;
   flex-direction: column;
   gap: 48px;
   align-items: center;
+}
+.foundation-section + .concept-section {
+  margin-top: clamp(24px, 3vw, 64px);
 }
 .architecture-introduction {
   max-width: 65ch;
@@ -676,11 +677,9 @@ input[type="checkbox"] {
     --site-detail-size: 15px;
     --site-label-size: 12px;
     --tool-gutter: 20px;
-    --tool-heading-space: 32px;
     --tool-space: 20px;
     --tool-panel-space: 20px;
     --tool-toolbar-space: 16px;
-    --tool-heading-size: 26px;
     --tool-intro-size: 18px;
     --tool-body-size: 15px;
     --tool-detail-size: 14px;

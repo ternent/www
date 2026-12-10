@@ -59,6 +59,11 @@ test("inspection opens the committed example in the standalone tool with its rea
   expect(wrapper.find(".workbench-header").exists()).toBe(false);
   expect(wrapper.get('.header-tools a[href="/inspect"] strong').text()).toBe("Inspect a document");
   expect(wrapper.get('.site-footer a[href="/inspect"]').text()).toBe("Inspect a document");
+  expect(
+    wrapper.findAll(".tool-frame .tool-navigation a").map((link) => link.attributes("href")),
+  ).toEqual(["/examples", "/examples/solid", "/examples/seal", "/demo/identity"]);
+  expect(wrapper.find('.tool-navigation a[href="/inspect"]').exists()).toBe(false);
+  expect(wrapper.get(".tool-frame .tool-heading h1").text()).toBe("Notes");
   const head = wrapper.get(".head-label").attributes("title");
   expect(wrapper.find(".entry-inspector").exists()).toBe(false);
   expect(wrapper.find(".view-bar").exists()).toBe(false);

@@ -317,6 +317,10 @@ and starts document structure open, so supported and ordinary JSON remain browsa
 the actual generated phrase length (12 words by default) and accepts valid 12- or 24-word
 recovery phrases. Authenticator QR codes retain a white backing for scannability in both themes.
 
+Example tools share a compact heading, local navigation and application inside one
+frame. Local navigation links Notes, Solid to-dos, Verify content and Identity.
+Inspector remains available in site navigation and document inspection actions.
+
 Tool buttons share one style across demos and build guides. Primary actions keep an
 opaque fill and the same foreground through hover and press; selected rows and navigation
 keep their accent on hover. Neutral controls use surface states. Tool panels use 1px structural borders, 0–2px corners and tonal surface tiers. Existing
@@ -341,7 +345,7 @@ manual; the automated checks do not establish these results.
    flow, architecture frame and footer should use the available width with growing
    padding and bounded text sizes. Paragraphs should stay readable. Navigate to a
    tool and confirm the workspace also uses the available width with fluid gutters.
-   Check the unboxed architecture diagram on its white/black grid canvas, the
+   Check the unboxed architecture diagram on the default page canvas with its theme-coloured 64px grid, the
    integration email action and the text-only Ternent name in the footer.
    Check Notes and Solid sidebar widths, Identity create/recover/unlock forms, and
    Seal's editor/result split. Return to the homepage and check both themes and the
