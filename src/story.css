@@ -432,6 +432,7 @@ input[type="checkbox"] {
   font: var(--home-label-size, 12px)/1.6 var(--font-mono);
   color: var(--ui-primary);
 }
+.concept-section[data-theme] .eyebrow,
 .concept-section[data-theme] a {
   color: var(--library-accent);
 }

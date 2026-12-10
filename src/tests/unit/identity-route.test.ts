@@ -78,6 +78,7 @@ async function open(path: string) {
 
 test("create keeps the phrase confirmation gate and protects unfinished setup across tools", async () => {
   const { wrapper, router } = await open("/demo/identity/create");
+  expect(wrapper.get(".status-strip").text()).toContain("Encrypted when saved");
   expect(wrapper.findAll(".identity-words li")).toHaveLength(12);
   const continueButton = () =>
     wrapper.findAll("button").find((button) => button.text() === "Continue →")!;
@@ -119,6 +120,7 @@ test("failed unlock retains credentials and a pending retry disables the form", 
     new Error("Check your password and authenticator code."),
   );
   const { wrapper } = await open("/demo/identity/login");
+  expect(wrapper.get(".status-strip").text()).toContain("Password unlock");
   await wrapper.get("#identity-unlock-password").setValue("wrong-password");
   await wrapper.get("#identity-unlock-totp").setValue("123456");
   await wrapper.get(".identity-form").trigger("submit");
@@ -148,6 +150,7 @@ test("recovery failure retains the phrase and new password without presenting an
     new Error("Invalid recovery phrase."),
   );
   const { wrapper } = await open("/demo/identity/recover");
+  expect(wrapper.get(".status-strip").text()).toContain("Encrypted when saved");
   await wrapper.get("#identity-recover-phrase").setValue("an incomplete phrase");
   await wrapper.get("#identity-recover-password").setValue("new-password");
   await wrapper.get("#identity-recover-password-confirm").setValue("new-password");

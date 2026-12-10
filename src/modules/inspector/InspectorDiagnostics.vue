@@ -64,10 +64,14 @@ const views = computed(() => [
             tabindex="0"
             >{{ format(finding) }}</pre>
         </div>
-        <p v-else class="no-findings">
+        <p v-else-if="inspection.verification.integrity === 'valid'" class="no-findings">
           <span aria-hidden="true">✓</span> No Ledger verification findings. Application validity is
           separate.
         </p>
+        <p v-else-if="inspection.verification.integrity === 'unsupported'">
+          Ledger verification is unavailable for this format.
+        </p>
+        <p v-else>Ledger verification did not pass. No further findings were returned.</p>
       </div>
       <template v-else-if="active === 'trust'">
         <details class="verification-help" open>
