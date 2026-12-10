@@ -70,7 +70,7 @@ const packages = [
     <section id="overview" class="story-hero" tabindex="-1">
       <div class="hero-frame">
         <div class="hero-main">
-          <p class="eyebrow">Open-source software</p>
+          <p class="eyebrow">ternent</p>
           <h1 tabindex="-1">
             <span class="hero-line">Software built on </span
             ><em class="hero-line">signed history.</em>

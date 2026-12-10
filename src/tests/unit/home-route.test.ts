@@ -98,7 +98,7 @@ describe("RouteHome", () => {
       expect(wrapper.get("#idea .prose strong").text()).toContain(
         "Services can still help store and move that data.",
       );
-      expect(wrapper.get(".hero-main .eyebrow").text()).toBe("Open-source software");
+      expect(wrapper.get(".hero-main .eyebrow").text()).toBe("ternent");
       expect(wrapper.get("#identity .eyebrow").text()).toBe("Identity");
       expect(wrapper.get("#concord .eyebrow").text()).toBe("Concord");
       expect(wrapper.get("#idea .eyebrow").text()).toBe("The idea");
