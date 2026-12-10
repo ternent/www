@@ -475,7 +475,6 @@ input[type="checkbox"] {
 .foundation-diagram {
   padding: clamp(48px, 6.25vw, 128px) var(--home-gutter, 48px);
   border-top: 1px solid var(--ui-border);
-  border-bottom: 1px solid var(--ui-border);
   background-color: var(--ui-bg);
   background-image:
     linear-gradient(var(--grid-ink) 1px, transparent 1px),
@@ -487,7 +486,7 @@ input[type="checkbox"] {
   align-items: center;
 }
 .foundation-section + .concept-section {
-  margin-top: clamp(24px, 3vw, 64px);
+  border-top-color: color-mix(in srgb, var(--ui-fg) 12%, var(--ui-border));
 }
 .architecture-introduction {
   max-width: 65ch;
