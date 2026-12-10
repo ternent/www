@@ -88,7 +88,7 @@ export function useSolidConnection() {
     ).login({
       oidcIssuer: issuer.trim(),
       redirectUrl: new URL("/examples/solid", window.location.origin).href,
-      clientName: "ternent.dev to-dos",
+      clientName: "ternent to-dos",
     });
     sync();
   }

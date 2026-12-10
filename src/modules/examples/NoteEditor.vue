@@ -61,7 +61,7 @@ function submit() {
       }}</span>
     </div>
     <fieldset :disabled="!writable || busy">
-      <label for="note-title" class="sr-only">Title</label>
+      <label for="note-title" class="editor-label">Title</label>
       <input
         id="note-title"
         v-model="title"
@@ -70,7 +70,7 @@ function submit() {
         required
         autocomplete="off"
       />
-      <label for="note-body" class="sr-only">Content</label>
+      <label for="note-body" class="editor-label">Content</label>
       <textarea
         id="note-body"
         v-model="body"

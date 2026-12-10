@@ -56,6 +56,7 @@ onMounted(start);
   <ToolPage
     class="seal-example-page"
     title="Verify a signed file"
+    eyebrow="Tool / Detached proof · Seal"
     description="Change the content. Check the proof."
     :guide="buildGuides.seal"
   >
@@ -80,18 +81,20 @@ onMounted(start);
             class="raw-editor"
             spellcheck="false"
             :disabled="busy"
-          ></textarea
-          ><button class="button primary" :disabled="busy || !proof" @click="verify">
-            {{ busy ? "Checking…" : "Verify content" }}
-          </button>
+          ></textarea>
+          <div class="seal-actions">
+            <button class="button primary" :disabled="busy || !proof" @click="verify">
+              {{ busy ? "Checking…" : "Verify content" }}
+            </button>
+          </div>
         </section>
         <section
           class="seal-result"
-          :class="{ failed: error || (result && !result.valid) }"
+          :class="{ failed: error || (result && !result.valid), verified: result?.valid }"
           aria-label="Verification result"
         >
-          <div :role="error ? 'alert' : 'status'" aria-live="polite">
-            <span class="small muted">Verification</span>
+          <span class="small muted seal-verification-label">Verification</span>
+          <div class="seal-outcome" :role="error ? 'alert' : 'status'" aria-live="polite">
             <h2>
               {{
                 busy
@@ -185,7 +188,7 @@ onMounted(start);
 </template>
 <style scoped>
 .seal-example {
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-strong);
   border-radius: var(--tool-panel-radius);
   box-shadow: var(--tool-panel-shadow);
 }
@@ -193,34 +196,86 @@ onMounted(start);
   border-bottom: 1px solid var(--ui-border);
   border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
 }
+.seal-example .document-title h2 {
+  font: 500 var(--tool-label-size, 12px)/1.6 var(--font-mono);
+}
 .seal-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 }
 .seal-content-panel label {
   font-size: 18px;
 }
 .seal-content-panel .raw-editor {
-  height: 240px;
+  height: clamp(240px, 22vw, 480px);
   min-height: 240px;
-  font: inherit;
-  font-size: 19px;
-  line-height: 1.85;
-  border: 0;
-  background: transparent;
-  padding: 0;
+  font-family: var(--font-mono);
+  font-size: var(--tool-body-size, 15px);
+  line-height: 1.6;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+  padding: 16px;
 }
 .seal-result {
-  padding: 30px;
+  padding: var(--tool-panel-space, 32px);
   border-left: 1px solid var(--ui-border);
   background: color-mix(in srgb, var(--ui-surface) 30%, var(--ui-bg));
   min-width: 0;
 }
+.seal-content-panel {
+  padding: var(--tool-panel-space, 32px);
+}
+.seal-content-panel label,
+.seal-verification-label {
+  font: var(--tool-label-size, 12px)/1.4 var(--font-mono);
+  text-transform: uppercase;
+}
+.seal-body {
+  min-height: 384px;
+}
+.seal-actions {
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border);
+}
+.seal-verification-label {
+  display: block;
+  margin-bottom: 24px;
+}
+.seal-outcome {
+  padding: 20px;
+  border: 1px solid var(--ui-border);
+  border-left: 4px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+}
+.seal-result.verified .seal-outcome {
+  border-left-color: var(--ui-success);
+  background: var(--ui-success-bg);
+}
+.seal-result.failed .seal-outcome {
+  border-left-color: var(--ui-danger);
+  background: var(--ui-critical-bg);
+}
 .seal-result h2 {
-  margin: 12px 0;
+  margin: 0 0 4px;
+  font-size: var(--tool-section-size, 22px);
 }
 .seal-result .verification-list {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  font: var(--tool-label-size, 12px)/1.4 var(--font-mono);
+}
+.seal-result .verification-list > div {
+  padding: 14px;
+}
+.seal-result .verification-list > div:last-child {
+  border-bottom: 0;
+}
+
+.seal-result .verification-list {
   margin-top: 24px;
+}
+.seal-result.verified h2 {
+  color: var(--ui-success);
 }
 .seal-result.failed h2 {
   color: var(--ui-danger);
@@ -229,7 +284,7 @@ onMounted(start);
   margin-top: 16px;
 }
 .seal-proof {
-  padding: 20px 24px;
+  padding: 20px var(--tool-toolbar-space, 24px);
   border-top: 1px solid var(--ui-border);
 }
 .seal-proof pre {
@@ -240,22 +295,23 @@ onMounted(start);
 }
 .seal-help {
   border-top: 1px solid var(--ui-border);
-  padding: 18px 24px;
+  padding: 18px var(--tool-toolbar-space, 24px);
   border-radius: 0 0 var(--tool-panel-radius) var(--tool-panel-radius);
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .seal-body {
     grid-template-columns: minmax(0, 1fr);
   }
   .seal-result {
     border-left: 0;
     border-top: 1px solid var(--ui-border);
-    padding: 26px 22px;
+    padding: var(--tool-panel-space, 20px);
   }
 }
 @media (max-width: 450px) {
-  .seal-result {
-    padding: 22px 16px;
+  .seal-result,
+  .seal-content-panel {
+    padding: 20px 16px;
   }
 }
 </style>

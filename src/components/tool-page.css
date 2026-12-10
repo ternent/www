@@ -1,9 +1,8 @@
-.story.tool-page {
-  --tool-control-radius: 9px;
-  --tool-panel-radius: 16px;
-  --tool-panel-shadow:
-    0 2px 6px color-mix(in srgb, var(--ui-fg) 3%, transparent),
-    0 16px 48px color-mix(in srgb, var(--ui-fg) 2%, transparent);
+.tool-page,
+.inspector-page {
+  --tool-control-radius: 2px;
+  --tool-panel-radius: 0px;
+  --tool-panel-shadow: none;
   .button {
     display: inline-flex;
     justify-content: center;
@@ -16,7 +15,8 @@
     color: var(--ui-fg);
     padding: 10px 16px;
     font: inherit;
-    font-size: 16px;
+    font-size: var(--tool-control-size, 13px);
+    font-family: var(--font-mono);
     font-weight: 500;
     line-height: 1.5;
     text-align: center;
@@ -24,7 +24,7 @@
   .button:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--ui-surface-hover);
     border-color: color-mix(in srgb, var(--ui-primary) 35%, var(--ui-border));
-    box-shadow: 0 1px 3px color-mix(in srgb, var(--ui-fg) 8%, transparent);
+    box-shadow: none;
   }
   .button:active:not(:disabled, [aria-disabled="true"]) {
     background: color-mix(in srgb, var(--ui-primary) 8%, var(--ui-surface));
@@ -68,18 +68,18 @@
   }
 }
 
-.story .document-workbench {
+.document-workbench {
   --ink: var(--ui-fg);
   --muted: var(--ui-fg-muted);
   --line: var(--ui-border);
   --paper: var(--ui-bg);
   --accent: var(--ui-primary);
   --accent-soft: var(--ui-primary-muted);
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --mono: var(--font-mono);
   min-width: 0;
   background: var(--paper);
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--tool-body-size, 15px);
   line-height: 1.6;
   h2,
   h3,
@@ -90,14 +90,14 @@
   h3 {
     color: var(--ink);
     font-weight: 500;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.015em;
     line-height: 1.3;
   }
   h2 {
-    font-size: 26px;
+    font-size: var(--tool-section-size, 22px);
   }
   h3 {
-    font-size: 18px;
+    font-size: var(--tool-subheading-size, 18px);
   }
   strong {
     font-weight: 500;
@@ -132,7 +132,7 @@
     font-size: 14px;
   }
   .small {
-    font-size: 14px;
+    font-size: var(--tool-detail-size, 14px);
   }
   .muted {
     color: var(--muted);
@@ -159,7 +159,7 @@
     background: transparent;
     border: 0;
     padding: 8px 0;
-    border-radius: 4px;
+    border-radius: 2px;
     font-size: 14px;
     color: var(--accent);
   }
@@ -175,9 +175,13 @@
   .pill {
     font-size: 14px;
     padding: 4px 8px;
-    border-radius: 5px;
-    color: var(--accent);
-    background: var(--accent-soft);
+    border-radius: 2px;
+    color: var(--ui-success);
+    background: var(--ui-success-bg);
+  }
+  .pill.muted {
+    color: var(--muted);
+    background: var(--ui-surface-low);
   }
   .pill.warning {
     color: var(--ui-danger);
@@ -197,8 +201,8 @@
     flex-wrap: wrap;
   }
   .intro {
-    padding: 16px 24px;
-    background: color-mix(in srgb, var(--ui-surface) 40%, var(--paper));
+    padding: 16px var(--tool-toolbar-space, 24px);
+    background: var(--ui-surface-low);
   }
   .document-title {
     display: flex;
@@ -233,7 +237,7 @@
     min-width: 0;
     padding: 26px 14px;
     border-right: 1px solid var(--line);
-    background: color-mix(in srgb, var(--ui-surface) 35%, var(--paper));
+    background: var(--ui-surface-low);
   }
   .notes-panel .panel-heading {
     margin-inline: 8px;
@@ -322,33 +326,40 @@
   }
   .editor-panel {
     min-width: 0;
-    padding: 28px 34px 36px;
+    padding: var(--tool-panel-space, 28px);
   }
   .note-editor .section-heading {
     margin-bottom: 20px;
   }
+  .editor-label {
+    display: block;
+    margin-bottom: 10px;
+    font: var(--tool-label-size, 12px)/1.4 var(--mono);
+    color: var(--muted);
+  }
   .note-editor input,
   .note-editor textarea {
     width: 100%;
-    background: transparent;
     color: var(--ink);
-    border: 0;
-    border-radius: 0;
-    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 12px 16px;
+    background: var(--ui-bg);
   }
   .note-editor input {
     border-bottom: 1px solid var(--line);
-    font-size: 30px;
+    font-family: var(--font-heading);
+    font-size: var(--tool-section-size, 22px);
     font-weight: 500;
-    letter-spacing: -0.035em;
-    padding-bottom: 16px;
+    letter-spacing: -0.015em;
+    padding-block: 12px;
     margin-bottom: 22px;
   }
   .note-editor textarea {
     resize: vertical;
-    min-height: 260px;
-    line-height: 1.85;
-    font-size: 18px;
+    min-height: clamp(220px, 18vw, 420px);
+    line-height: 1.6;
+    font-size: var(--tool-editor-size, 18px);
     margin-bottom: 22px;
   }
   .note-editor input::placeholder,
@@ -413,9 +424,9 @@
   .code-block {
     background: var(--ui-surface);
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: 2px;
     padding: 16px;
-    font: 14px/1.7 var(--mono);
+    font: var(--tool-detail-size, 14px)/1.7 var(--mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     overflow: auto;
@@ -446,7 +457,7 @@
     margin: 28px 0;
   }
   .protected-payload h3 {
-    font-size: 26px;
+    font-size: 22px;
   }
   .protected-payload p {
     color: var(--muted);
@@ -546,7 +557,7 @@
     resize: vertical;
     background: var(--ui-surface);
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: 2px;
     font: 14px/1.8 var(--mono);
     color: var(--ink);
     padding: 20px;
@@ -566,12 +577,12 @@
     min-width: 36px;
     min-height: 36px;
     border: 1px solid var(--line);
-    border-radius: 9px;
+    border-radius: 2px;
     color: var(--accent);
     flex-shrink: 0;
   }
   .verification-banner h3 {
-    font-size: 26px;
+    font-size: 22px;
   }
   .verification-banner p {
     color: var(--muted);
@@ -626,7 +637,7 @@
     display: flex;
     align-items: baseline;
     gap: 8px;
-    padding: 12px 24px;
+    padding: 12px var(--tool-toolbar-space, 24px);
     font-size: 14px;
     color: var(--muted);
     overflow-wrap: anywhere;
@@ -642,14 +653,17 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 12px 22px;
-    padding: 14px 24px;
-    font-size: 14px;
+    padding: 14px var(--tool-toolbar-space, 24px);
+    font: var(--tool-label-size, 12px)/1.6 var(--font-mono);
     color: var(--muted);
-    background: color-mix(in srgb, var(--ui-surface) 35%, var(--paper));
+    background: var(--ui-surface-low);
   }
   .status-label {
     color: var(--accent);
     overflow-wrap: anywhere;
+  }
+  .status-label.verified {
+    color: var(--ui-success);
   }
   .status-label.warning {
     color: var(--ui-danger);
@@ -678,7 +692,7 @@
     font: 32px var(--mono);
     color: var(--accent);
   }
-  @media (max-width: 760px) {
+  @media (max-width: 767px) {
     .history-grid {
       grid-template-columns: minmax(0, 1fr);
     }

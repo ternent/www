@@ -59,7 +59,7 @@ function getIdentityService(): IdentityService {
   if (!service) {
     service = createIdentityService({
       devSessionUnlockBypass: false,
-      rpName: "ternent.dev",
+      rpName: "ternent",
     });
   }
 

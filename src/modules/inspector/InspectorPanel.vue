@@ -26,10 +26,11 @@ const commit = computed(
     props.inspection.history.find((item) => item.id === props.commitId) ??
     props.inspection.history.at(-1),
 );
-const findings = computed(() => report.value.findings);
 const historyLimit = ref(100);
 const entryLimit = ref(100);
-const visibleHistory = computed(() => props.inspection.history.slice(-historyLimit.value));
+const visibleHistory = computed(() =>
+  props.inspection.history.slice(-historyLimit.value).reverse(),
+);
 const encrypted = computed(
   () =>
     entry.value?.kind === "concord" &&
@@ -128,18 +129,25 @@ const prettyDate = (input: string) => {
     </div>
   </section>
 
-  <section v-else-if="view === 'history'" class="document-panel">
+  <section v-else-if="view === 'history'" class="document-panel history-panel">
     <div class="panel-heading">
       <div>
         <h2>History records</h2>
       </div>
-      <span class="pill" :class="{ warning: report.integrity === 'invalid' }">{{
-        report.integrity === "valid"
-          ? "Verified history"
-          : report.integrity === "unsupported"
-            ? "Verification unavailable"
-            : "Untrusted inspection"
-      }}</span>
+      <span
+        class="pill"
+        :class="{
+          warning: report.integrity === 'invalid',
+          muted: report.integrity === 'unsupported',
+        }"
+        >{{
+          report.integrity === "valid"
+            ? "Verified history"
+            : report.integrity === "unsupported"
+              ? "Verification unavailable"
+              : "Untrusted inspection"
+        }}</span
+      >
     </div>
     <div class="history-grid">
       <ol class="history-list">
@@ -151,12 +159,12 @@ const prettyDate = (input: string) => {
             @click="emit('select-commit', item.id)"
           >
             <span class="history-number">{{
-              String(inspection.history.length - visibleHistory.length + index + 1).padStart(2, "0")
+              String(inspection.history.length - index).padStart(2, "0")
             }}</span
             ><span
               ><strong
                 >{{ report.integrity === "valid" ? "Commit" : "Record" }}
-                {{ inspection.history.length - visibleHistory.length + index + 1 }}</strong
+                {{ inspection.history.length - index }}</strong
               ><span class="mono small">{{ short(item.id, 18) }}</span></span
             ><span class="history-time"
               >{{ prettyDate(item.createdAt)
@@ -217,7 +225,7 @@ const prettyDate = (input: string) => {
     </div>
   </section>
 
-  <section v-else-if="view === 'json'" class="document-panel">
+  <section v-else-if="view === 'json'" class="document-panel source-panel">
     <div class="panel-heading">
       <div>
         <h2>Original source</h2>
@@ -229,7 +237,7 @@ const prettyDate = (input: string) => {
     ><textarea id="raw-json" class="raw-editor" :value="raw" readonly spellcheck="false"></textarea>
   </section>
 
-  <section v-else class="document-panel">
+  <section v-else class="document-panel verification-panel">
     <div class="panel-heading">
       <div>
         <h2>Verification</h2>
@@ -238,112 +246,108 @@ const prettyDate = (input: string) => {
         Recheck <span aria-hidden="true">↻</span>
       </button>
     </div>
-    <div class="verification-banner" :class="{ invalid: report.integrity === 'invalid' }">
-      <span class="verification-mark" aria-hidden="true">{{
-        report.integrity === "valid" ? "✓" : report.integrity === "unsupported" ? "?" : "!"
-      }}</span>
-      <div>
-        <h3>
-          {{
-            report.integrity === "valid"
-              ? "Signed history verified"
-              : report.integrity === "unsupported"
-                ? "Unsupported Ledger version"
-                : "History verification did not pass"
-          }}
-        </h3>
-        <p>
-          {{
-            report.integrity === "valid"
-              ? "Read access and replay are checked separately below."
-              : report.integrity === "unsupported"
-                ? "This version cannot be verified here. The original source remains available."
-                : "These records are untrusted inspection evidence. Source locations are not verified IDs. See the findings below."
-          }}
+    <div class="verification-grid">
+      <div class="verification-information">
+        <div
+          class="verification-banner"
+          :class="{ invalid: report.integrity === 'invalid', valid: report.integrity === 'valid' }"
+        >
+          <span class="verification-mark" aria-hidden="true">{{
+            report.integrity === "valid" ? "✓" : report.integrity === "unsupported" ? "?" : "!"
+          }}</span>
+          <div>
+            <h3>
+              {{
+                report.integrity === "valid"
+                  ? "Signed history verified"
+                  : report.integrity === "unsupported"
+                    ? "Unsupported Ledger version"
+                    : "History verification did not pass"
+              }}
+            </h3>
+            <p>
+              {{
+                report.integrity === "valid"
+                  ? "Read access and replay are checked separately below."
+                  : report.integrity === "unsupported"
+                    ? "This version cannot be verified here. The original source remains available."
+                    : "These records are untrusted inspection evidence. Source locations are not verified IDs. See the findings below."
+              }}
+            </p>
+          </div>
+        </div>
+        <dl class="verification-list">
+          <div>
+            <dt>
+              History integrity
+              <HelpTip label="About history integrity"
+                >Checks signatures, hashes and linked history against the original bytes. It does
+                not establish who to trust.</HelpTip
+              >
+            </dt>
+            <dd>{{ report.integrity }}</dd>
+          </div>
+          <div>
+            <dt>
+              Application replay
+              <HelpTip label="About application replay"
+                >Public inspection does not run a declared model. A matching reader result can be
+                supplied from Notes.</HelpTip
+              >
+            </dt>
+            <dd>{{ runtime ? "Supplied reader result" : "Not run" }}</dd>
+          </div>
+          <div>
+            <dt>Unreadable encrypted batches</dt>
+            <dd>{{ runtime?.unreadable ?? "Not evaluated" }}</dd>
+          </div>
+          <div>
+            <dt>Rejected commits for this reader</dt>
+            <dd>{{ runtime?.rejected.length ?? "Not evaluated" }}</dd>
+          </div>
+          <div>
+            <dt>
+              Freshness
+              <HelpTip label="About freshness"
+                >Valid history alone does not establish that this file is the newest copy.</HelpTip
+              >
+            </dt>
+            <dd>Not established</dd>
+          </div>
+          <div>
+            <dt>
+              Other recipients’ decryptability
+              <HelpTip label="About recipient decryptability"
+                >A recorded grant does not prove that its recipient recovered the key.</HelpTip
+              >
+            </dt>
+            <dd>Not established</dd>
+          </div>
+          <div>
+            <dt>Verified commits / entries</dt>
+            <dd>
+              {{ report.checkedCommits ?? "Unknown" }} / {{ report.checkedEntries ?? "Unknown" }}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div class="verification-evidence">
+        <details v-if="runtime" class="verification-help" open>
+          <summary>Reader application state · committed snapshot</summary>
+          <p>Supplied by the example session for this document and head. Drafts are excluded.</p>
+          <pre class="code-block" tabindex="0">{{ format(runtime.state) }}</pre>
+          <h3>Accepted permissions and grants for this reader</h3>
+          <pre class="code-block" tabindex="0">{{
+            format({ permissions: runtime.permissions, grants: runtime.grants })
+          }}</pre>
+          <h3>Reader-relative rejections</h3>
+          <pre class="code-block" tabindex="0">{{ format(runtime.rejected) }}</pre>
+        </details>
+        <p v-else class="muted">
+          Public inspection does not run a declared model. A matching reader result can be supplied
+          from Notes.
         </p>
       </div>
     </div>
-    <dl class="verification-list">
-      <div>
-        <dt>
-          History integrity
-          <HelpTip label="About history integrity"
-            >Checks signatures, hashes and linked history against the original bytes. It does not
-            establish who to trust.</HelpTip
-          >
-        </dt>
-        <dd>{{ report.integrity }}</dd>
-      </div>
-      <div>
-        <dt>
-          Application replay
-          <HelpTip label="About application replay"
-            >Public inspection does not run a declared model. A matching reader result can be
-            supplied from Notes.</HelpTip
-          >
-        </dt>
-        <dd>{{ runtime ? "Supplied reader result" : "Not run" }}</dd>
-      </div>
-      <div>
-        <dt>Unreadable encrypted batches</dt>
-        <dd>{{ runtime?.unreadable ?? "Not evaluated" }}</dd>
-      </div>
-      <div>
-        <dt>Rejected commits for this reader</dt>
-        <dd>{{ runtime?.rejected.length ?? "Not evaluated" }}</dd>
-      </div>
-      <div>
-        <dt>
-          Freshness
-          <HelpTip label="About freshness"
-            >Valid history alone does not establish that this file is the newest copy.</HelpTip
-          >
-        </dt>
-        <dd>Not established</dd>
-      </div>
-      <div>
-        <dt>
-          Other recipients’ decryptability
-          <HelpTip label="About recipient decryptability"
-            >A recorded grant does not prove that its recipient recovered the key.</HelpTip
-          >
-        </dt>
-        <dd>Not established</dd>
-      </div>
-      <div>
-        <dt>Verified commits / entries</dt>
-        <dd>{{ report.checkedCommits ?? "Unknown" }} / {{ report.checkedEntries ?? "Unknown" }}</dd>
-      </div>
-    </dl>
-    <details v-if="runtime" class="verification-help">
-      <summary>Reader application state · committed snapshot</summary>
-      <p>Supplied by the example session for this document and head. Drafts are excluded.</p>
-      <pre class="code-block" tabindex="0">{{ format(runtime.state) }}</pre>
-      <h3>Accepted permissions and grants for this reader</h3>
-      <pre class="code-block" tabindex="0">{{
-        format({ permissions: runtime.permissions, grants: runtime.grants })
-      }}</pre>
-      <h3>Reader-relative rejections</h3>
-      <pre class="code-block" tabindex="0">{{ format(runtime.rejected) }}</pre>
-    </details>
-    <details class="verification-help">
-      <summary>What does verification prove?</summary>
-      <p>
-        Signatures are checked against the public keys in the file; they do not establish who you
-        should trust. “Readable” replay covers the events this identity can decrypt. A valid file
-        alone does not prove it is the newest copy. Other recipients’ ability to decrypt is not
-        proved by this reader.
-      </p>
-    </details>
-    <div v-if="findings.length" class="findings">
-      <h3>Findings</h3>
-      <pre v-for="(finding, index) in findings" :key="index" class="code-block" tabindex="0">{{
-        format(finding)
-      }}</pre>
-    </div>
-    <p v-else class="no-findings">
-      <span aria-hidden="true">✓</span> No Ledger verification findings. Application validity is
-      separate.
-    </p>
   </section>
 </template>

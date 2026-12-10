@@ -11,16 +11,21 @@ import {
   replaceVisibleSection,
 } from "@/routes/home/navigation";
 import ThemeModeToggle from "@/modules/ui/components/ThemeModeToggle.vue";
-import { usePointerGlow } from "@/modules/ui/usePointerGlow";
 
 const route = useRoute();
 const isExamples = computed(
   () => route.path === "/examples" || route.path.startsWith("/examples/"),
 );
+const isHomepage = computed(() => typeof route.meta.storySection === "string");
 const isInspector = computed(() => route.path === "/inspect" || route.path.startsWith("/inspect/"));
+const isTool = computed(
+  () =>
+    !isInspector.value &&
+    toolLinks.some(
+      (tool) => route.path === tool.path || (!tool.exact && route.path.startsWith(`${tool.path}/`)),
+    ),
+);
 const router = useRouter();
-const background = ref<HTMLElement | null>(null);
-usePointerGlow(background);
 const sections = [
   ["idea", "The idea"],
   ["how-it-works", "Architecture"],
@@ -151,85 +156,86 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div ref="background" class="page-background" aria-hidden="true"></div>
-  <a class="skip-link" href="#main-content" @click.prevent="skipToContent">Skip to content</a>
-  <header class="site-header">
-    <div class="header-inner">
-      <RouterLink class="brand-mark" to="/" aria-label="ternent.dev home"
-        ><Logo aria-hidden="true"
-      /></RouterLink>
-      <button
-        ref="menuButton"
-        type="button"
-        class="mobile-menu"
-        :aria-expanded="menuOpen"
-        aria-controls="site-navigation"
-        @click="menuOpen = !menuOpen"
-        @keydown.esc="closeMenu"
-      >
-        Explore <span aria-hidden="true">{{ menuOpen ? "−" : "+" }}</span>
-      </button>
-      <nav
-        id="site-navigation"
-        :class="{ open: menuOpen }"
-        aria-label="Page navigation"
-        @keydown.esc="closeMenu"
-      >
-        <RouterLink
-          v-for="[id, label] in sections"
-          :key="id"
-          :to="sectionPaths[id]"
-          :aria-current="isActive(id) ? 'location' : undefined"
-          >{{ label }}</RouterLink
+  <div
+    class="app-shell"
+    :class="{ 'inspector-shell': isInspector, 'homepage-shell': isHomepage, 'tools-shell': isTool }"
+  >
+    <a class="skip-link" href="#main-content" @click.prevent="skipToContent">Skip to content</a>
+    <header v-if="!isInspector" class="site-header">
+      <div class="header-inner">
+        <RouterLink class="brand-mark" to="/" aria-label="ternent home"
+          ><Logo aria-hidden="true"
+        /></RouterLink>
+        <button
+          ref="menuButton"
+          type="button"
+          class="mobile-menu"
+          :aria-expanded="menuOpen"
+          aria-controls="site-navigation"
+          @click="menuOpen = !menuOpen"
+          @keydown.esc="closeMenu"
         >
-        <HeaderTools @navigate="menuOpen = false" />
-        <a class="github-link" href="https://github.com/ternent"
-          >GitHub <span aria-hidden="true">↗</span></a
+          Explore <span aria-hidden="true">{{ menuOpen ? "−" : "+" }}</span>
+        </button>
+        <nav
+          id="site-navigation"
+          :class="{ open: menuOpen }"
+          aria-label="Page navigation"
+          @keydown.esc="closeMenu"
         >
-      </nav>
-    </div>
-  </header>
-  <RouterView v-slot="{ Component }">
-    <KeepAlive
-      include="RouteExamples,RouteInspect,RouteSealExample,RouteDemoIdentity,RouteSolidTodos"
-    >
-      <component :is="Component" />
-    </KeepAlive>
-  </RouterView>
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-intro">
-        <div>
-          <RouterLink class="footer-brand" to="/">
-            <Logo aria-hidden="true" /> <span>ternent.dev</span>
-          </RouterLink>
-          <p>Open-source tools for local-first,<br />encrypted, verifiable software.</p>
-        </div>
-        <a class="footer-contact" href="mailto:sam@ternent.dev">sam@ternent.dev ↗</a>
+          <RouterLink
+            v-for="[id, label] in sections"
+            :key="id"
+            :to="sectionPaths[id]"
+            :aria-current="isActive(id) ? 'location' : undefined"
+            >{{ label }}</RouterLink
+          >
+          <HeaderTools @navigate="menuOpen = false" />
+          <a class="github-link" href="https://github.com/ternent"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+        </nav>
       </div>
-      <nav class="footer-links" aria-label="Footer">
-        <div v-for="group in footerGroups" :key="group.title" class="footer-group">
-          <h2>{{ group.title }}</h2>
-          <ul>
-            <li v-for="link in group.links" :key="link.to">
-              <RouterLink :to="link.to">{{ link.label }}</RouterLink>
-            </li>
-          </ul>
+    </header>
+    <RouterView v-slot="{ Component }">
+      <KeepAlive
+        include="RouteExamples,RouteInspect,RouteSealExample,RouteDemoIdentity,RouteSolidTodos"
+      >
+        <component :is="Component" />
+      </KeepAlive>
+    </RouterView>
+    <footer v-if="!isInspector" class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-intro">
+          <div>
+            <RouterLink class="footer-name" to="/">Ternent</RouterLink>
+            <p>Open-source tools for local-first,<br />encrypted, verifiable software.</p>
+          </div>
+          <a class="footer-contact" href="mailto:sam@ternent.dev">sam@ternent.dev ↗</a>
         </div>
-        <div class="footer-group">
-          <h2>Source</h2>
-          <ul>
-            <li><a href="https://github.com/ternent">GitHub ↗</a></li>
-            <li><a href="https://github.com/ternent/core">Core libraries ↗</a></li>
-            <li><a href="https://github.com/ternent/www">Website & examples ↗</a></li>
-            <li><a href="https://github.com/samternent/home">Earlier work ↗</a></li>
-          </ul>
+        <nav class="footer-links" aria-label="Footer">
+          <div v-for="group in footerGroups" :key="group.title" class="footer-group">
+            <h2>{{ group.title }}</h2>
+            <ul>
+              <li v-for="link in group.links" :key="link.to">
+                <RouterLink :to="link.to">{{ link.label }}</RouterLink>
+              </li>
+            </ul>
+          </div>
+          <div class="footer-group">
+            <h2>Source</h2>
+            <ul>
+              <li><a href="https://github.com/ternent">GitHub ↗</a></li>
+              <li><a href="https://github.com/ternent/core">Core libraries ↗</a></li>
+              <li><a href="https://github.com/ternent/www">Website & examples ↗</a></li>
+            </ul>
+          </div>
+        </nav>
+        <div class="footer-bottom">
+          <span>© {{ new Date().getFullYear() }} ternent</span>
+          <div class="footer-appearance"><ThemeModeToggle /></div>
         </div>
-      </nav>
-      <div class="footer-bottom">
-        <span>© {{ new Date().getFullYear() }} ternent.dev</span>
-        <div class="footer-appearance"><ThemeModeToggle /></div>
       </div>
-    </div>
-  </footer>
+    </footer>
+  </div>
 </template>

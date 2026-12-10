@@ -13,6 +13,7 @@ const flowBusy = ref(false);
   <ToolPage
     class="identity-page"
     title="Identity"
+    eyebrow="Tool / Portable keys · Identity"
     description="Your keys. Your identity."
     :guide="buildGuides.identity"
   >
@@ -45,7 +46,10 @@ const flowBusy = ref(false);
       </section>
       <DemoIdentityDialog :route-mode="props.mode" @busy="flowBusy = $event" />
       <footer class="status-strip">
-        <span>Local identity</span><span>Encrypted in this browser</span>
+        <span>Local identity</span>
+        <span v-if="demoIdentity.activeIdentity.value">Unlocked in this tab</span>
+        <span v-else-if="props.mode === 'login'">Password unlock</span>
+        <span v-else>Encrypted when saved</span>
       </footer>
     </div>
     <details class="identity-about">

@@ -59,6 +59,11 @@ test("inspection opens the committed example in the standalone tool with its rea
   expect(wrapper.find(".workbench-header").exists()).toBe(false);
   expect(wrapper.get('.header-tools a[href="/inspect"] strong').text()).toBe("Inspect a document");
   expect(wrapper.get('.site-footer a[href="/inspect"]').text()).toBe("Inspect a document");
+  expect(
+    wrapper.findAll(".tool-frame .tool-navigation a").map((link) => link.attributes("href")),
+  ).toEqual(["/examples", "/examples/solid", "/examples/seal", "/demo/identity"]);
+  expect(wrapper.find('.tool-navigation a[href="/inspect"]').exists()).toBe(false);
+  expect(wrapper.get(".tool-frame .tool-heading h1").text()).toBe("Notes");
   const head = wrapper.get(".head-label").attributes("title");
   expect(wrapper.find(".entry-inspector").exists()).toBe(false);
   expect(wrapper.find(".view-bar").exists()).toBe(false);
@@ -89,6 +94,11 @@ test("a failed save retains editor content and offers committed history without 
   );
   expect(wrapper.get('.note-editor button[type="submit"]').text()).toContain("Inspect history");
   expect(wrapper.get("#notes-reader").attributes("disabled")).toBeDefined();
+  expect(
+    wrapper
+      .findAll(".reader-options button")
+      .every((button) => button.attributes("disabled") !== undefined),
+  ).toBe(true);
   expect(save).toHaveBeenCalledTimes(1);
   expect(wrapper.find(".head-label.just-committed").exists()).toBe(false);
   expect(wrapper.get<HTMLInputElement>("#note-title").element.value).toBe("Keep this failed save");
@@ -121,7 +131,10 @@ test("unfinished editor text survives the standalone inspector hand-off without 
 
 test("the Notes guide preserves the selected reader, unfinished editor and committed history", async () => {
   const { wrapper } = await open("/examples", true);
-  await wrapper.get("#notes-reader").setValue("bob");
+  await wrapper
+    .findAll(".reader-options button")
+    .find((item) => item.text() === "Bob")!
+    .trigger("click");
   await vi.waitFor(() =>
     expect(wrapper.get<HTMLSelectElement>("#notes-reader").element.value).toBe("bob"),
   );

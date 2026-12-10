@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
-import ToolPage from "@/components/ToolPage.vue";
 import InspectorApp from "@/modules/inspector/InspectorApp.vue";
-import { buildGuides } from "@/modules/build-guides/guides";
+import InspectorChrome from "@/modules/inspector/InspectorChrome.vue";
 const loadNotesInspection = async () =>
   (await import("@/modules/examples/inspection-preset")).loadNotesInspection();
 const route = useRoute();
@@ -18,13 +17,9 @@ const unknown = computed(
 </script>
 
 <template>
-  <ToolPage
-    class="inspector-page"
-    title="Inspector"
-    description="Your file. A closer look."
-    :guide="buildGuides.inspector"
-  >
-    <p v-if="unknown" role="alert">
+  <main id="main-content" class="inspector-page" tabindex="-1">
+    <InspectorChrome v-if="unknown" />
+    <p v-if="unknown" class="inspector-route-error" role="alert">
       This example is unavailable. <RouterLink to="/inspect">Open your own file</RouterLink>.
     </p>
     <KeepAlive :max="2">
@@ -35,5 +30,5 @@ const unknown = computed(
         :example-label="example ? 'Notes example' : undefined"
       />
     </KeepAlive>
-  </ToolPage>
+  </main>
 </template>

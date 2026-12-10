@@ -553,52 +553,56 @@ onMounted(async () => {
             ><span aria-hidden="true">→</span
             ><span :aria-current="step === 2 ? 'step' : undefined">2 · Protect identity</span>
           </div>
-          <section v-if="step === 1">
-            <header class="identity-heading">
-              <h2>Save your recovery phrase</h2>
-              <p>Keep a copy offline.</p>
-            </header>
-            <p class="identity-warning">Anyone with this phrase can recover your identity.</p>
-            <div class="identity-phrase-heading">
-              <span class="small muted">{{ draftWords.length }} words</span
-              ><HelpTip label="About the recovery phrase"
-                >The phrase restores the same identity. The password only protects the copy in this
-                browser.</HelpTip
-              >
+          <section v-if="step === 1" class="identity-phrase">
+            <div class="identity-phrase-main">
+              <header class="identity-heading">
+                <h2>Save your recovery phrase</h2>
+                <p>Keep a copy offline.</p>
+              </header>
+              <p class="identity-warning">Anyone with this phrase can recover your identity.</p>
+              <div class="identity-phrase-heading">
+                <span class="small muted">{{ draftWords.length }} words</span
+                ><HelpTip label="About the recovery phrase"
+                  >The phrase restores the same identity. The password only protects the copy in
+                  this browser.</HelpTip
+                >
+              </div>
+              <ol class="identity-words">
+                <li v-for="(word, index) in draftWords" :key="`${index}-${word}`">
+                  <span>{{ formatWordIndex(index) }}</span><strong>{{ word }}</strong>
+                </li>
+              </ol>
+              <div class="identity-phrase-actions">
+                <button class="text-button" type="button" @click="copyMnemonic">Copy phrase</button
+                ><button
+                  class="text-button"
+                  type="button"
+                  :disabled="submitting"
+                  @click="regenerateDraft"
+                >
+                  Regenerate
+                </button>
+              </div>
             </div>
-            <ol class="identity-words">
-              <li v-for="(word, index) in draftWords" :key="`${index}-${word}`">
-                <span>{{ formatWordIndex(index) }}</span><strong>{{ word }}</strong>
-              </li>
-            </ol>
-            <div class="identity-phrase-actions">
-              <button class="text-button" type="button" @click="copyMnemonic">Copy phrase</button
-              ><button
-                class="text-button"
-                type="button"
-                :disabled="submitting"
-                @click="regenerateDraft"
+            <aside class="identity-phrase-confirmation">
+              <label class="identity-checkbox"
+                ><input
+                  v-model="mnemonicConfirmed"
+                  type="checkbox"
+                  data-test="identity-dialog-mnemonic-confirmed"
+                /><span>I’ve saved my phrase offline.</span></label
               >
-                Regenerate
-              </button>
-            </div>
-            <label class="identity-checkbox"
-              ><input
-                v-model="mnemonicConfirmed"
-                type="checkbox"
-                data-test="identity-dialog-mnemonic-confirmed"
-              /><span>I’ve saved my phrase offline.</span></label
-            >
-            <div class="identity-actions">
-              <button
-                class="button primary"
-                type="button"
-                :disabled="!mnemonicConfirmed"
-                @click="step = 2"
-              >
-                Continue →
-              </button>
-            </div>
+              <div class="identity-actions">
+                <button
+                  class="button primary"
+                  type="button"
+                  :disabled="!mnemonicConfirmed"
+                  @click="step = 2"
+                >
+                  Continue →
+                </button>
+              </div>
+            </aside>
           </section>
           <form v-else class="identity-form" @submit.prevent="createIdentity">
             <input

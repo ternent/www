@@ -8,7 +8,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 14px 20px;
+    padding: 14px var(--tool-toolbar-space, 20px);
+    font: var(--tool-control-size, 13px)/1.5 var(--font-mono);
     border-bottom: 1px solid var(--ui-border);
     background: color-mix(in srgb, var(--ui-surface) 40%, var(--ui-bg));
     border-radius: var(--tool-panel-radius) var(--tool-panel-radius) 0 0;
@@ -33,18 +34,46 @@
   }
   .identity-flow,
   .identity-complete {
-    max-width: 740px;
+    max-width: 70ch;
     margin: auto;
-    padding: 32px 32px 36px;
+    padding: var(--tool-panel-space, 32px);
+  }
+  .identity-flow:has(.identity-phrase) {
+    max-width: none;
+    padding: 0;
+  }
+  .identity-flow:has(.identity-phrase) .identity-steps {
+    margin: 0;
+    padding: 16px var(--tool-toolbar-space, 24px);
+    border-bottom: 1px solid var(--ui-border);
+    font-family: var(--font-mono);
+  }
+  .identity-phrase {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .identity-phrase-main {
+    min-width: 0;
+    padding: var(--tool-panel-space, 32px);
+  }
+  .identity-phrase-confirmation {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: var(--tool-panel-space, 32px);
+    border-left: 1px solid var(--ui-border);
+    background: var(--ui-surface-low);
   }
   .identity-heading {
     margin-bottom: 26px;
   }
   .identity-heading h2 {
-    font-size: 28px;
+    font-size: var(--tool-section-size, 28px);
   }
   .identity-heading p,
   .identity-complete > p {
+    max-width: 65ch;
     margin-top: 10px;
     color: var(--ui-fg-muted);
   }
@@ -73,7 +102,9 @@
   .identity-words {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    gap: 1px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-border);
     list-style: none;
     padding: 0;
     margin: 0 0 18px;
@@ -81,19 +112,23 @@
   .identity-words li {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--tool-control-radius);
+    gap: 12px;
+    padding: clamp(14px, 1.09375vw, 22px);
+    border: 0;
+    border-radius: 0;
     background: var(--ui-surface);
     min-width: 0;
   }
+  .identity-words {
+    font-family: var(--font-mono);
+  }
   .identity-words li span {
-    font-size: 14px;
+    font-size: var(--tool-label-size, 12px);
     color: var(--ui-fg-muted);
   }
   .identity-words strong {
-    font-size: 18px;
+    font-size: var(--tool-body-size, 15px);
+    line-height: 1.6;
     overflow-wrap: anywhere;
   }
   .identity-phrase-actions {
@@ -188,7 +223,7 @@
     height: auto;
     background: white;
     padding: 10px;
-    border-radius: 7px;
+    border-radius: 2px;
   }
   .identity-secret {
     margin-top: 14px;
@@ -203,7 +238,7 @@
   .identity-panel {
     padding: 18px;
     border: 1px solid var(--ui-border);
-    border-radius: 9px;
+    border-radius: 2px;
     background: var(--ui-surface);
     margin-bottom: 26px;
   }
@@ -217,7 +252,7 @@
     overflow-wrap: anywhere;
   }
   .identity-complete {
-    max-width: 550px;
+    max-width: 55ch;
   }
   .identity-complete .identity-panel {
     margin-top: 24px;
@@ -231,15 +266,31 @@
   }
   .identity-about {
     color: var(--ui-fg-muted);
-    font-size: 14px;
+    font-size: var(--tool-detail-size, 14px);
     margin-top: 20px;
-    max-width: 580px;
+    max-width: 65ch;
   }
   .identity-about p {
     line-height: 1.75;
     margin-top: 12px;
   }
-  @media (max-width: 760px) {
+  @media (min-width: 768px) and (max-width: 1050px) {
+    .identity-words {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .identity-phrase {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .identity-phrase-main,
+    .identity-phrase-confirmation {
+      padding: var(--tool-panel-space, 20px);
+    }
+    .identity-phrase-confirmation {
+      border-left: 0;
+      border-top: 1px solid var(--ui-border);
+    }
     .identity-words {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }

@@ -10,16 +10,16 @@ export function pageSeo(path: string) {
   const solid = path === "/examples/solid";
   const canonical = `${origin}${solid ? "/examples/solid" : inspector ? "/inspect" : seal ? "/examples/seal" : examples ? "/examples" : demo ? path : "/"}`;
   const title = solid
-    ? "Your to-dos in Solid | ternent.dev"
+    ? "Your to-dos in Solid | ternent"
     : seal
-      ? "Seal: verify a signed file | ternent.dev"
+      ? "Seal: verify a signed file | ternent"
       : inspector
-        ? "Document inspector | ternent.dev"
+        ? "Document inspector | ternent"
         : examples
-          ? "Examples: rebuild from signed history | ternent.dev"
+          ? "Examples: rebuild from signed history | ternent"
           : demo
-            ? "Local identity demo | ternent.dev"
-            : "Software built on signed history | ternent.dev";
+            ? "Local identity demo | ternent"
+            : "Software built on signed history | ternent";
   const description = solid
     ? "Create a signed to-do list and save it in your Solid Pod. Open, edit, push and pull with your own identity."
     : seal
@@ -39,7 +39,7 @@ export function pageSeo(path: string) {
       { name: "description", content: description },
       { name: "robots", content: demo ? "noindex, follow" : "index, follow" },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "ternent.dev" },
+      { property: "og:site_name", content: "ternent" },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:url", content: canonical },
@@ -47,12 +47,12 @@ export function pageSeo(path: string) {
       { property: "og:image:type", content: "image/jpeg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "ternent.dev. Software built on signed history." },
+      { property: "og:image:alt", content: "ternent. Software built on signed history." },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: `${origin}/social-preview.jpg` },
-      { name: "twitter:image:alt", content: "ternent.dev. Software built on signed history." },
+      { name: "twitter:image:alt", content: "ternent. Software built on signed history." },
     ],
     script: [
       {
@@ -60,7 +60,7 @@ export function pageSeo(path: string) {
         innerHTML: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "ternent.dev",
+          name: "ternent",
           url: `${origin}/`,
           description: siteDescription,
         }),

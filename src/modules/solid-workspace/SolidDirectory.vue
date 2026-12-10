@@ -144,7 +144,7 @@ svg {
   border: 0;
   padding: 8px 0;
   min-height: 36px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: transparent;
   text-align: left;
   overflow-wrap: anywhere;

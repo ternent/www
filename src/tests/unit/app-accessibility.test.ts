@@ -5,6 +5,7 @@ import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import App from "@/App.vue";
 import HeaderTools from "@/components/HeaderTools.vue";
+import RouteInspect from "@/routes/inspect/RouteInspect.vue";
 import { useThemeMode } from "@/modules/ui";
 import { appConfig } from "@/app/config/app.config";
 import { replaceVisibleSection, consumeSectionScroll } from "@/routes/home/navigation";
@@ -28,6 +29,7 @@ async function setup() {
       { path: "/", component: Story, meta: { storySection: "overview" } },
       { path: "/idea", component: Story, meta: { storySection: "idea" } },
       { path: "/examples", component: Examples },
+      { path: "/inspect/:pathMatch(.*)*", component: RouteInspect },
       { path: "/:pathMatch(.*)*", component: Story },
     ],
   });
@@ -97,6 +99,14 @@ describe("site keyboard navigation", () => {
 
   it("exposes all tools in both navigation surfaces and highlights only the current tool", async () => {
     const { wrapper, router } = await setup();
+    expect(wrapper.get(".brand-mark").attributes("aria-label")).toBe("ternent home");
+    expect(wrapper.find(".site-footer .footer-brand").exists()).toBe(false);
+    expect(wrapper.get(".site-footer .footer-name").text()).toBe("Ternent");
+    expect(wrapper.get(".site-footer .footer-name").attributes("href")).toBe("/");
+    expect(wrapper.find('.site-footer a[href="https://github.com/samternent/home"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.get(".footer-bottom").text()).not.toContain("ternent.dev");
     expect(wrapper.findAll(".header-tools strong").map((item) => item.text())).toEqual([
       "Notes",
       "Solid to-dos",
@@ -122,9 +132,14 @@ describe("site keyboard navigation", () => {
       ["/inspect/verification", "/inspect"],
       ["/demo/identity/recover", "/demo/identity"],
     ]) {
+      await router.push("/");
+      await flushPromises();
       expect(wrapper.find(`.site-footer a[href="${destination}"]`).exists()).toBe(true);
       await router.push(path!);
       await flushPromises();
+      expect(wrapper.get(".app-shell").classes().includes("tools-shell")).toBe(
+        !path!.startsWith("/inspect"),
+      );
       const current = wrapper.findAll('.header-tools a[aria-current="page"]');
       expect(current).toHaveLength(1);
       expect(current[0]!.attributes("href")).toBe(destination);
@@ -145,14 +160,23 @@ describe("site keyboard navigation", () => {
 
   it("focuses the destination on navigation without stealing focus during scroll updates", async () => {
     const { wrapper, router } = await setup();
+    expect(wrapper.get(".app-shell").classes()).toContain("homepage-shell");
     const menu = wrapper.get(".mobile-menu").element as HTMLButtonElement;
     menu.focus();
     await replaceVisibleSection(router, "idea");
     await flushPromises();
     expect(document.activeElement).toBe(menu);
+    expect(wrapper.get(".app-shell").classes()).toContain("homepage-shell");
     consumeSectionScroll("/idea");
     await router.push("/examples");
     await flushPromises();
     expect(document.activeElement).toBe(wrapper.get("main h1").element);
+    expect(wrapper.get(".app-shell").classes()).not.toContain("homepage-shell");
+    expect(wrapper.get(".app-shell").classes()).toContain("tools-shell");
+    await router.push("/inspect");
+    await flushPromises();
+    expect(wrapper.get(".app-shell").classes()).toContain("inspector-shell");
+    expect(wrapper.get(".app-shell").classes()).not.toContain("tools-shell");
+    expect(wrapper.get(".app-shell").classes()).not.toContain("homepage-shell");
   });
 });

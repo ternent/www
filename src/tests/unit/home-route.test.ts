@@ -34,39 +34,20 @@ describe("RouteHome", () => {
     }
   });
 
-  it("fades section content without shifting its text", () => {
-    let onIntersection: IntersectionObserverCallback | undefined;
-    const observer = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
-    vi.stubGlobal(
-      "IntersectionObserver",
-      vi.fn(function (callback: IntersectionObserverCallback) {
-        onIntersection = callback;
-        return observer;
-      }),
-    );
+  it("keeps the approved technical facts beside the hero without decorative animation", () => {
+    const observer = vi.fn();
+    vi.stubGlobal("IntersectionObserver", observer);
     const wrapper = shallowMount(RouteHome, {
-      global: {
-        stubs: {
-          RouterLink: { props: ["to"], template: '<a :href="to"><slot /></a>' },
-        },
-      },
+      global: { stubs: { RouterLink: { props: ["to"], template: '<a :href="to"><slot /></a>' } } },
     });
-
     try {
-      const content = wrapper.get("#concord > div").element;
-      const animate = vi.fn((_frames: Keyframe[], _options: KeyframeAnimationOptions) => ({
-        cancel: vi.fn(),
-        onfinish: null,
-      }));
-      Object.defineProperty(content, "animate", { value: animate });
-      onIntersection?.(
-        [{ target: content, isIntersecting: true } as IntersectionObserverEntry],
-        observer as unknown as IntersectionObserver,
+      expect(wrapper.get(".hero-specification").text()).toContain("HistorySigned, append-only");
+      expect(wrapper.get(".hero-specification").text()).toContain("SignaturesEd25519");
+      expect(wrapper.get(".hero-specification").text()).toContain(
+        "Encryptionage · X25519 recipients",
       );
-      expect(animate).toHaveBeenCalled();
-      for (const [frames] of animate.mock.calls) {
-        expect(frames.every((frame) => !frame.transform || frame.transform === "none")).toBe(true);
-      }
+      expect(wrapper.get(".hero-specification").text()).toContain("Content hashingSHA-256");
+      expect(observer).not.toHaveBeenCalled();
     } finally {
       wrapper.unmount();
       vi.unstubAllGlobals();
@@ -101,8 +82,35 @@ describe("RouteHome", () => {
         verification: "/examples/seal",
         history: "/inspect/history?example=notes&focus=latest-commit",
         concord: "/examples",
-      }))
-        expect(wrapper.get(`#${section} .text-link`).attributes("href")).toBe(target);
+      })) {
+        expect(
+          wrapper.get(`#${section} .section-frame > div:first-child .text-link`).attributes("href"),
+        ).toBe(target);
+        expect(wrapper.get(`#${section} details`).text()).toContain("Developer details");
+      }
+      expect(
+        wrapper
+          .find(
+            '#concord details a[href="https://www.npmjs.com/package/@ternent/concord?activeTab=readme"]',
+          )
+          .exists(),
+      ).toBe(true);
+      expect(wrapper.get("#idea .prose strong").text()).toContain(
+        "Services can still help store and move that data.",
+      );
+      expect(wrapper.get(".hero-main .eyebrow").text()).toBe("ternent");
+      expect(wrapper.get("#identity .eyebrow").text()).toBe("Identity");
+      expect(wrapper.get("#concord .eyebrow").text()).toBe("Concord");
+      expect(wrapper.get("#idea .eyebrow").text()).toBe("The idea");
+      expect(wrapper.text()).not.toMatch(/(?:ID-01|AR-02|SL-03|LD-04|CN-05|Spec \/ ternent)/);
+      expect(wrapper.get(".hero-cryptography .eyebrow").text()).toBe("Cryptography");
+      expect(wrapper.get("#open-source").classes()).toContain("source-section");
+      expect(wrapper.find('a[href="https://github.com/samternent/home"]').exists()).toBe(false);
+      expect(wrapper.get("#about .contact-button").attributes("href")).toBe(
+        "mailto:sam@ternent.dev",
+      );
+      expect(wrapper.get("#about .contact-button").text()).toContain("Discuss an integration");
+      expect(wrapper.get("#about .contact-address").text()).toBe("sam@ternent.dev");
       const diagramLinks = wrapper.get('nav[aria-label="Runtime building blocks"]').findAll("a");
       expect(diagramLinks).toHaveLength(5);
       for (const link of diagramLinks) {

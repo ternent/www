@@ -118,9 +118,9 @@ test("the actual example download opens through the inspector file picker with t
 
 test("a dropped signed file is verified read-only and retained across inspector views and tools", async () => {
   const { wrapper, router, drop } = await setup("/inspect/history");
-  expect(wrapper.find(".site-header").exists()).toBe(true);
-  expect(wrapper.find(".site-footer").exists()).toBe(true);
-  expect(wrapper.find(".workbench-header").exists()).toBe(false);
+  expect(wrapper.find(".site-header").exists()).toBe(false);
+  expect(wrapper.find(".site-footer").exists()).toBe(false);
+  expect(wrapper.find(".workbench-header").exists()).toBe(true);
   expect(wrapper.get("main h1").text()).toBe("Inspector");
   expect(wrapper.get('.header-tools a[href="/inspect"]').attributes("aria-current")).toBe("page");
   await drop(file(signedSource, "my-ledger.json"));
@@ -133,6 +133,8 @@ test("a dropped signed file is verified read-only and retained across inspector 
   await wrapper.get('[aria-label="Close build guide"]').trigger("click");
   expect(wrapper.get(".file-summary h2").text()).toBe("my-ledger.json");
   expect(wrapper.findAll(".history-row")).toHaveLength(2);
+  expect(wrapper.findAll(".history-number").map((item) => item.text())).toEqual(["02", "01"]);
+  expect(wrapper.findAll(".history-row")[0]!.attributes("aria-pressed")).toBe("true");
   expect(wrapper.findAll('.history-row[aria-pressed="true"]')).toHaveLength(1);
   const initialCommit = wrapper.get('.history-row[aria-pressed="true"]');
   const otherCommit = wrapper.get('.history-row[aria-pressed="false"]');
@@ -177,9 +179,9 @@ test("a dropped signed file is verified read-only and retained across inspector 
   expect(wrapper.get(".file-facts").text()).toContain(signedHead);
   await wrapper.get('.view-bar a[href="/inspect/json"]').trigger("click");
   await flushPromises();
-  expect(wrapper.find(".site-header").exists()).toBe(true);
-  expect(wrapper.find(".site-footer").exists()).toBe(true);
-  expect(wrapper.find(".workbench-header").exists()).toBe(false);
+  expect(wrapper.find(".site-header").exists()).toBe(false);
+  expect(wrapper.find(".site-footer").exists()).toBe(false);
+  expect(wrapper.find(".workbench-header").exists()).toBe(true);
   expect(wrapper.get(".file-summary h2").text()).toBe("my-ledger.json");
   expect(wrapper.get<HTMLTextAreaElement>("#raw-json").element.value).toBe(signedSource);
 }, 15_000);
@@ -192,6 +194,27 @@ test("generic JSON renders escaped values and never claims supported signature v
   expect(wrapper.find("img").exists()).toBe(false);
   expect(wrapper.get(".json-value").text()).toContain("<img src=x onerror=alert(1)>");
   expect(wrapper.get(".status-strip").text()).toContain("no signature verification");
+  expect(wrapper.get('.diagnostic-views button[aria-pressed="true"]').text()).toBe(
+    "About inspection",
+  );
+  expect(wrapper.get(".diagnostic-body").text()).toContain(
+    "Opening a file never loads an application model",
+  );
+  expect(wrapper.findAll(".diagnostic-views button").map((item) => item.text())).not.toContain(
+    "Findings",
+  );
+  const trust = wrapper
+    .findAll(".diagnostic-views button")
+    .find((item) => item.text() === "What does verification prove?")!;
+  await trust.trigger("click");
+  expect(wrapper.get(".diagnostic-body").text()).toContain("do not establish who you should trust");
+  await wrapper.get(".diagnostic-toggle").trigger("click");
+  expect(wrapper.get(".diagnostic-toggle").attributes("aria-expanded")).toBe("false");
+  expect(wrapper.find(".diagnostic-body").exists()).toBe(false);
+  expect(wrapper.get(".json-value").text()).toContain("<img src=x onerror=alert(1)>");
+  await wrapper.get(".diagnostic-toggle").trigger("click");
+  expect(wrapper.get(".diagnostic-body").text()).toContain("do not establish who you should trust");
+
   await wrapper.get('.view-bar a[href="/inspect/verification"]').trigger("click");
   await flushPromises();
   expect(wrapper.get(".unsupported-document").text()).toContain("No verifier for this JSON");

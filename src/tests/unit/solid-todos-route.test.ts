@@ -328,7 +328,7 @@ test("Solid sign-in uses the chosen provider and this route, and reports a faile
   expect(session.login).toHaveBeenCalledWith({
     oidcIssuer: "https://issuer.example",
     redirectUrl: `${window.location.origin}/examples/solid`,
-    clientName: "ternent.dev to-dos",
+    clientName: "ternent to-dos",
   });
   expect(wrapper.get('[role="alert"]').text()).toContain("Provider unavailable");
   expect(wrapper.get<HTMLInputElement>("#solid-issuer").element.value).toBe(

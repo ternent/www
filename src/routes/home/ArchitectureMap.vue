@@ -10,10 +10,6 @@ defineProps<{ mode: ThemeMode }>();
     aria-label="Runtime building blocks"
     aria-describedby="architecture-map-description"
   >
-    <p id="architecture-map-description" class="sr-only">
-      Concord reconstructs application state from readable Ledger history. Seal supplies proofs,
-      Armour encrypts content and Identity supplies the keys. Follow each link to its explanation.
-    </p>
     <RouterLink
       class="architecture-node architecture-node-wide"
       data-node="concord"
@@ -67,129 +63,76 @@ defineProps<{ mode: ThemeMode }>();
 
 <style scoped>
 .architecture-map {
-  position: relative;
-  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 40px;
-  max-width: 940px;
-  margin: var(--space-block) auto 0;
-  padding: 24px 48px 0;
-}
-.architecture-map::before {
-  content: "";
-  position: absolute;
-  inset: -48px -32px;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(color-mix(in srgb, var(--ui-border) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--ui-border) 45%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse at center, black 20%, transparent 72%);
+  column-gap: var(--home-diagram-gap, 24px);
+  width: 100%;
+  max-width: calc(2 * var(--home-diagram-branch-width, 276px) + var(--home-diagram-gap, 24px));
 }
 .architecture-node {
   position: relative;
   display: grid;
-  gap: 8px;
-  align-content: center;
-  min-height: 126px;
-  padding: 22px 28px;
-  border: 1px solid color-mix(in srgb, var(--ui-primary) 34%, var(--ui-border));
-  border-radius: 12px;
-  background: var(--ui-bg);
-  box-shadow:
-    0 16px 48px color-mix(in srgb, var(--ui-bg) 35%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--ui-primary) 12%, transparent);
+  gap: 0;
+  padding: clamp(16px, 1.25vw, 24px);
+  border: 1px solid var(--ui-border);
+  border-left: 4px solid var(--library-accent);
+  background: var(--library-bg);
   text-decoration: none;
-  text-align: left;
-  transition:
-    border-color 220ms,
-    background-color 220ms,
-    box-shadow 220ms;
+  transition: border-color 100ms ease-out;
 }
 .architecture-node:is(:hover, :focus-visible) {
-  border-color: var(--ui-primary);
-  box-shadow:
-    0 16px 48px color-mix(in srgb, var(--ui-bg) 35%, transparent),
-    inset 0 0 36px color-mix(in srgb, var(--ui-primary) 5%, transparent);
+  border-color: var(--library-accent);
+  border-left-color: var(--library-accent);
 }
 .architecture-node strong {
   color: var(--ui-fg);
-  font-size: clamp(26px, 3vw, 32px);
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-  font-weight: 500;
-}
-.architecture-node .node-description {
-  color: var(--ui-fg-muted);
-  font-size: 15px;
-  line-height: 1.5;
+  font: 500 var(--home-title-size, 22px)/1.25 var(--font-heading);
+  letter-spacing: -0.015em;
 }
 .node-role {
-  margin-bottom: 4px;
-  color: var(--ui-primary);
-  font:
-    10px/1.5 ui-monospace,
-    monospace;
-  letter-spacing: 0.12em;
+  color: var(--library-accent);
+  font: 500 var(--home-label-size, 12px)/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+.node-description {
+  font-size: var(--home-detail-size, 15px);
+  line-height: 1.6;
+  color: var(--ui-fg-muted);
 }
 .node-detail {
   position: absolute;
-  top: 20px;
-  right: 20px;
-  color: var(--ui-primary);
-  font-size: 18px;
-  opacity: 0.55;
-  transition: opacity 220ms;
-}
-.architecture-node:is(:hover, :focus-visible) .node-detail {
-  opacity: 1;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  color: var(--library-accent);
 }
 .architecture-node-wide {
   grid-column: 1 / -1;
+  width: var(--home-diagram-node-width, 320px);
+  max-width: 100%;
   justify-self: center;
-  width: 64%;
-}
-[data-node="concord"] {
-  min-height: 140px;
-}
-[data-node="concord"] strong {
-  font-size: clamp(30px, 3.8vw, 40px);
 }
 [data-node="ledger"] {
-  width: 76%;
-  min-height: 132px;
+  width: var(--home-diagram-ledger-width, 384px);
 }
-[data-node="ledger"] strong {
-  font-size: clamp(28px, 3.4vw, 36px);
+.architecture-node:not(.architecture-node-wide) {
+  width: 100%;
+  max-width: var(--home-diagram-branch-width, 276px);
+  justify-self: end;
 }
-[data-node="identity"] {
-  width: 60%;
+[data-node="armour"] {
+  justify-self: start !important;
 }
 .architecture-line,
 .architecture-branch {
   grid-column: 1 / -1;
   position: relative;
-  height: 64px;
-  color: color-mix(in srgb, var(--ui-secondary) 72%, var(--ui-border));
-  transition: color 220ms;
+  height: var(--home-diagram-line, 28px);
+  color: var(--ui-border-strong);
 }
-.architecture-map:has([data-node="concord"]:is(:hover, :focus-visible)) .architecture-line,
-.architecture-map:has([data-node="ledger"]:is(:hover, :focus-visible))
-  :is(.architecture-line, .architecture-branch:not(.architecture-branch-join)),
-.architecture-map:has(
-    [data-node="seal"]:is(:hover, :focus-visible),
-    [data-node="armour"]:is(:hover, :focus-visible)
-  )
-  .architecture-branch,
-.architecture-map:has([data-node="identity"]:is(:hover, :focus-visible)) .architecture-branch-join {
-  color: var(--ui-secondary);
+.architecture-branch {
+  height: var(--home-diagram-branch, 40px);
 }
 .architecture-line::after,
 .architecture-branch::after {
@@ -200,7 +143,6 @@ defineProps<{ mode: ThemeMode }>();
   left: 50%;
   width: 1px;
   background: currentColor;
-  box-shadow: 0 0 10px color-mix(in srgb, currentColor 10%, transparent);
 }
 .architecture-branch::after {
   bottom: 50%;
@@ -210,65 +152,35 @@ defineProps<{ mode: ThemeMode }>();
   position: absolute;
   top: 50%;
   bottom: 0;
-  left: calc(25% - 10px);
-  right: calc(25% - 10px);
+  left: calc((100% - var(--home-diagram-gap, 24px)) / 4);
+  right: calc((100% - var(--home-diagram-gap, 24px)) / 4);
   border: 1px solid currentColor;
   border-bottom: 0;
-  border-radius: 16px 16px 0 0;
 }
 .architecture-branch-join::before {
   top: 0;
   bottom: 50%;
   border-top: 0;
   border-bottom: 1px solid currentColor;
-  border-radius: 0 0 16px 16px;
 }
 .architecture-branch-join::after {
   top: 50%;
   bottom: 0;
 }
-@media (max-width: 650px) {
+@media (max-width: 767px) {
   .architecture-map {
-    column-gap: 20px;
-    padding: 16px 0 0;
-  }
-  .architecture-map::before {
-    inset: -24px -12px;
-  }
-  .architecture-node {
-    min-height: 124px;
-    padding: 20px 16px;
-  }
-  .architecture-node .node-description {
-    font-size: 14px;
-  }
-  .node-role {
-    font-size: 9px;
-    letter-spacing: 0.06em;
-  }
-  .node-detail {
-    top: 12px;
-    right: 12px;
-    font-size: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .architecture-node-wide,
   [data-node="ledger"],
-  [data-node="identity"] {
-    width: 86%;
-  }
-  [data-node="concord"] {
-    min-height: 136px;
-  }
-  [data-node="ledger"] {
-    min-height: 128px;
+  .architecture-node:not(.architecture-node-wide) {
+    width: 100%;
+    max-width: none;
   }
   .architecture-line,
   .architecture-branch {
-    height: 56px;
-  }
-  .architecture-branch::before {
-    left: calc(25% - 5px);
-    right: calc(25% - 5px);
+    display: none;
   }
 }
 </style>

@@ -3,6 +3,22 @@ import { pageSeo } from "@/app/config/page-seo";
 import { sectionPaths } from "@/routes/home/navigation";
 
 describe("page metadata", () => {
+  it("uses the stack name for branding while keeping domain URLs", () => {
+    for (const path of [
+      "/",
+      "/examples",
+      "/inspect",
+      "/examples/seal",
+      "/examples/solid",
+      "/demo/identity/create",
+    ]) {
+      const metadata = pageSeo(path);
+      expect(metadata.title).toMatch(/\| ternent$/);
+      expect(metadata.meta.find((tag) => tag.property === "og:site_name")?.content).toBe("ternent");
+      expect(metadata.link[0].href).toMatch(/^https:\/\/ternent\.dev\//);
+      expect(JSON.parse(metadata.script[0].innerHTML).name).toBe("ternent");
+    }
+  });
   it("gives the Solid to-do app its own canonical and title", () => {
     expect(pageSeo("/examples/solid").title).toContain("Solid");
     expect(pageSeo("/examples/solid").link[0].href).toBe("https://ternent.dev/examples/solid");

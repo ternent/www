@@ -18,18 +18,18 @@ export type AppSeoConfig = {
 
 export const appConfig = {
   appId: "ternentdotdev",
-  appTitle: "ternent.dev",
+  appTitle: "ternent",
   defaultHost: "ternent.dev",
   themeName: "obsidian-iris",
   defaultThemeMode: "dark",
 } as const satisfies AppConfig;
 
 export const appSeoConfig = {
-  shortName: "ternent.dev",
+  shortName: "ternent",
   description:
     "Open-source tools for local-first, encrypted, verifiable software. Build applications on portable keys and signed history.",
-  themeColor: "#67e8f9",
-  backgroundColor: "#0b1217",
+  themeColor: "#111214",
+  backgroundColor: "#111214",
   lang: "en",
 } as const satisfies AppSeoConfig;
 
