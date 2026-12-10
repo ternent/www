@@ -4,6 +4,7 @@
   --ui-bg: #f8f9fa;
   --ui-surface-low: #eff1f3;
   --ui-surface: #fff;
+  --architecture-canvas: #fff;
   --ui-surface-hover: #eff1f3;
   --ui-fg: #111315;
   --ui-fg-muted: #4b525a;
@@ -36,6 +37,7 @@
   --ui-bg: #111214;
   --ui-surface-low: #17191c;
   --ui-surface: #1c1f24;
+  --architecture-canvas: #08090b;
   --ui-surface-hover: #272b32;
   --ui-fg: #eaecef;
   --ui-fg-muted: #9aa1ac;

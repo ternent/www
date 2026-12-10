@@ -341,6 +341,8 @@ manual; the automated checks do not establish these results.
    flow, architecture frame and footer should use the available width with growing
    padding and bounded text sizes. Paragraphs should stay readable. Navigate to a
    tool and confirm the workspace also uses the available width with fluid gutters.
+   Check the unboxed architecture diagram on its white/black grid canvas, the
+   integration email action and the text-only Ternent name in the footer.
    Check Notes and Solid sidebar widths, Identity create/recover/unlock forms, and
    Seal's editor/result split. Return to the homepage and check both themes and the
    narrow-screen menu. Inspector keeps its own compact viewport sizing throughout.

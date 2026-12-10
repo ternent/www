@@ -101,6 +101,8 @@ describe("site keyboard navigation", () => {
     const { wrapper, router } = await setup();
     expect(wrapper.get(".brand-mark").attributes("aria-label")).toBe("ternent home");
     expect(wrapper.find(".site-footer .footer-brand").exists()).toBe(false);
+    expect(wrapper.get(".site-footer .footer-name").text()).toBe("Ternent");
+    expect(wrapper.get(".site-footer .footer-name").attributes("href")).toBe("/");
     expect(wrapper.find('.site-footer a[href="https://github.com/samternent/home"]').exists()).toBe(
       false,
     );

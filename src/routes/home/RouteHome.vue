@@ -14,7 +14,6 @@ const packages = [
   {
     id: "identity",
     name: "Identity",
-    code: "ID-01",
     theme: "aurora",
     pkg: "@ternent/identity",
     title: "An identity you can take with you.",
@@ -28,7 +27,6 @@ const packages = [
   {
     id: "encryption",
     name: "Armour",
-    code: "AR-02",
     theme: "armour",
     pkg: "@ternent/armour",
     title: "Private before it leaves your device.",
@@ -42,7 +40,6 @@ const packages = [
   {
     id: "verification",
     name: "Seal",
-    code: "SL-03",
     theme: "proof",
     pkg: "@ternent/seal",
     title: "Proof that travels with the file.",
@@ -56,7 +53,6 @@ const packages = [
   {
     id: "history",
     name: "Ledger",
-    code: "LD-04",
     theme: "ledger",
     pkg: "@ternent/ledger",
     title: "Keep the changes. Rebuild the view.",
@@ -74,7 +70,7 @@ const packages = [
     <section id="overview" class="story-hero" tabindex="-1">
       <div class="hero-frame">
         <div class="hero-main">
-          <p class="eyebrow">Spec / ternent</p>
+          <p class="eyebrow">Open-source software</p>
           <h1 tabindex="-1">
             <span class="hero-line">Software built on </span
             ><em class="hero-line">signed history.</em>
@@ -89,7 +85,6 @@ const packages = [
         </div>
         <aside class="hero-specification">
           <div class="hero-abstract">
-            <p class="eyebrow">Abstract</p>
             <p class="hero-footnote">
               Open-source tools for local-first, encrypted, verifiable software.
             </p>
@@ -121,7 +116,7 @@ const packages = [
     <section id="idea" class="story-section idea-section">
       <div class="section-frame">
         <div>
-          <p class="eyebrow">01 — The idea</p>
+          <p class="eyebrow">The idea</p>
           <h2>Using an app shouldn't mean handing over everything.</h2>
         </div>
         <div class="prose">
@@ -147,7 +142,7 @@ const packages = [
       <header class="foundation-intro">
         <div class="section-frame">
           <div>
-            <p class="eyebrow">02 — Under the surface</p>
+            <p class="eyebrow">Under the surface</p>
             <h2>The history comes first.</h2>
           </div>
           <div class="prose">
@@ -185,7 +180,7 @@ const packages = [
       </div>
       <div class="foundation-diagram">
         <div class="architecture-introduction">
-          <p class="eyebrow">03 — Architecture</p>
+          <p class="eyebrow">Architecture</p>
           <h3>A small set of building blocks.</h3>
           <p id="architecture-map-description">
             Concord reconstructs application state from readable Ledger history. Seal supplies
@@ -205,7 +200,7 @@ const packages = [
     >
       <div class="section-frame">
         <div>
-          <p class="eyebrow">{{ item.code }} / {{ item.name }}</p>
+          <p class="eyebrow">{{ item.name }}</p>
           <h2>{{ item.title }}</h2>
           <RouterLink class="text-link" :to="item.target">{{ item.action }} ↗</RouterLink>
         </div>
@@ -236,7 +231,7 @@ const packages = [
     >
       <div class="section-frame">
         <div>
-          <p class="eyebrow">CN-05 / Concord</p>
+          <p class="eyebrow">Concord</p>
           <h2>Bring the pieces into an application.</h2>
           <RouterLink class="text-link" to="/examples">Try the notes example ↗</RouterLink>
         </div>
@@ -304,9 +299,12 @@ const packages = [
             Discuss an integration, explore the libraries or contribute to the open-source stack.
           </p>
         </div>
-        <a class="button primary contact-button" href="mailto:sam@ternent.dev"
-          >sam@ternent.dev <span aria-hidden="true">↗</span></a
-        >
+        <div class="about-action">
+          <a class="button primary contact-button" href="mailto:sam@ternent.dev"
+            >Discuss an integration <span aria-hidden="true">↗</span></a
+          >
+          <span class="contact-address">sam@ternent.dev</span>
+        </div>
       </div>
     </section>
   </main>

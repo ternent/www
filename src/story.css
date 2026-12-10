@@ -136,7 +136,6 @@ input[type="checkbox"] {
   --home-diagram-ledger-width: clamp(384px, calc(192px + 15vw), 576px);
   --home-diagram-branch-width: clamp(276px, calc(138px + 10.78125vw), 414px);
   --home-diagram-gap: clamp(24px, calc(12px + 0.9375vw), 36px);
-  --home-diagram-padding: clamp(20px, 3.125vw, 80px);
   --home-diagram-line: clamp(28px, calc(14px + 1.09375vw), 42px);
   --home-diagram-branch: clamp(40px, calc(20px + 1.5625vw), 60px);
 }
@@ -474,8 +473,16 @@ input[type="checkbox"] {
 }
 .foundation-diagram {
   padding: clamp(48px, 6.25vw, 128px) var(--home-gutter, 48px);
-  border-top: 1px solid var(--ui-border);
-  background: var(--ui-surface-low);
+  border-top: 1px solid var(--ui-border-strong);
+  background-color: var(--architecture-canvas);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ui-border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ui-border) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
   display: flex;
   flex-direction: column;
   gap: 48px;
@@ -532,11 +539,12 @@ input[type="checkbox"] {
 .about-content {
   max-width: var(--home-content-width, 1280px);
   margin: auto;
-  padding: clamp(48px, 5vw, 112px) var(--home-gutter, 48px);
-  display: flex;
+  padding: clamp(64px, 6.25vw, 144px) var(--home-gutter, 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
-  gap: 32px;
+  gap: clamp(32px, 4vw, 80px);
 }
 .about-copy {
   display: grid;
@@ -544,7 +552,8 @@ input[type="checkbox"] {
   max-width: 65ch;
 }
 .about-copy > h2 {
-  max-width: 28ch;
+  max-width: 24ch;
+  font-size: clamp(36px, 3.75vw, 64px);
 }
 .about-copy > p:not(.eyebrow) {
   max-width: 65ch;
@@ -553,10 +562,18 @@ input[type="checkbox"] {
   margin: 0;
 }
 .contact-button {
-  flex-shrink: 0;
-  padding: 16px 24px;
+  padding: 20px 32px;
   font-size: var(--home-label-size, 12px);
   text-transform: uppercase;
+}
+.about-action {
+  justify-self: end;
+  display: grid;
+  gap: 12px;
+}
+.contact-address {
+  color: var(--ui-fg-muted);
+  font: var(--home-label-size, 12px)/1.6 var(--font-mono);
 }
 .site-footer {
   padding: var(--site-section-padding, 48px) var(--site-gutter, 48px);
@@ -580,6 +597,18 @@ input[type="checkbox"] {
   max-width: 60ch;
   font-size: var(--site-detail-size, 14px);
   margin: 0;
+}
+.footer-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 12px;
+  color: var(--ui-fg);
+  font: 500 clamp(22px, calc(14px + 0.625vw), 30px)/1.2 var(--font-heading);
+  text-decoration: none;
+}
+.footer-name:hover {
+  color: var(--ui-primary);
 }
 .footer-contact {
   color: var(--ui-primary);
@@ -745,8 +774,13 @@ input[type="checkbox"] {
   }
   .about-content {
     padding: 48px 20px;
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .about-copy > h2 {
+    font-size: 36px;
+  }
+  .about-action {
+    justify-self: start;
   }
   .source-links a {
     align-items: flex-start;

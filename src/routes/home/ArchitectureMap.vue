@@ -67,13 +67,7 @@ defineProps<{ mode: ThemeMode }>();
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--home-diagram-gap, 24px);
   width: 100%;
-  max-width: calc(
-    2 * var(--home-diagram-branch-width, 276px) + var(--home-diagram-gap, 24px) + 2 *
-      var(--home-diagram-padding, 40px) + 2px
-  );
-  padding: var(--home-diagram-padding, 40px);
-  border: 1px solid var(--ui-border-strong);
-  background: var(--ui-surface);
+  max-width: calc(2 * var(--home-diagram-branch-width, 276px) + var(--home-diagram-gap, 24px));
 }
 .architecture-node {
   position: relative;
@@ -177,7 +171,6 @@ defineProps<{ mode: ThemeMode }>();
   .architecture-map {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    padding: 20px;
   }
   .architecture-node-wide,
   [data-node="ledger"],

@@ -98,13 +98,19 @@ describe("RouteHome", () => {
       expect(wrapper.get("#idea .prose strong").text()).toContain(
         "Services can still help store and move that data.",
       );
-      expect(wrapper.get(".hero-main .eyebrow").text()).toBe("Spec / ternent");
+      expect(wrapper.get(".hero-main .eyebrow").text()).toBe("Open-source software");
+      expect(wrapper.get("#identity .eyebrow").text()).toBe("Identity");
+      expect(wrapper.get("#concord .eyebrow").text()).toBe("Concord");
+      expect(wrapper.get("#idea .eyebrow").text()).toBe("The idea");
+      expect(wrapper.text()).not.toMatch(/(?:ID-01|AR-02|SL-03|LD-04|CN-05|Spec \/ ternent)/);
       expect(wrapper.get(".hero-cryptography .eyebrow").text()).toBe("Cryptography");
       expect(wrapper.get("#open-source").classes()).toContain("source-section");
       expect(wrapper.find('a[href="https://github.com/samternent/home"]').exists()).toBe(false);
       expect(wrapper.get("#about .contact-button").attributes("href")).toBe(
         "mailto:sam@ternent.dev",
       );
+      expect(wrapper.get("#about .contact-button").text()).toContain("Discuss an integration");
+      expect(wrapper.get("#about .contact-address").text()).toBe("sam@ternent.dev");
       const diagramLinks = wrapper.get('nav[aria-label="Runtime building blocks"]').findAll("a");
       expect(diagramLinks).toHaveLength(5);
       for (const link of diagramLinks) {

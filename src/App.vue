@@ -208,6 +208,7 @@ onBeforeUnmount(() => {
       <div class="footer-inner">
         <div class="footer-intro">
           <div>
+            <RouterLink class="footer-name" to="/">Ternent</RouterLink>
             <p>Open-source tools for local-first,<br />encrypted, verifiable software.</p>
           </div>
           <a class="footer-contact" href="mailto:sam@ternent.dev">sam@ternent.dev ↗</a>
