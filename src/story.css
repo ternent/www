@@ -259,6 +259,11 @@ input[type="checkbox"] {
   text-transform: uppercase;
   margin: 0;
 }
+.hero-main > .eyebrow {
+  font-size: clamp(16px, 1.40625vw, 24px);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
 .story h1 {
   font-size: var(--home-display-size, clamp(32px, 5.3125vw, 68px));
   font-weight: 600;
