@@ -68,7 +68,16 @@ release is accepted. No npm access token is needed to install these public packa
 
 Story routes share one page and navigate to its sections. Scrolling replaces the URL
 without accumulating history entries. Legacy hashes resolve to clean paths. Unknown
-routes return to `/`. Tool navigation retains the current example session and unfinished work.
+in-app routes return to `/`; direct requests for nonexistent pages or assets return HTTP 404.
+Tool navigation retains the current example session and unfinished work.
+
+The sitemap lists indexable canonical pages, including Solid to-dos. Story aliases and
+Inspector views consolidate under their canonical pages; Identity utility pages use
+`noindex`. `llms.txt` describes the libraries and browser tools. The ARD manifest at
+`/.well-known/ard.json` is also served at `/.well-known/ai-catalog.json` for older
+Lighthouse clients. Its empty `entries` array declares that the website exposes no
+callable agent APIs. The build verifies discovery files and sitemap coverage against
+the canonical metadata in generated HTML.
 
 The Tools menu and footer link directly to Notes, Solid to-dos, Inspector, Seal content
 verification and Identity. Notes, Inspector, Seal and Identity have a closed-by-default
@@ -427,7 +436,7 @@ manual; the automated checks do not establish these results.
 GitHub Actions runs one `pnpm check` job on pull requests and `main`. Cloudflare
 Workers Builds installs the frozen lockfile, runs `pnpm build`, then uploads `dist/`.
 Wrangler uses `wrangler.jsonc` for an assets-only deployment with clean HTML URLs
-and the application's unknown-route fallback. It does not detect a framework or
+and HTTP 404 responses for missing resources. It does not detect a framework or
 rebuild the site. No Cloudflare Vite plugin or server Worker is needed.
 
 Use these Workers Builds settings with the repository root as the root directory:
@@ -446,8 +455,9 @@ npx wrangler@4.168.0 deploy --env "" --dry-run
 npx wrangler@4.168.0 deploy --env staging --dry-run
 ```
 
-`vercel.json` retains that host's clean URLs, application fallbacks, security
-headers and service-worker revalidation. Other hosts need equivalent handling.
+`vercel.json` retains that host's clean URLs, security headers and service-worker
+revalidation. Both hosts serve the generated HTML for supported and legacy routes
+without a catch-all homepage rewrite. Other hosts need equivalent handling.
 Publishing the live site is a separate review action.
 
 The suite subdomains (`identity`, `armour`, `seal`, `ledger`, `concord`) replace their
@@ -456,5 +466,35 @@ and hashes carry across; localhost and preview hosts are untouched. This redirec
 runs before rendering. Initial navigation preserves direct section links and saved
 scroll positions without a visible jump.
 
-The production service worker precaches site assets and generated pages and checks
-for updates. Offline availability depends on the browser's existing cache.
+The production service worker precaches site assets and generated pages. Clean page
+URLs use network-first navigation, so a normal refresh requests the current release
+instead of serving precached HTML. When offline, navigation uses the previously visited
+page or its generated HTML from the precache, then the offline page if neither exists.
+Unknown online navigation requests retain the server's HTTP 404 response.
+The worker checks for updates on registration; activating an update does not reload
+open tools or interrupt their in-memory work. There is no live update polling or reload
+prompt. Offline availability depends on the browser's existing cache.
+`src/sw.ts` registers navigation before Workbox's precache route. Vite PWA injects
+the generated asset manifest into that worker; Workbox packages use the same exact
+versions as the build toolchain.
+
+After deploying a reviewed build, check that `/llms.txt` returns Markdown and both
+`/.well-known/ard.json` and `/.well-known/ai-catalog.json` return matching JSON. Request
+a nonexistent page and asset and confirm HTTP 404, including a navigation request
+with `Accept: text/html`. Open `/examples/solid`, `/inspect/history` and the legacy
+`/playground/history` link directly, then move between tools with unfinished work.
+With a service worker installed, repeat the missing-page check and confirm that
+cached supported pages still open offline. Browser verification remains manual.
+For a release check, open a tool in the current build, then publish the reviewed build
+through the normal release process. The open tool must keep its work and show no
+reload prompt. Refresh normally on desktop and mobile: the new release must load
+without clearing site data or using a hard reload. Reconnect after an offline refresh
+and repeat to confirm that the network version replaces the cached page.
+
+To check HTTP responses against the exact local build without a browser, start the
+Cloudflare assets runtime, then run the HTTP regression checks in another terminal:
+
+```sh
+npx wrangler@4.168.0 dev --local --ip 127.0.0.1 --port 8789 --env ""
+pnpm test:http http://127.0.0.1:8789
+```

@@ -15,6 +15,7 @@
     "test:unit": "vp test run",
     "test:unit:watch": "vp test",
     "test:e2e": "playwright test",
+    "test:http": "node scripts/verify-http.mjs",
     "test:runtime": "vp test run --config vitest.runtime.config.ts",
     "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
@@ -29,7 +30,12 @@
     "@vueuse/core": "15.0.0",
     "age-encryption": "0.3.1",
     "vue": "3.5.46",
-    "vue-router": "5.5.1"
+    "vue-router": "5.5.1",
+    "workbox-core": "7.4.1",
+    "workbox-expiration": "7.4.1",
+    "workbox-precaching": "7.4.1",
+    "workbox-routing": "7.4.1",
+    "workbox-strategies": "7.4.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

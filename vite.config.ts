@@ -98,6 +98,9 @@ export default defineConfig({
     createIndexHtmlTransformPlugin(),
     createWebManifestPlugin(),
     VitePWA({
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
       registerType: "autoUpdate",
       includeAssets: [
         "favicon.ico",
@@ -107,44 +110,9 @@ export default defineConfig({
       ],
       // Emit with Rollup's asset API; direct bundle assignment is ignored by Rolldown.
       manifest: false,
-      workbox: {
-        cleanupOutdatedCaches: true,
-        clientsClaim: true,
+      injectManifest: {
+        rollupFormat: "iife",
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webmanifest}"],
-        navigateFallbackDenylist: [/^\/v1\//],
-        skipWaiting: true,
-        runtimeCaching: [
-          {
-            urlPattern: ({ request }) => request.mode === "navigate",
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "app-pages",
-              precacheFallback: {
-                fallbackURL: "/offline.html",
-              },
-            },
-          },
-          {
-            urlPattern: ({ request }) =>
-              request.destination === "image" || request.destination === "font",
-            handler: "CacheFirst",
-            options: {
-              cacheName: "app-media",
-              expiration: {
-                maxEntries: 120,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-            },
-          },
-          {
-            // Pod documents can also use /v1/ paths and must not enter this cache.
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/v1/"),
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "app-api",
-            },
-          },
-        ],
       },
     }),
   ],

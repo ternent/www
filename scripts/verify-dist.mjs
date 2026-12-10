@@ -19,32 +19,56 @@ const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 assert.ok(manifest.name && manifest.start_url, "Manifest must name the app and its start URL");
 for (const icon of manifest.icons) localFile(icon.src);
 
-let precache;
-const captured = new Error("Precache captured");
-const define = (dependencies, factory) => {
-  for (const dependency of dependencies) localFile(`${dependency}.js`);
-  factory({
-    clientsClaim() {},
-    precacheAndRoute(entries) {
-      precache = entries;
-      throw captured;
-    },
-  });
-};
-try {
-  runInNewContext(readFileSync(localFile("/sw.js"), "utf8"), {
-    self: { define, skipWaiting() {} },
-    define,
-  });
-} catch (error) {
-  if (error !== captured) throw error;
+const llms = readFileSync(localFile("/llms.txt"), "utf8");
+assert.match(llms, /^# .+/m, "llms.txt must have a Markdown title");
+assert.ok(!/<(?:!doctype|html)\b/i.test(llms), "llms.txt must not contain an HTML fallback");
+const discoveryLinks = [...llms.matchAll(/\[[^\]]+\]\((https:\/\/ternent\.dev\/[^)]*)\)/g)];
+assert.ok(discoveryLinks.length, "llms.txt must link to the site's resources");
+for (const [, url] of discoveryLinks) {
+  const path = new URL(url).pathname;
+  localFile(path === "/" ? "/index.html" : `${path}.html`);
 }
+const catalog = JSON.parse(readFileSync(localFile("/.well-known/ard.json"), "utf8"));
+assert.equal(catalog.specVersion, "1.0", "The catalog must support legacy Lighthouse clients");
+assert.ok(Array.isArray(catalog.entries), "The ARD manifest must declare its entries");
+assert.deepEqual(
+  JSON.parse(readFileSync(localFile("/.well-known/ai-catalog.json"), "utf8")),
+  catalog,
+  "Legacy and current agent discovery must describe the same resources",
+);
+
+const sitemap = readFileSync(localFile("/sitemap.xml"), "utf8");
+const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, "Sitemap URLs must be unique");
+const canonicalUrls = new Set();
+
+const worker = readFileSync(localFile("/sw.js"), "utf8");
+assert.ok(
+  !/createHandlerBoundToURL\(["']\/?index\.html["']\)/.test(worker),
+  "The service worker must not replace missing resources with the homepage",
+);
+assert.ok(!worker.includes("self.__WB_MANIFEST"), "The worker manifest must be injected");
+const precacheMatch = worker.match(/\[(?:\{(?=[^{}]*"url":)[^{}]*\},?)+\]/);
+assert.ok(precacheMatch, "The service worker must include its injected precache manifest");
+const precache = JSON.parse(precacheMatch[0]);
 assert.ok(precache?.length, "Service worker must declare its precache");
 for (const entry of precache) localFile(typeof entry === "string" ? entry : entry.url);
 for (const file of readdirSync(root, { recursive: true }).filter(
   (file) => file.endsWith(".html") && file !== "offline.html",
 )) {
   const html = readFileSync(resolve(root, file), "utf8");
+  const canonical = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)/)?.[1];
+  assert.ok(canonical, `${file} must have a canonical URL`);
+  if (!/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/.test(html)) {
+    canonicalUrls.add(canonical);
+  }
+  for (const [relation, href] of [
+    ["ard", "/.well-known/ard.json"],
+    ["ai-catalog", "/.well-known/ai-catalog.json"],
+    ["describedby", "/llms.txt"],
+  ]) {
+    assert.ok(html.includes(`rel="${relation}" href="${href}"`), `${file} must link to ${href}`);
+  }
   if (/^(inspect|examples)(?:\/|\.html$)/.test(file)) {
     const css = [...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)/g)]
       .map((match) => readFileSync(localFile(match[1]), "utf8"))
@@ -136,4 +160,16 @@ for (const file of readdirSync(root, { recursive: true }).filter(
   assert.equal(calls[0]?.behavior, "instant", `${file} must position without animating`);
   assert.equal(calls[1], "visibility", `${file} must reveal content after positioning`);
 }
-console.log(`Verified manifest, icons and ${precache.length} precached assets.`);
+assert.deepEqual(
+  [...new Set(sitemapUrls)].sort(),
+  [...canonicalUrls].sort(),
+  "The sitemap must include every indexable canonical page and omit aliases and noindex pages",
+);
+for (const url of sitemapUrls) {
+  const path = new URL(url).pathname;
+  const html = readFileSync(localFile(path === "/" ? "/index.html" : `${path}.html`), "utf8");
+  assert.ok(html.includes(`rel="canonical" href="${url}"`), `${url} must be self-canonical`);
+}
+console.log(
+  `Verified discovery files, ${sitemapUrls.length} sitemap URLs, manifest, icons and ${precache.length} precached assets.`,
+);
