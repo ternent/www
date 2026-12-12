@@ -5,8 +5,9 @@ defineProps<{ contextLabel?: string; example?: boolean; open?: boolean }>();
   <details class="demo-help inspection-help" :open="open">
     <summary>About inspection <span aria-hidden="true">?</span></summary>
     <p>
-      Verification uses public keys in the file. It checks signed history, not who you should trust
-      or whether this is the newest copy.
+      Ledger v6 verification checks ML-DSA-65 signatures using public keys in the file. Later signer
+      references resolve from earlier verified proofs. These checks do not establish who you should
+      trust or whether this is the newest copy.
     </p>
     <p>
       Opening a file never loads an application model or private key from its contents. Declared

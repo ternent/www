@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { appConfig } from "@/app/config/app.config";
+import { packageVersions } from "@/app/config/packages";
 import { useThemeMode } from "@/modules/ui";
 import ArchitectureMap from "./ArchitectureMap.vue";
 
@@ -16,10 +17,11 @@ const packages = [
     name: "Identity",
     theme: "aurora",
     pkg: "@ternent/identity",
+    version: packageVersions.identity,
     title: "An identity you can take with you.",
-    text: "Create a signing identity locally. Its public key lets other people check your signatures. Its private material lets you sign and derive encryption keys. You can export it and recover it with a mnemonic.",
+    text: "Create one identity locally for post-quantum signatures and hybrid encryption. Share its public identity so others can verify signatures and encrypt content for you. Recover your private root with a 24-word phrase.",
     detail:
-      "The stable identity model uses Ed25519 signatures, with derived X25519 and age-compatible encryption keys. A key identifies a signer. Connecting that signer to a person still needs a trusted introduction.",
+      "Identity uses ML-DSA-65 signatures and ML-KEM-768 + X25519 hybrid encryption keys, derived separately from one private root. A key identifies a signer. Connecting that signer to a person still needs a trusted introduction.",
     action: "Create or recover an identity",
     target: "/demo/identity",
     source: "identity",
@@ -29,10 +31,11 @@ const packages = [
     name: "Armour",
     theme: "armour",
     pkg: "@ternent/armour",
+    version: packageVersions.armour,
     title: "Private before it leaves your device.",
     text: "Encrypt the content for its intended recipients. Storage can hold the ciphertext, while the people with the matching keys can read it. The example includes plaintext notes and optionally encrypted batches.",
     detail:
-      "Armour provides age-compatible encryption for identities, recipients and passphrases. Signatures and public metadata remain visible. Encryption protects the payload rather than hiding the existence of the document.",
+      "Armour uses age with ML-KEM-768 + X25519 hybrid recipients for identities and permission keys. Password-protected backups use age’s scrypt passphrase mode. Record encryption leaves signatures and public metadata visible.",
     action: "Inspect the encrypted payload",
     target: "/inspect/entries?example=notes&focus=encrypted-payload",
     source: "armour",
@@ -42,10 +45,11 @@ const packages = [
     name: "Seal",
     theme: "proof",
     pkg: "@ternent/seal",
+    version: packageVersions.seal,
     title: "Proof that travels with the file.",
     text: "A signature lets someone check whether content matches what a particular key signed. Seal packages that proof so it can travel with a file, a release or an exported history.",
     detail:
-      "Seal creates a detached proof over a content hash. Verification needs the original content and public proof. It does not need the private signing key.",
+      "Seal creates an ML-DSA-65 detached proof over a SHA-256 content hash. Verification needs the original content and public proof. It does not need the private signing key.",
     action: "Verify a signed document",
     target: "/examples/seal",
     source: "seal",
@@ -55,6 +59,7 @@ const packages = [
     name: "Ledger",
     theme: "ledger",
     pkg: "@ternent/ledger",
+    version: packageVersions.ledger,
     title: "Keep the changes. Rebuild the view.",
     text: "Each change becomes an entry. A commit groups entries into signed, linked history. Replaying verified entries derives the current application state. Export the history to rebuild that state elsewhere.",
     detail:
@@ -86,7 +91,8 @@ const packages = [
         <aside class="hero-specification">
           <div class="hero-abstract">
             <p class="hero-footnote">
-              Open-source tools for local-first, encrypted, verifiable software.
+              Open-source tools for local-first software, with post-quantum signatures and hybrid
+              encryption.
             </p>
           </div>
           <div class="hero-cryptography">
@@ -98,11 +104,11 @@ const packages = [
               </div>
               <div>
                 <dt>Signatures</dt>
-                <dd>Ed25519</dd>
+                <dd>ML-DSA-65</dd>
               </div>
               <div>
                 <dt>Encryption</dt>
-                <dd>age · X25519 recipients</dd>
+                <dd>age · ML-KEM-768 + X25519</dd>
               </div>
               <div>
                 <dt>Content hashing</dt>
@@ -214,7 +220,8 @@ const packages = [
               published API and supported formats.
             </p>
             <div class="actions">
-              <a :href="`https://www.npmjs.com/package/${item.pkg}?activeTab=readme`"
+              <a
+                :href="`https://www.npmjs.com/package/${item.pkg}/v/${item.version}?activeTab=readme`"
                 >Published package ↗</a
               ><a :href="`https://github.com/ternent/core/tree/main/packages/${item.source}`"
                 >Source on GitHub ↗</a
@@ -246,7 +253,8 @@ const packages = [
           </p>
           <p>
             Plaintext is the default. Optional record encryption uses reusable permission keys and
-            append-only grants. Applications own document access, authoring rules, storage and sync.
+            append-only grants. Public identity bundles in the history let grants resolve encryption
+            keys locally. Applications own document access, authoring rules, storage and sync.
           </p>
           <details>
             <summary>Developer details</summary>
@@ -256,8 +264,19 @@ const packages = [
               records and grants distribute their keys. Your application owns storage, access and
               synchronization.
             </p>
+            <p>
+              Signatures use ML-DSA-65 from
+              <a href="https://csrc.nist.gov/pubs/fips/204/final">NIST FIPS 204</a>. Hybrid
+              encryption combines ML-KEM-768 from
+              <a href="https://csrc.nist.gov/pubs/fips/203/final">NIST FIPS 203</a> with X25519
+              using
+              <a href="https://github.com/C2SP/C2SP/blob/main/age.md"
+                >age’s hybrid recipient format</a
+              >.
+            </p>
             <div class="actions">
-              <a href="https://www.npmjs.com/package/@ternent/concord?activeTab=readme"
+              <a
+                :href="`https://www.npmjs.com/package/@ternent/concord/v/${packageVersions.concord}?activeTab=readme`"
                 >Published package ↗</a
               >
               <a href="https://github.com/ternent/core/tree/main/packages/concord"

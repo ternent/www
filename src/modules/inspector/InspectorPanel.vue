@@ -56,6 +56,12 @@ const publicFields = computed(() => {
     typeof payload[key!] === "string" ? [{ label, value: payload[key!] as string }] : [],
   );
 });
+const storedSigner = computed(() => {
+  const raw = commit.value?.record;
+  return record(raw) && record(raw.proof) && typeof raw.proof.signer === "string"
+    ? raw.proof.signer
+    : null;
+});
 const prettyDate = (input: string) => {
   const date = new Date(input);
   return Number.isFinite(date.getTime())
@@ -103,6 +109,10 @@ const prettyDate = (input: string) => {
           encrypted ? "Encrypted" : "Stored JSON"
         }}</span>
       </div>
+      <p v-if="record(entry.payload) && entry.payload.op === 'identity'" class="small muted">
+        A public bundle binds a signing key to a hybrid encryption key. Publication does not prove
+        key possession or application writing authority.
+      </p>
       <pre v-if="!encrypted" class="code-block readable-code" tabindex="0">{{
         format(readable)
       }}</pre>
@@ -190,13 +200,28 @@ const prettyDate = (input: string) => {
             <dd class="mono">{{ commit.id }}</dd>
           </div>
           <div>
-            <dt>Author</dt>
+            <dt>{{ report.integrity === "valid" ? "Author" : "Claimed author" }}</dt>
             <dd class="mono">{{ commit.author }}</dd>
           </div>
+          <div v-if="commit.signer">
+            <dt>Signatures</dt>
+            <dd>{{ commit.signer.algorithm }}</dd>
+          </div>
         </dl>
+        <p v-if="storedSigner" class="small muted">
+          {{
+            commit.signer
+              ? "The stored proof references an earlier signer. Ledger resolves it from verified history."
+              : "The stored proof claims a signer reference. Verification has not established its author."
+          }}
+        </p>
         <details class="record-disclosure">
           <summary>Commit record</summary>
           <pre class="code-block" tabindex="0">{{ format(commit.record) }}</pre>
+        </details>
+        <details v-if="commit.signer" class="record-disclosure">
+          <summary>Verified signing identity</summary>
+          <pre class="code-block" tabindex="0">{{ format(commit.signer) }}</pre>
         </details>
         <h3 class="spaced-heading">Included entries</h3>
         <button

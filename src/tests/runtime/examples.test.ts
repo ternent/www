@@ -117,7 +117,11 @@ test("tampering, noncanonical input, unsupported models and oversized imports pr
   await expect(app.load(new TextEncoder().encode(tampered))).rejects.toThrow();
   const signature = JSON.parse(app.json).commits.at(-1).proof.signature;
   await expect(
-    app.load(new TextEncoder().encode(app.json.replace(signature, "A".repeat(86)))),
+    app.load(
+      new TextEncoder().encode(
+        app.json.replace(signature, `${signature[0] === "A" ? "B" : "A"}${signature.slice(1)}`),
+      ),
+    ),
   ).rejects.toThrow("invalid proof");
   await expect(app.load(new TextEncoder().encode(app.json + "\n"))).rejects.toThrow("canonical");
   await expect(app.load(new Uint8Array(2 * 1024 * 1024 + 1))).rejects.toThrow("2 MiB");

@@ -9,11 +9,12 @@ import { runPassphrase } from "./passphrase";
 // The application stores the owning library's exported backup inside its encrypted envelope.
 export type IdentityBackup = {
   format: "ternent-identity";
-  version: "2";
-  algorithm: "Ed25519";
+  version: "5";
+  algorithm: "ML-DSA-65";
   createdAt: string;
   keyId: string;
   publicKey: string;
+  encryptionPublicKey: string;
   material: { kind: "seed"; seed: string };
 };
 function backup(identity: Identity): IdentityBackup {
@@ -25,7 +26,6 @@ async function validateBackup(input: IdentityBackup): Promise<IdentityBackup> {
 import type { LocalStorageLike } from "./storage";
 import { createOtpAuthUri, generateTotpSecret, verifyTotpCode, type TotpPolicy } from "./totp";
 
-export const LEGACY_PLAINTEXT_IDENTITY_STORAGE_KEY = "solid/v2/concord/identity/v1";
 export const DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY = "solid/v2/concord/identity/encrypted/v2";
 export const DEFAULT_DEV_SESSION_UNLOCK_STORAGE_KEY =
   "solid/v2/concord/identity/unlocked/session/v1";
@@ -53,7 +53,7 @@ export type EncryptedIdentityBlobV2 = {
   encryption: {
     scheme: "armour-passphrase";
     encoding: "armor";
-    algorithm: "age" | "rage";
+    algorithm: "age";
   };
   unlockPolicy: {
     password: true;
@@ -107,7 +107,6 @@ export type CreateIdentityServiceOptions = {
 export type IdentityService = {
   ensureUnlocked(mode?: IdentityBootstrapMode): Promise<ActiveIdentity>;
   createOnboardingDraft(input?: {
-    words?: 12 | 24;
     totpIssuer?: string;
     totpAccountName?: string;
   }): Promise<IdentityOnboardingDraft>;
@@ -181,7 +180,7 @@ function formatIdentityLabel(identity: IdentityBackup): string {
 
 function toActiveIdentity(identity: IdentityBackup): ActiveIdentity {
   return {
-    identityId: identity.keyId,
+    identityId: `identity:${identity.keyId}`,
     label: formatIdentityLabel(identity),
     identity,
   };
@@ -197,10 +196,6 @@ function normalizeBootstrapMode(mode?: IdentityBootstrapMode): IdentityBootstrap
   }
 
   throw new Error(`Unsupported identity bootstrap mode: ${String(mode)}`);
-}
-
-function removeLegacyPlaintextIdentity(storage: LocalStorageLike): void {
-  storage.removeItem(LEGACY_PLAINTEXT_IDENTITY_STORAGE_KEY);
 }
 
 function normalizePassword(input: string): string {
@@ -242,7 +237,7 @@ function isEncryptedIdentityBlobV2(value: unknown): value is EncryptedIdentityBl
     isRecord(value.encryption) &&
     value.encryption.scheme === "armour-passphrase" &&
     value.encryption.encoding === "armor" &&
-    (value.encryption.algorithm === "age" || value.encryption.algorithm === "rage") &&
+    value.encryption.algorithm === "age" &&
     isRecord(value.unlockPolicy) &&
     value.unlockPolicy.password === true &&
     typeof value.unlockPolicy.totp === "boolean"
@@ -329,7 +324,7 @@ function createEnvelope(input: {
 function toSummary(blob: EncryptedIdentityBlobV2): StoredIdentitySummary {
   const suffix = blob.keyId.slice(-8);
   return {
-    identityId: blob.keyId,
+    identityId: `identity:${blob.keyId}`,
     publicKey: blob.publicKey,
     label: `User ${suffix}`,
     createdAt: blob.createdAt,
@@ -399,8 +394,6 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
   }
   let activeIdentity: ActiveIdentity | null = null;
 
-  removeLegacyPlaintextIdentity(storage);
-
   const resolveEncryptedBlob = (): EncryptedIdentityBlobV2 | null => {
     if (explicitEncryptedBlob) {
       return explicitEncryptedBlob;
@@ -427,7 +420,7 @@ export function createIdentityService(options: CreateIdentityServiceOptions = {}
 
     async createOnboardingDraft(input = {}): Promise<IdentityOnboardingDraft> {
       const createdAt = new Date().toISOString();
-      const created = await createMnemonicIdentity({ words: input.words ?? 12 });
+      const created = await createMnemonicIdentity();
       const identity = backup(created.identity);
       const mnemonic = created.mnemonic;
 

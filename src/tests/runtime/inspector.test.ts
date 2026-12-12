@@ -9,6 +9,7 @@ import {
   takeInspection,
   type InspectionContext,
 } from "../../modules/inspector/handoff";
+import { entryLabel } from "../../modules/inspector/types";
 
 const encode = (input: string) => new TextEncoder().encode(input);
 let ledgerBytes: Uint8Array;
@@ -124,6 +125,77 @@ test("Ledger verifies exact canonical bytes and displays the original stored rec
   expect(doc.bytes).toEqual(ledgerBytes);
 });
 
+test("Ledger resolves stored signer references while Inspector preserves their original records", async () => {
+  const raw = JSON.parse(new TextDecoder().decode(ledgerBytes));
+  expect(raw.version).toBe(6);
+  expect(typeof raw.commits[1].proof.signer).toBe("string");
+  const doc = await inspectDocument(ledgerBytes);
+  const commit = doc.inspection!.history[1]!;
+  expect(commit.signer).toMatchObject({
+    id: raw.commits[1].proof.signer,
+    version: 4,
+    algorithm: "ML-DSA-65",
+  });
+  expect(commit.record).toEqual(raw.commits[1]);
+  expect(commit.signer).not.toHaveProperty("encryptionPublicKey");
+});
+
+test("public identity bundles are labelled without treating publication as application replay", async () => {
+  const doc = await inspectDocument(concordBytes);
+  const publication = doc.inspection!.snapshot.entries.find(
+    (entry) => (entry.payload as { op?: string }).op === "identity",
+  )!;
+  expect(entryLabel(publication)).toBe("Public identity");
+  expect(publication.payload).toMatchObject({
+    identity: { version: 4, algorithm: "ML-DSA-65", encryptionPublicKey: expect.any(String) },
+  });
+  expect(doc.inspection!.concord).toBeUndefined();
+});
+
+test("unknown, forward and repeated full signers expose only untrusted source evidence", async () => {
+  const first = await createIdentity();
+  const second = await createIdentity();
+  const writer = createWriter(await createLedger({ signer: first }), second);
+  writer.append({ kind: "receipt", payload: "Second author" });
+  const source = new TextDecoder().decode((await writer.commit()).export());
+  const raw = JSON.parse(source);
+  const firstSigner = JSON.stringify(raw.commits[0].proof.signer);
+  const forward = source.replace(firstSigner, JSON.stringify(second.publicIdentity.id));
+  const sameAuthor = new TextDecoder().decode(ledgerBytes);
+  const reference = JSON.parse(sameAuthor).commits[1].proof.signer;
+  const storedReference = `"signer":${JSON.stringify(reference)}`;
+  const unknown = sameAuthor.replace(
+    storedReference,
+    `"signer":${JSON.stringify(`identity:${"0".repeat(64)}`)}`,
+  );
+  const repeated = sameAuthor.replace(
+    storedReference,
+    `"signer":${JSON.stringify(JSON.parse(sameAuthor).commits[0].proof.signer)}`,
+  );
+  for (const [altered, finding] of [
+    [unknown, "unknown signer"],
+    [forward, "unknown signer"],
+    [repeated, "must reference"],
+  ]) {
+    const doc = await inspectDocument(encode(altered!));
+    expect(doc.inspection!.verification).toMatchObject({
+      integrity: "invalid",
+      documentId: null,
+      head: null,
+      checkedCommits: null,
+      checkedEntries: null,
+    });
+    expect(doc.inspection!.verification.findings[0]).toContain(finding);
+    expect(
+      doc.inspection!.history.every((commit) => !commit.signer && commit.id.startsWith("record:")),
+    ).toBe(true);
+    expect(doc.inspection!.concord).toBeUndefined();
+    expect(doc.source).toBe(altered);
+  }
+  const untrusted = await inspectDocument(encode(unknown));
+  expect(untrusted.inspection!.history[1]!.author).toBe(`identity:${"0".repeat(64)}`);
+});
+
 test("foreign Concord models expose their declared model and encrypted records without loading a model or identity", async () => {
   const doc = await inspectDocument(concordBytes);
   expect(doc.kind).toBe("concord");
@@ -136,7 +208,9 @@ test("foreign Concord models expose their declared model and encrypted records w
 test("proof tampering retains untrusted source positions, with no verified head, IDs or partial-verification counts", async () => {
   const source = new TextDecoder().decode(ledgerBytes);
   const signature = JSON.parse(source).commits.at(-1).proof.signature;
-  const doc = await inspectDocument(encode(source.replace(signature, "A".repeat(86))));
+  const doc = await inspectDocument(
+    encode(source.replace(signature, `${signature[0] === "A" ? "B" : "A"}${signature.slice(1)}`)),
+  );
   expect(doc.inspection?.verification).toMatchObject({
     integrity: "invalid",
     head: null,
@@ -164,17 +238,20 @@ test("duplicate keys, whitespace and rewritten JSON cannot be normalized into ve
   }
 });
 
-test("unsupported Ledger versions stay separate from failed verification", async () => {
-  const parsed = JSON.parse(new TextDecoder().decode(ledgerBytes));
-  parsed.version = 999;
-  const doc = await inspectDocument(encode(JSON.stringify(parsed)));
-  expect(doc.inspection?.verification.integrity).toBe("unsupported");
-  expect(doc.inspection?.history).toHaveLength(0);
-});
+test.each([2, 4, 5, 999])(
+  "unsupported Ledger version %s stays separate from failed verification",
+  async (version) => {
+    const parsed = JSON.parse(new TextDecoder().decode(ledgerBytes));
+    parsed.version = version;
+    const doc = await inspectDocument(encode(JSON.stringify(parsed)));
+    expect(doc.inspection?.verification.integrity).toBe("unsupported");
+    expect(doc.inspection?.history).toHaveLength(0);
+  },
+);
 
 test.each([
-  '{"commits":[null,4,{"body":{"entries":[null,{"kind":7}]} }],"format":"ledger","version":2}',
-  '{"commits":"bad","format":"ledger","version":2}',
+  '{"commits":[null,4,{"body":{"entries":[null,{"kind":7}]} }],"format":"ledger","version":6}',
+  '{"commits":"bad","format":"ledger","version":6}',
 ])("malformed Ledger records stay safely inspectable: %s", async (source) => {
   const doc = await inspectDocument(encode(source));
   expect(doc.inspection?.verification.integrity).toBe("invalid");

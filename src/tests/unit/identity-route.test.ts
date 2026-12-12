@@ -30,7 +30,11 @@ const cleanups: Array<() => void> = [];
 beforeAll(async () => {
   await cryptoReady;
   draft = await createIdentityService().createOnboardingDraft();
-  active = { identityId: draft.identity.keyId, label: draft.label, identity: draft.identity };
+  active = {
+    identityId: `identity:${draft.identity.keyId}`,
+    label: draft.label,
+    identity: draft.identity,
+  };
 });
 beforeEach(() => {
   stored = null;
@@ -79,7 +83,7 @@ async function open(path: string) {
 test("create keeps the phrase confirmation gate and protects unfinished setup across tools", async () => {
   const { wrapper, router } = await open("/demo/identity/create");
   expect(wrapper.get(".status-strip").text()).toContain("Encrypted when saved");
-  expect(wrapper.findAll(".identity-words li")).toHaveLength(12);
+  expect(wrapper.findAll(".identity-words li")).toHaveLength(24);
   const continueButton = () =>
     wrapper.findAll("button").find((button) => button.text() === "Continue →")!;
   expect(continueButton().attributes("disabled")).toBeDefined();
@@ -121,6 +125,9 @@ test("failed unlock retains credentials and a pending retry disables the form", 
   );
   const { wrapper } = await open("/demo/identity/login");
   expect(wrapper.get(".status-strip").text()).toContain("Password unlock");
+  expect(wrapper.get('[data-test="identity-dialog-unlock-handle"] code').attributes("title")).toBe(
+    active.identityId,
+  );
   await wrapper.get("#identity-unlock-password").setValue("wrong-password");
   await wrapper.get("#identity-unlock-totp").setValue("123456");
   await wrapper.get(".identity-form").trigger("submit");
@@ -151,6 +158,7 @@ test("recovery failure retains the phrase and new password without presenting an
   );
   const { wrapper } = await open("/demo/identity/recover");
   expect(wrapper.get(".status-strip").text()).toContain("Encrypted when saved");
+  expect(wrapper.get("#identity-recover-phrase").attributes("placeholder")).toContain("24 words");
   await wrapper.get("#identity-recover-phrase").setValue("an incomplete phrase");
   await wrapper.get("#identity-recover-password").setValue("new-password");
   await wrapper.get("#identity-recover-password-confirm").setValue("new-password");

@@ -38,11 +38,16 @@ or theme generator is required.
 
 | Package             | Reviewed version |
 | ------------------- | ---------------- |
-| `@ternent/identity` | `0.7.0`          |
-| `@ternent/armour`   | `0.4.0`          |
-| `@ternent/ledger`   | `0.3.0`          |
-| `@ternent/concord`  | `0.5.0`          |
-| `@ternent/seal`     | `0.6.0`          |
+| `@ternent/identity` | `0.9.0`          |
+| `@ternent/armour`   | `0.6.0`          |
+| `@ternent/ledger`   | `0.5.0`          |
+| `@ternent/concord`  | `0.7.0`          |
+| `@ternent/seal`     | `0.8.0`          |
+
+Identity and Seal use ML-DSA-65 signatures. Armour and Concord permission keys use age
+hybrid ML-KEM-768 + X25519 encryption. Password-protected backups use age scrypt.
+The current formats are public identity v4, private backup v5, Seal v4, Ledger v6
+and Concord record format 3. There is no legacy reader or format migration.
 
 These are exact pins with a committed lockfile. `renovate.json` follows the `next`
 dist-tag for the five libraries, groups their updates and requires review. Enable the
@@ -274,18 +279,23 @@ and paged children. The parsed view uses JavaScript number semantics and last-va
 duplicate-key handling; Source always retains the exact input. Malformed JSON remains
 available as source, without a parsed or trusted view.
 
-Ledger version 2 documents use the published `openLedger(originalBytes)` interface.
+Ledger version 6 documents use the published `openLedger(originalBytes)` interface.
 Canonical bytes, hashes, signatures and linkage must all pass before verified history
 or application context is displayed. The Inspector does not normalize or repair input.
 Valid signatures establish integrity against included keys, not personal trust,
 freshness or application validity.
 
-The website owns record presentation. When verification fails, safely readable v2
+The website owns record presentation. When verification fails, safely readable v6
 records remain available as explicitly untrusted evidence. Source-position locators
 identify them; verified commit/entry IDs, head and partial verification counts are not
 invented. Unknown versions and earlier formats remain available through JSON and source.
 
-Concord declarations, permission records, grant targets and plaintext batches are shown
+Later stored proofs reference an author introduced in an earlier proof. Ledger resolves
+these references using verified history and returns complete public signing descriptors.
+Inspector keeps the original stored records and exposes the verified signing identity separately.
+Failed references remain untrusted claims, without verified IDs or application context.
+
+Concord declarations, public identity bundles, permission records, grant targets and plaintext batches are shown
 as recorded. The Inspector does not independently implement Concord's acceptance rules,
 load models or recover keys. Application replay is labelled not run unless the example
 supplies its matching committed reader result in memory. That result shows state,
@@ -305,10 +315,10 @@ The separate identity demo keeps an encrypted identity in browser local storage.
 Identity supplies mnemonic recovery and key derivation; Armour supplies age-compatible
 passphrase encryption. Explicit unlock is used in both development and production. Passphrase encryption and
 decryption run in a dedicated browser worker; Node tests use the same byte/armor
-implementation directly. The version 2 identity backup and mnemonic derivation are
-preserved.
-Existing envelopes with the earlier `rage` metadata label remain readable; new
-writes use `age`. No identity material is sent to a server.
+implementation directly. Identity backups use version 5 with ML-DSA-65 signing and hybrid ML-KEM-768 + X25519 encryption keys.
+Creation and recovery use 24-word phrases only. The library owns backup validation and derivation;
+the demo displays the public identity ID. Old backups and envelopes have no compatibility reader.
+No identity material is sent to a server.
 
 ## Manual browser review
 
@@ -323,8 +333,7 @@ and demonstration pages retain the site header/footer; Inspector fills the viewp
 with independently scrolling panes. Notes keeps the list visible and offers an editable
 blank note in an empty collection. Inspector places raw records behind disclosures
 and starts document structure open, so supported and ordinary JSON remain browsable. Identity shows
-the actual generated phrase length (12 words by default) and accepts valid 12- or 24-word
-recovery phrases. Authenticator QR codes retain a white backing for scannability in both themes.
+the 24-word recovery phrase and accepts valid 24-word recovery phrases only. Authenticator QR codes retain a white backing for scannability in both themes.
 
 Example tools share a compact heading, local navigation and application inside one
 frame. Local navigation links Notes, Solid to-dos, Verify content and Identity.

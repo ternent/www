@@ -502,8 +502,12 @@ function reset() {
             the file.
           </p>
           <p>
+            Commits use ML-DSA-65 signatures. Shared and private notes use age hybrid ML-KEM-768 +
+            X25519 permission keys; grants share those keys with the selected identities.
+          </p>
+          <p>
             Inspect opens committed history as the selected reader. Unfinished edits stay here.
-            Exports never contain keys or reader context.
+            Exports include public keys, but never private keys or reader context.
           </p>
           <a :href="`https://www.npmjs.com/package/@ternent/concord/v/${packageVersions.concord}`"
             >Concord {{ packageVersions.concord }} ↗</a

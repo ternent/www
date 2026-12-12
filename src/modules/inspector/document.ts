@@ -18,9 +18,11 @@ function evidence(commits: unknown[]): InspectedCommit[] {
     const body = record(raw) && record(raw.body) ? raw.body : null;
     const proof = record(raw) && record(raw.proof) ? raw.proof : null;
     const author =
-      proof && record(proof.signer) && typeof proof.signer.id === "string"
-        ? proof.signer.id
-        : "Unavailable";
+      proof && typeof proof.signer === "string"
+        ? proof.signer
+        : proof && record(proof.signer) && typeof proof.signer.id === "string"
+          ? proof.signer.id
+          : "Unavailable";
     return {
       id: `record:${index + 1}`,
       author,
@@ -67,7 +69,7 @@ export async function inspectDocument(
   const value = document.parsed.value;
   if (!record(value) || value.format !== "ledger") return document;
   document.kind = "ledger";
-  const supported = value.version === 2;
+  const supported = value.version === 6;
   const inspection: Inspection = {
     verification: {
       integrity: supported ? "invalid" : "unsupported",
@@ -94,6 +96,7 @@ export async function inspectDocument(
     inspection.history = history.commits.map((commit, index) => ({
       id: commit.id,
       author: commit.proof.signer.id,
+      signer: commit.proof.signer,
       createdAt: commit.proof.createdAt,
       entries: commit.entries.map((entry, offset) => ({
         id: entry.id,
