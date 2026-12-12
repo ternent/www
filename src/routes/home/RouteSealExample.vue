@@ -150,8 +150,8 @@ onMounted(start);
               <dt>
                 Proof signature
                 <HelpTip label="About the proof signature"
-                  >Checks the proof against its public key. Editing the content does not change the
-                  proof.</HelpTip
+                  >Checks the ML-DSA-65 proof against its public key. Editing the content does not
+                  change the proof.</HelpTip
                 >
               </dt>
               <dd>{{ result ? (result.signatureValid ? "Valid" : "Invalid") : "Not checked" }}</dd>
@@ -179,8 +179,9 @@ onMounted(start);
       <details class="seal-help demo-help">
         <summary>About this example</summary>
         <p>
-          Seal verifies a file against a detached proof. Ledger history verification is separate. A
-          valid signature does not establish the signer’s identity or trustworthiness.
+          Seal verifies a file against a detached ML-DSA-65 proof over its SHA-256 hash. Ledger
+          history verification is separate. A valid signature does not establish the signer’s
+          identity or trustworthiness.
         </p>
       </details>
     </div>

@@ -133,6 +133,13 @@ test("a dropped signed file is verified read-only and retained across inspector 
   await wrapper.get('[aria-label="Close build guide"]').trigger("click");
   expect(wrapper.get(".file-summary h2").text()).toBe("my-ledger.json");
   expect(wrapper.findAll(".history-row")).toHaveLength(2);
+  expect(wrapper.get(".commit-detail").text()).toContain("ML-DSA-65");
+  expect(wrapper.get(".commit-detail").text()).toContain(
+    "Ledger resolves it from verified history",
+  );
+  expect(
+    wrapper.findAll("summary").some((summary) => summary.text() === "Verified signing identity"),
+  ).toBe(true);
   expect(wrapper.findAll(".history-number").map((item) => item.text())).toEqual(["02", "01"]);
   expect(wrapper.findAll(".history-row")[0]!.attributes("aria-pressed")).toBe("true");
   expect(wrapper.findAll('.history-row[aria-pressed="true"]')).toHaveLength(1);
@@ -351,7 +358,12 @@ test("homepage presets preserve both an imported file and unfinished notes", asy
 test("failed verification keeps browsable record evidence with source locations instead of trusted IDs", async () => {
   const { wrapper, router, drop } = await setup();
   const signature = JSON.parse(signedSource).commits.at(-1).proof.signature;
-  await drop(file(signedSource.replace(signature, "A".repeat(86)), "tampered.json"));
+  await drop(
+    file(
+      signedSource.replace(signature, `${signature[0] === "A" ? "B" : "A"}${signature.slice(1)}`),
+      "tampered.json",
+    ),
+  );
   await vi.waitFor(() =>
     expect(wrapper.get(".inspection-summary").text()).toContain("History verification failed"),
   );
@@ -360,6 +372,13 @@ test("failed verification keeps browsable record evidence with source locations 
   await flushPromises();
   expect(wrapper.findAll(".history-row")).toHaveLength(2);
   expect(wrapper.get(".pill").text()).toBe("Untrusted inspection");
+  expect(wrapper.get(".commit-detail").text()).toContain("Claimed author");
+  expect(wrapper.get(".commit-detail").text()).toContain(
+    "Verification has not established its author",
+  );
+  expect(
+    wrapper.findAll("summary").some((summary) => summary.text() === "Verified signing identity"),
+  ).toBe(false);
   await wrapper.get(".entry-link").trigger("click");
   await flushPromises();
   expect(wrapper.get(".compact-facts").text()).toContain("Source location");

@@ -17,7 +17,6 @@ export type DemoIdentityApi = {
   identity: {
     activeIdentity: Readonly<Ref<ActiveIdentity | null>>;
     createOnboardingDraft(input?: {
-      words?: 12 | 24;
       totpIssuer?: string;
       totpAccountName?: string;
     }): Promise<IdentityOnboardingDraft>;

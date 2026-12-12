@@ -186,20 +186,20 @@ importers:
         specifier: 5.0.3
         version: 5.0.3
       '@ternent/armour':
-        specifier: 0.4.0
-        version: 0.4.0
-      '@ternent/concord':
-        specifier: 0.5.0
-        version: 0.5.0
-      '@ternent/identity':
-        specifier: 0.7.0
-        version: 0.7.0
-      '@ternent/ledger':
-        specifier: 0.3.0
-        version: 0.3.0
-      '@ternent/seal':
         specifier: 0.6.0
         version: 0.6.0
+      '@ternent/concord':
+        specifier: 0.7.0
+        version: 0.7.0
+      '@ternent/identity':
+        specifier: 0.9.0
+        version: 0.9.0
+      '@ternent/ledger':
+        specifier: 0.5.0
+        version: 0.5.0
+      '@ternent/seal':
+        specifier: 0.8.0
+        version: 0.8.0
       '@vueuse/core':
         specifier: 15.0.0
         version: 15.0.0(vue@3.5.46(@typescript/typescript6@6.0.2))
@@ -954,10 +954,6 @@ packages:
     resolution: {integrity: sha512-T/BoHgFXirb0ENSPBquzX0rcjXeM6Lo892a2jlYJkqk83LqZx0l1Of7DzlKJ6jkpvMrkHSnAcgb5JegL8SeIkQ==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/curves@2.4.0':
-    resolution: {integrity: sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==}
-    engines: {node: '>= 20.19.0'}
-
   '@noble/hashes@2.0.1':
     resolution: {integrity: sha512-XlOlEbQcE9fmuXxrVTXCTlG2nlRXa9Rj3rr5Ue/+tX+nmkgbX720YHh0VR3hBF9xDvwnb8D2shVGOwNx+ulArw==}
     engines: {node: '>= 20.19.0'}
@@ -1539,24 +1535,24 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@ternent/armour@0.4.0':
-    resolution: {integrity: sha512-0rD7UsD8TOb6ABIKxLpdMKQnzkRRHIPoFPsmVqE0+Fek8S1CtCXqrLp9epSaLNyE87lREy/hVsVQZ4leZzvjWw==}
+  '@ternent/armour@0.6.0':
+    resolution: {integrity: sha512-uESjg37xsty2cRd6IVthhohiMxxCJLLh5YOs8UfhosZNelEW8DPcG4s/P2aURM4+yL7YCYxqggYqIAWw6amD9w==}
     engines: {node: '>=22.18.0'}
 
-  '@ternent/concord@0.5.0':
-    resolution: {integrity: sha512-kDsbPpKt3yLlkPuZWaiiMdrTK2sh+ztxhWv9OQ6FQZTxFPC+IAzlFHY3lUcYDZ4E0NjJWdCb1cnhOYsKSxC7Ng==}
+  '@ternent/concord@0.7.0':
+    resolution: {integrity: sha512-Zw3/gf5pyNhPnmgJk8rJvLuOOnz+F38QzxkFmfBuJRsbcny4W/AC7NTk9i46p/Ic7BfGNHU+qIT+4YbjJs1VWw==}
     engines: {node: '>=22.18.0'}
 
-  '@ternent/identity@0.7.0':
-    resolution: {integrity: sha512-nQlAwNyBgzUxloatjvGkxMR3I4VaQ5U+ynO7rKelCJnFb07liSE15pegbO1OKXYbhgtwUXSKuQ6srz7rYvMj0Q==}
+  '@ternent/identity@0.9.0':
+    resolution: {integrity: sha512-IA0G+Ksu/Wgrrh3yWX0x4j9OFmcKg3BQ+owwlwnjsQUtKXwrE30qBkb6+H7JF1xtoZ4JhVf4k6Vhu6On4BcF+Q==}
     engines: {node: '>=22.18.0'}
 
-  '@ternent/ledger@0.3.0':
-    resolution: {integrity: sha512-+zW+gsJxmYFZpWQhhedV0floe5HYNZcidOdbblROImmFIN2lqjbXwVs+JdMW4VqynBAes6siLrwONkoWVpSFHw==}
+  '@ternent/ledger@0.5.0':
+    resolution: {integrity: sha512-bfiVvLm8WcnFF+6em8rTicYzDXqNPAA8b3Ko/DAuuu8ppVnH08amy9AHkuaI2gimSKZSthJU9xtUeoyf0imJ+A==}
     engines: {node: '>=22.18.0'}
 
-  '@ternent/seal@0.6.0':
-    resolution: {integrity: sha512-wsSOrpY3lDHPjAxzBYzZ0cMPKC7zk5hJXnRrLWxFjX0tbPFsCWPEcYsRaRTL9SQD1xZA+zOHEzYiDCVomOzaOA==}
+  '@ternent/seal@0.8.0':
+    resolution: {integrity: sha512-+QkUMDFcVSJ9rp1N5GYYLKoxR5CQhsVg74/gE4xPgNxrXoLM3UUXMuoRr/adAec7wycpbfLMQbcw5VwYbu/OqQ==}
     engines: {node: '>=22.18.0'}
 
   '@testing-library/dom@10.4.2':
@@ -4667,10 +4663,6 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.2.0
 
-  '@noble/curves@2.4.0':
-    dependencies:
-      '@noble/hashes': 2.4.0
-
   '@noble/hashes@2.0.1': {}
 
   '@noble/hashes@2.2.0': {}
@@ -5012,39 +5004,37 @@ snapshots:
       tailwindcss: 4.3.5
       vite: '@voidzero-dev/vite-plus-core@8.3.8000(@types/node@26.6.6)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.30(@typescript/typescript6@6.0.2))(@vue/language-core@3.3.14)(jiti@2.7.0)(terser@5.48.0)(vue-tsc@3.3.14(@typescript/typescript6@6.0.2))'
 
-  '@ternent/armour@0.4.0':
-    dependencies:
-      '@noble/curves': 2.4.0
-      '@scure/base': 2.4.0
-      '@ternent/identity': 0.7.0
-      age-encryption: 0.3.1
-
-  '@ternent/concord@0.5.0':
+  '@ternent/armour@0.6.0':
     dependencies:
       '@scure/base': 2.4.0
-      '@ternent/armour': 0.4.0
-      '@ternent/identity': 0.7.0
-      '@ternent/ledger': 0.3.0
+      '@ternent/identity': 0.9.0
       age-encryption: 0.3.1
 
-  '@ternent/identity@0.7.0':
+  '@ternent/concord@0.7.0':
     dependencies:
-      '@noble/curves': 2.4.0
+      '@scure/base': 2.4.0
+      '@ternent/armour': 0.6.0
+      '@ternent/identity': 0.9.0
+      '@ternent/ledger': 0.5.0
+
+  '@ternent/identity@0.9.0':
+    dependencies:
       '@noble/hashes': 2.4.0
+      '@noble/post-quantum': 0.5.4
       '@scure/base': 2.4.0
       '@scure/bip39': 2.4.0
 
-  '@ternent/ledger@0.3.0':
+  '@ternent/ledger@0.5.0':
     dependencies:
       '@noble/hashes': 2.4.0
       '@scure/base': 2.4.0
-      '@ternent/identity': 0.7.0
-      '@ternent/seal': 0.6.0
+      '@ternent/identity': 0.9.0
+      '@ternent/seal': 0.8.0
 
-  '@ternent/seal@0.6.0':
+  '@ternent/seal@0.8.0':
     dependencies:
       '@scure/base': 2.4.0
-      '@ternent/identity': 0.7.0
+      '@ternent/identity': 0.9.0
 
   '@testing-library/dom@10.4.2':
     dependencies:

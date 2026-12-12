@@ -3,9 +3,8 @@ import {
   createIdentityService,
   DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY,
 } from "../../modules/demo-identity/runtime/identity";
+import { restoreIdentity, verify } from "@ternent/identity";
 import { verifyTotpCode } from "../../modules/demo-identity/runtime/totp";
-
-import legacyFixture from "../fixtures/legacy-local-identity.json";
 
 function memoryStorage() {
   const values = new Map<string, string>();
@@ -24,7 +23,11 @@ test("published Identity and Armour preserve encrypted local identity create, lo
   const storage = memoryStorage();
   const session = memoryStorage();
   const service = createIdentityService({ storage, sessionStorage: session });
-  const draft = await service.createOnboardingDraft({ words: 12 });
+  const draft = await service.createOnboardingDraft();
+  expect(draft.mnemonic.split(" ")).toHaveLength(24);
+  expect(draft.identity).toMatchObject({ version: "5", algorithm: "ML-DSA-65" });
+  expect(Buffer.from(draft.identity.publicKey, "base64url")).toHaveLength(1952);
+  expect(Buffer.from(draft.identity.encryptionPublicKey, "base64url")).toHaveLength(1216);
   const password = "only-a-generated-test-identity";
   const created = await service.completeOnboarding({
     draft,
@@ -43,12 +46,7 @@ test("published Identity and Armour preserve encrypted local identity create, lo
   const reopened = createIdentityService({ storage });
   expect((await reopened.unlockWithPassword({ password })).identityId).toBe(created.identityId);
 
-  // Keep older envelope metadata readable; this does not manufacture a different cipher format.
-  const legacy = JSON.parse(saved);
-  legacy.encryption.algorithm = "rage";
-  storage.setItem(DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY, JSON.stringify(legacy));
-  const legacyReader = createIdentityService({ storage });
-  expect((await legacyReader.unlockWithPassword({ password })).identityId).toBe(created.identityId);
+  expect(storage.getItem(DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY)).toBe(saved);
 
   const recovered = await createIdentityService({ storage: memoryStorage() }).recoverFromMnemonic({
     mnemonic: draft.mnemonic,
@@ -57,6 +55,13 @@ test("published Identity and Armour preserve encrypted local identity create, lo
     mfaEnabled: false,
   });
   expect(recovered.identityId).toBe(created.identityId);
+  const original = await restoreIdentity(JSON.stringify(created.identity));
+  const restored = await restoreIdentity(JSON.stringify(recovered.identity));
+  expect(created.identityId).toBe(original.publicIdentity.id);
+  const message = new TextEncoder().encode("Recovered post-quantum signer");
+  const signature = await original.sign(message);
+  expect(signature).toHaveLength(3309);
+  expect(await verify(restored.publicIdentity, message, signature)).toBe(true);
 }, 30_000);
 
 test("authenticator HMAC matches the RFC 6238 SHA-1 reference truncated to six digits", async () => {
@@ -70,14 +75,25 @@ test("authenticator HMAC matches the RFC 6238 SHA-1 reference truncated to six d
   expect(await verifyTotpCode({ ...input, code: "000000" })).toBe(false);
 });
 
-test("backups written by the previous published Identity and Armour helpers unlock without rewriting stored data", async () => {
+test("12-word recovery is rejected without saving or unlocking an identity", async () => {
   const storage = memoryStorage();
-  const saved = JSON.stringify(legacyFixture.blob);
-  storage.setItem(DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY, saved);
   const service = createIdentityService({ storage });
-  const unlocked = await service.unlockWithPassword({ password: legacyFixture.password });
-  expect(unlocked.identityId).toBe(legacyFixture.blob.keyId);
-  expect(unlocked.identity.publicKey).toBe(legacyFixture.blob.publicKey);
-  expect(unlocked.identity.createdAt).toBe("2026-01-01T00:00:00.000Z");
-  expect(storage.getItem(DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY)).toBe(saved);
-}, 30_000);
+  await expect(
+    service.recoverFromMnemonic({
+      mnemonic: "abandon ".repeat(11) + "about",
+      password: "generated-test-password",
+      confirmPassword: "generated-test-password",
+      mfaEnabled: false,
+    }),
+  ).rejects.toThrow("24-word");
+  expect(storage.getItem(DEFAULT_ENCRYPTED_IDENTITY_STORAGE_KEY)).toBeNull();
+  await expect(service.ensureUnlocked()).rejects.toThrow("locked");
+});
+
+test("a backup with a mismatched hybrid public key cannot unlock", async () => {
+  const draft = await createIdentityService().createOnboardingDraft();
+  const service = createIdentityService({
+    identity: { ...draft.identity, encryptionPublicKey: "A".repeat(1622) },
+  });
+  await expect(service.ensureUnlocked()).rejects.toThrow("public key does not match");
+});

@@ -6,7 +6,6 @@ import {
   buildQrDataUri,
   createOtpAuthUri,
   shortIdentityKey,
-  toDidKeyFromPublicKey,
   type IdentityOnboardingDraft,
   type StoredIdentitySummary,
 } from "@/modules/demo-identity/runtime";
@@ -59,17 +58,7 @@ const isUnlocked = computed(
 );
 const hasStoredIdentity = computed(() => summary.value !== null);
 const showUnlockMfaField = computed(() => Boolean(summary.value?.mfaEnabled));
-const unlockIdentityKey = computed(() => {
-  if (!summary.value) {
-    return "invalid-identity";
-  }
-
-  try {
-    return toDidKeyFromPublicKey(summary.value.publicKey);
-  } catch {
-    return summary.value.publicKey;
-  }
-});
+const unlockIdentityKey = computed(() => summary.value?.identityId ?? "");
 const unlockIdentityText = computed(() =>
   summary.value ? shortIdentityKey(unlockIdentityKey.value) : "",
 );
@@ -453,7 +442,7 @@ onMounted(async () => {
                 rows="3"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="12 or 24 words, separated by spaces"
+                placeholder="24 words, separated by spaces"
                 class="identity-input"
                 data-test="identity-dialog-recover-mnemonic"
                 required

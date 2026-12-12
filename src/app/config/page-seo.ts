@@ -1,6 +1,6 @@
 const origin = "https://ternent.dev";
 export const siteDescription =
-  "Open-source tools for local-first, encrypted, verifiable software. Build applications on portable keys and signed history.";
+  "Open-source tools for local-first software with post-quantum signatures, hybrid encryption and portable signed history.";
 
 export function pageSeo(path: string) {
   const examples = path === "/examples" || path.startsWith("/examples/");
@@ -27,9 +27,9 @@ export function pageSeo(path: string) {
       : inspector
         ? "Inspect JSON and verify signed Ledger and Concord documents locally in your browser. Your file stays in your tab."
         : examples
-          ? "Explore real encryption, signatures and replay in your browser. Verify an encrypted history and rebuild application state with Concord."
+          ? "Explore post-quantum signatures, hybrid encryption and replay in your browser. Rebuild readable signed history with Concord."
           : demo
-            ? "Create, recover and unlock a local signing identity in your browser."
+            ? "Create a local signing and encryption identity, recover it with 24 words and unlock its encrypted browser backup."
             : siteDescription;
 
   return {

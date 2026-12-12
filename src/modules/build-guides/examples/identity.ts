@@ -1,6 +1,6 @@
 import { createMnemonicIdentity, recoverIdentity, verify } from "@ternent/identity";
 
-const { identity, mnemonic } = await createMnemonicIdentity({ words: 12 });
+const { identity, mnemonic } = await createMnemonicIdentity();
 const recovered = await recoverIdentity(mnemonic);
 const message = new TextEncoder().encode("A message from my app.");
 const signature = await identity.sign(message);

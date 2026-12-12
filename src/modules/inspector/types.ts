@@ -1,4 +1,5 @@
 import type { Grant, Json, Permission, Rejection } from "@ternent/concord";
+import type { PublicIdentity } from "@ternent/identity";
 
 export type InspectedEntry = {
   id: string;
@@ -10,6 +11,7 @@ export type InspectedEntry = {
 export type InspectedCommit = {
   id: string;
   author: string;
+  signer?: PublicIdentity;
   createdAt: string;
   entries: InspectedEntry[];
   record: unknown;
@@ -48,6 +50,7 @@ export function entryLabel(entry: InspectedEntry): string {
   if (entry.kind !== "concord" || !record(entry.payload)) return entry.kind;
   const names: Record<string, string> = {
     document: "Document declaration",
+    identity: "Public identity",
     permission: "Permission",
     grant: "Key grant",
     events: "Recorded events",

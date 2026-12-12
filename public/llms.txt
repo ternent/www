@@ -1,10 +1,12 @@
 # ternent
 
-> Open-source tools for local-first, encrypted, verifiable software. Build applications on portable keys and signed history.
+> Open-source tools for local-first software with post-quantum signatures, hybrid encryption and portable signed history.
 
-Ternent provides five independently published libraries: Identity supplies portable signing keys, Armour encrypts content, Seal supplies detached proofs, Ledger records signed history, and Concord reconstructs application state from readable history.
+Ternent provides five independently published libraries: Identity supplies recoverable ML-DSA-65 signing and hybrid ML-KEM-768 + X25519 encryption keys, Armour encrypts content with age, Seal supplies detached proofs, Ledger records signed history, and Concord reconstructs application state from readable history.
 
 The website provides explanations and browser-based demonstrations. Files opened in Inspector stay in memory and are not uploaded. The website does not expose a hosted MCP server, an agent endpoint or a remote document-processing API. The agent catalogue therefore has no callable entries. Browser demonstrations require JavaScript; their navigation and descriptions are available as static HTML.
+
+The website uses Identity 0.9.0, Armour 0.6.0, Seal 0.8.0, Ledger 0.5.0 and Concord 0.7.0. Current formats are Identity public descriptor v4 and private backup v5, Seal v4, Ledger v6 and Concord record format 3. Recovery requires 24 words. Password-protected identity backups use age scrypt; this is separate from hybrid recipient encryption. Older formats have no compatibility reader.
 
 The published package READMEs describe the current APIs. Main branches may contain work in progress.
 
@@ -19,10 +21,10 @@ The published package READMEs describe the current APIs. Main branches may conta
 
 ## Published packages and source
 
-- [Identity](https://www.npmjs.com/package/@ternent/identity): Portable signing identities and derived encryption keys.
-- [Armour](https://www.npmjs.com/package/@ternent/armour): Client-side encryption for recipients and passphrases.
-- [Seal](https://www.npmjs.com/package/@ternent/seal): Detached content proofs and verification.
-- [Ledger](https://www.npmjs.com/package/@ternent/ledger): Signed history, staging and verification.
-- [Concord](https://www.npmjs.com/package/@ternent/concord): Application state reconstructed from readable signed history.
+- [Identity](https://www.npmjs.com/package/@ternent/identity/v/0.9.0): Recoverable ML-DSA-65 signing identities and hybrid encryption keys.
+- [Armour](https://www.npmjs.com/package/@ternent/armour/v/0.6.0): Client-side age hybrid encryption for recipients and scrypt encryption for passphrases.
+- [Seal](https://www.npmjs.com/package/@ternent/seal/v/0.8.0): Detached ML-DSA-65 content proofs and verification.
+- [Ledger](https://www.npmjs.com/package/@ternent/ledger/v/0.5.0): Signed history, staging and verification.
+- [Concord](https://www.npmjs.com/package/@ternent/concord/v/0.7.0): Application state reconstructed from readable signed history.
 - [Core source](https://github.com/ternent/core): Source for the five libraries.
 - [Website source](https://github.com/ternent/www): Source for this website and its demonstrations.

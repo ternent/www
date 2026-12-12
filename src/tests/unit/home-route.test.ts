@@ -3,6 +3,7 @@ import { nextTick } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import RouteHome from "@/routes/home/RouteHome.vue";
+import { packageVersions } from "@/app/config/packages";
 import { routes } from "@/routes";
 import {
   consumeSectionScroll,
@@ -42,9 +43,9 @@ describe("RouteHome", () => {
     });
     try {
       expect(wrapper.get(".hero-specification").text()).toContain("HistorySigned, append-only");
-      expect(wrapper.get(".hero-specification").text()).toContain("SignaturesEd25519");
+      expect(wrapper.get(".hero-specification").text()).toContain("SignaturesML-DSA-65");
       expect(wrapper.get(".hero-specification").text()).toContain(
-        "Encryptionage · X25519 recipients",
+        "Encryptionage · ML-KEM-768 + X25519",
       );
       expect(wrapper.get(".hero-specification").text()).toContain("Content hashingSHA-256");
       expect(observer).not.toHaveBeenCalled();
@@ -91,7 +92,7 @@ describe("RouteHome", () => {
       expect(
         wrapper
           .find(
-            '#concord details a[href="https://www.npmjs.com/package/@ternent/concord?activeTab=readme"]',
+            `#concord details a[href="https://www.npmjs.com/package/@ternent/concord/v/${packageVersions.concord}?activeTab=readme"]`,
           )
           .exists(),
       ).toBe(true);

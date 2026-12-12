@@ -55,8 +55,9 @@ const flowBusy = ref(false);
     <details class="identity-about">
       <summary>About your identity</summary>
       <p>
-        The phrase recovers your signing identity. Your password encrypts the saved browser copy.
-        Authenticator verification is optional. Private identity material stays on this device.
+        A 24-word phrase recovers your ML-DSA-65 signing and hybrid encryption identity. Your
+        password encrypts the saved browser copy with age’s scrypt passphrase mode. Authenticator
+        verification is optional. Private identity material stays on this device.
       </p>
     </details>
   </ToolPage>

@@ -27,7 +27,7 @@ export const appConfig = {
 export const appSeoConfig = {
   shortName: "ternent",
   description:
-    "Open-source tools for local-first, encrypted, verifiable software. Build applications on portable keys and signed history.",
+    "Open-source tools for local-first software with post-quantum signatures, hybrid encryption and portable signed history.",
   themeColor: "#111214",
   backgroundColor: "#111214",
   lang: "en",
